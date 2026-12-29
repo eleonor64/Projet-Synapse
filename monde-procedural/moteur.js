@@ -228,13 +228,13 @@ window.MondeMoteur = (() => {
       }
     });
 
-    /* 6 : Roche stylisée (grain minéral peint doux, SANS grosses fissures noires répétitives, réf 16) */
+    /* 6 : Roche stylisée (surface mate ultra-propre façon réf 16 : zéro tache boueuse !) */
     makeLayer(6, (c, r) => {
-      c.fillStyle = "#CBC8C2"; c.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 65; i++) {
-        const x = r() * 256, y = r() * 256, rad = 12 + r() * 34;
+      c.fillStyle = "#D4D2CE"; c.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 36; i++) {
+        const x = r() * 256, y = r() * 256, rad = 18 + r() * 42;
         const g2 = c.createRadialGradient(x, y, 2, x, y, rad);
-        g2.addColorStop(0, r() > 0.5 ? "rgba(255,252,245,0.20)" : "rgba(110,106,100,0.18)");
+        g2.addColorStop(0, r() > 0.5 ? "rgba(255,254,250,0.12)" : "rgba(130,128,124,0.10)");
         g2.addColorStop(1, "rgba(0,0,0,0)");
         c.fillStyle = g2; c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
       }
@@ -253,14 +253,17 @@ window.MondeMoteur = (() => {
       }
     });
 
-    /* 8 : FOLIAGE CARD CHÊNE (grappe dense nuageuse de feuilles arrondies/lobées + AO interne, réf 14 !) */
+    /* 8 : FOLIAGE UMBRELLA CHÊNE (rosette dense pour dômes-parapluies, réf 14 !) */
     makeLayer(8, (c, r) => {
-      /* Cœur ombré doux + feuilles lobées rondes vers l'extérieur */
-      for (let i = 0; i < 82; i++) {
-        const a = r() * TAU, rad = Math.pow(r(), 0.58) * 86;
+      /* Disque central plein pour zéro trou au sommet du parapluie + couronne de feuilles dentelées */
+      const g2 = c.createRadialGradient(128, 128, 10, 128, 128, 96);
+      g2.addColorStop(0, "#E2EED2"); g2.addColorStop(0.65, "#C8DCB4"); g2.addColorStop(1, "rgba(160,185,145,0)");
+      c.fillStyle = g2; c.beginPath(); c.arc(128, 128, 86, 0, TAU); c.fill();
+      for (let i = 0; i < 110; i++) {
+        const a = (i / 110) * TAU + (r()-0.5)*0.25, rad = 26 + Math.pow(r(), 0.72) * 76;
         const x = 128 + Math.cos(a) * rad, y = 128 + Math.sin(a) * rad;
-        const col = rad > 58 ? "#F2F9E4" : (rad > 32 ? "#D4E4C4" : "#9CB494");
-        drawLeaf(c, x, y, 18 + r()*10, 22 + r()*11, a + Math.PI/2 + (r()-0.5)*0.5, col, "rgba(255,255,255,0.20)");
+        const col = rad > 66 ? "#F4FAE6" : (rad > 42 ? "#D8E8C8" : "#AEC4A2");
+        drawLeaf(c, x, y, 16 + r()*9, 24 + r()*11, a + Math.PI/2 + (r()-0.5)*0.4, col, "rgba(255,255,255,0.22)");
       }
     });
 
@@ -309,13 +312,16 @@ window.MondeMoteur = (() => {
       }
     });
 
-    /* 12 : FOLIAGE CARD BUISSON (90 petites feuilles ovales denses en rosette + AO interne, réf 13 !) */
+    /* 12 : FOLIAGE PYRAMIDE BUISSON (rosette ultra-dense de 120 petites feuilles pointues/ovales, réf 13 !) */
     makeLayer(12, (c, r) => {
-      for (let i = 0; i < 92; i++) {
-        const a = (i / 92) * TAU + (r()-0.5)*0.3, rad = Math.pow(r(), 0.62) * 86;
+      const g2 = c.createRadialGradient(128, 128, 8, 128, 128, 88);
+      g2.addColorStop(0, "#BDD4A8"); g2.addColorStop(0.7, "#A4C090"); g2.addColorStop(1, "rgba(120,150,100,0)");
+      c.fillStyle = g2; c.beginPath(); c.arc(128, 128, 80, 0, TAU); c.fill();
+      for (let i = 0; i < 120; i++) {
+        const a = (i / 120) * TAU + (r()-0.5)*0.22, rad = 18 + Math.pow(r(), 0.68) * 82;
         const x = 128 + Math.cos(a)*rad, y = 128 + Math.sin(a)*rad;
-        const col = rad > 58 ? "#F0F8DC" : (rad > 30 ? "#CBE0BC" : "#96B490");
-        drawLeaf(c, x, y, 13 + r()*5, 19 + r()*7, a + Math.PI/2, col, "rgba(255,255,255,0.22)");
+        const col = rad > 64 ? "#F2FADE" : (rad > 38 ? "#D0E4BE" : "#9EB892");
+        drawLeaf(c, x, y, 11 + r()*5, 20 + r()*8, a + Math.PI/2, col, "rgba(255,255,255,0.24)");
       }
     });
 
@@ -351,19 +357,19 @@ window.MondeMoteur = (() => {
     /* 15 : Blanc pur (surfaces unies teintées, vitres, or, cristaux) */
     makeLayer(15, c => { c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, 256, 256); });
 
-    /* 16 : FOLIAGE CARD FLEURS PEINTES (grappe de fleurs 5 pétales sans gros icosaèdres, réf 13 !) */
+    /* 16 : FOLIAGE PYRAMIDE FLEURS (petites fleurs 5 pétales délicates réparties sur la pyramide, réf 13 !) */
     makeLayer(16, (c, r) => {
-      for (let i = 0; i < 18; i++) {
-        const a = r() * TAU, rad = Math.pow(r(), 0.65) * 82;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * TAU + (r()-0.5)*0.4, rad = 22 + Math.pow(r(), 0.65) * 68;
         const fx = 128 + Math.cos(a)*rad, fy = 128 + Math.sin(a)*rad;
-        const sz = 16 + r()*10;
-        const col = i % 3 === 0 ? "#FFFFFF" : (i % 3 === 1 ? "#F4ECEE" : "#E8DCE2");
+        const sz = 11 + r()*6;
+        const col = i % 3 === 0 ? "#FFFFFF" : (i % 3 === 1 ? "#F6EAEF" : "#E8D4DE");
         for (let p = 0; p < 5; p++) {
           const pa = (p / 5) * TAU + a;
-          drawLeaf(c, fx + Math.cos(pa)*sz*0.58, fy + Math.sin(pa)*sz*0.58, sz*0.44, sz*0.60, pa + Math.PI/2, col);
+          drawLeaf(c, fx + Math.cos(pa)*sz*0.56, fy + Math.sin(pa)*sz*0.56, sz*0.42, sz*0.58, pa + Math.PI/2, col);
         }
-        c.fillStyle = "#FFD658";
-        c.beginPath(); c.arc(fx, fy, sz*0.28, 0, TAU); c.fill();
+        c.fillStyle = "#FFD44C";
+        c.beginPath(); c.arc(fx, fy, sz*0.26, 0, TAU); c.fill();
       }
     });
 
@@ -714,6 +720,42 @@ window.MondeMoteur = (() => {
       }
     }
 
+    /* ── DÔME-COUSSIN FOLIAGE ARRONDIE À 2 ANNEAUX (zéro pointe de tipi ! volume rond + bords feuillus réf 13-14) ── */
+    umbrellaDome(M, radius, height, segs, mat, colBot, colTop, center = null) {
+      const c0 = hexToRgb(colBot), c1 = hexToRgb(colTop);
+      const cMid = [c0[0]*0.35 + c1[0]*0.65, c0[1]*0.35 + c1[1]*0.65, c0[2]*0.35 + c1[2]*0.65];
+      const ctr = center || Builder.xform([0, -height * 0.25, 0], M);
+      const apex = Builder.xform([0, height, 0], M);
+      const radN = p => {
+        let nx = p[0] - ctr[0], ny = (p[1] - ctr[1]) * 0.85 + 0.55, nz = p[2] - ctr[2];
+        const l = Math.hypot(nx, ny, nz) || 1;
+        return [nx/l, ny/l, nz/l];
+      };
+      const rMid = [], rOut = [], uvMid = [], uvOut = [];
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * TAU;
+        /* Anneau d'épaule arrondi à 56% du rayon et 82% de la hauteur -> forme de coussin bombé, JAMAIS un cône pointu ! */
+        rMid.push(Builder.xform([Math.cos(a) * radius * 0.56, height * 0.82, Math.sin(a) * radius * 0.56], M));
+        rOut.push(Builder.xform([Math.cos(a) * radius, 0, Math.sin(a) * radius], M));
+        uvMid.push([0.5 + Math.cos(a) * 0.27, 0.5 + Math.sin(a) * 0.27]);
+        uvOut.push([0.5 + Math.cos(a) * 0.49, 0.5 + Math.sin(a) * 0.49]);
+      }
+      const nA = radN(apex);
+      for (let i = 0; i < segs; i++) {
+        const ni = (i + 1) % segs;
+        this.tri(apex, rMid[ni], rMid[i], colTop, {
+          mat, flag: 1, vCol: [c1, cMid, cMid],
+          norm: [nA, radN(rMid[ni]), radN(rMid[i])],
+          uv: [[0.5, 0.5], uvMid[ni], uvMid[i]]
+        });
+        this.quad(rMid[i], rMid[ni], rOut[ni], rOut[i], colBot, {
+          mat, flag: 1, vCol: [cMid, cMid, c0, c0],
+          norm: [radN(rMid[i]), radN(rMid[ni]), radN(rOut[ni]), radN(rOut[i])],
+          uv: [uvMid[i], uvMid[ni], uvOut[ni], uvOut[i]]
+        });
+      }
+    }
+
     /* ── DÔME-PARAPLUIE DE FOLIAGE CARDS ORIENTÉES TANGENTES À LA SPHÈRE (réf 13 & 14 !) ── */
     foliageCluster(M, radius, mat, colBot, colTop, seed = 1, count = 14) {
       if (this.lod === 1) count = Math.max(5, Math.round(count * 0.62));
@@ -884,9 +926,9 @@ window.MondeMoteur = (() => {
     vec3 light = mix(uShdCol, uKeyCol, band * (0.34 + 0.66 * sh)) * hemi * groundAO;
 
     if (vFlag > 1.5 && vFlag < 2.5) {
-      /* Vrai Edge-Highlight géométrique le long des arêtes physiques entre facettes (réf 16 !) */
-      float ridge = smoothstep(0.80, 0.99, vEdge) * (0.20 + 0.14 * max(0.0, N.y + 0.35));
-      albedo = mix(albedo, min(vec3(1.0), albedo * 1.38 + vec3(0.10, 0.09, 0.08)), ridge);
+      /* Vrai Edge-Highlight géométrique FIN et NET le long des arêtes physiques entre facettes (réf 16 !) */
+      float ridge = smoothstep(0.90, 0.992, vEdge) * (0.42 + 0.24 * max(0.0, N.y + 0.35));
+      albedo = mix(albedo, min(vec3(1.0), albedo * 1.48 + vec3(0.16, 0.15, 0.14)), ridge);
     }
 
     float rim = pow(1.0 - max(dot(N, V), 0.0), 3.4) * 0.12;
