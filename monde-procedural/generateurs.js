@@ -139,10 +139,12 @@ window.MondeGenerateurs = (() => {
     B.box(mat4.mul(M, mat4.trs([cx, 1.45, -d * 0.18])), 0.54, 2.90, 0.62, stone, { mat: "stone" });
     B.box(mat4.mul(M, mat4.trs([cx, 3.30, -d * 0.18])), 0.42, 0.95, 0.46, stone, { mat: "stone" });
     B.box(mat4.mul(M, mat4.trs([cx, 3.82, -d * 0.18])), 0.56, 0.14, 0.60, "#726F6B", { mat: "stone" });
-    /* Props de vie : tonneaux, caisse, lierre grimpant (comme réf 01 & 03) */
-    addBarrel(B, mat4.mul(M, mat4.trs([w/2 + 0.28, 0, d/2 - 0.25])), 0.95);
-    addBarrel(B, mat4.mul(M, mat4.trs([w/2 + 0.32, 0, d/2 - 0.72])), 0.85);
-    addCrate(B, mat4.mul(M, mat4.trs([-w/2 + 0.32, 0, d/2 + 0.38], 0, 0.25, 0)), 0.48);
+    /* Props de vie : tonneaux, caisse, lierre grimpant (masqués au LOD2 pour le budget low-poly) */
+    if (B.lod < 2) {
+      addBarrel(B, mat4.mul(M, mat4.trs([w/2 + 0.28, 0, d/2 - 0.25])), 0.95);
+      addBarrel(B, mat4.mul(M, mat4.trs([w/2 + 0.32, 0, d/2 - 0.72])), 0.85);
+      addCrate(B, mat4.mul(M, mat4.trs([-w/2 + 0.32, 0, d/2 + 0.38], 0, 0.25, 0)), 0.48);
+    }
     addWallVines(B, mat4.mul(M, mat4.trs([w * 0.22, 0.55, d/2 + 0.05])), 0.95, 1.65);
     addWallVines(B, mat4.mul(M, mat4.trs([w/2 + 0.06, 0.60, 0.35], 0, Math.PI/2, 0)), 1.0, 1.55);
   }
@@ -655,34 +657,33 @@ window.MondeGenerateurs = (() => {
      4. PIERRES & ROCHERS (5 types — mat:"rock" avec edge-highlight façon réf 16 !)
      ═══════════════════════════════════════════════════════════════════════ */
 
-  /* Helper bloc rocheux facetté & biseauté (façon réf 16 : arêtes nettes + arêtes claires) */
-  function addRockSlab(B, M, rx, ry, rz, col, seed) {
-    B.ico(M, 1.0, col, { subdiv: 1, scale: [rx, ry, rz], noise: 0.24, seed, o: { mat: "rock" } });
+  /* Helper bloc rocheux sculpté par plans de coupe (arêtes franches façon Dual Contouring / réf 16) */
+  function addRockSlab(B, M, rx, ry, rz, col, seed, planes = 13) {
+    B.sculptRock(M, rx, ry, rz, col, seed, planes);
   }
 
-  /* 4A. Rocher moussu (blocs de granit sculptés + touffes de mousse & fougère) */
+  /* 4A. Rocher moussu (blocs de granit taillés à arêtes vives + touffes de mousse & fougère) */
   function pierre_mousse(B, M, seed) {
     const r = rng(seed);
     const col = pick(r, ["#86888C", "#8E8A82", "#7E868C"]);
-    addRockSlab(B, mat4.mul(M, mat4.trs([0, 0.56, 0], 0.1, r()*TAU, 0.08)), 1.05, 0.78, 0.88, col, seed);
-    addRockSlab(B, mat4.mul(M, mat4.trs([0.82, 0.36, 0.42], 0.2, r()*TAU, -0.15)), 0.62, 0.48, 0.56, "#7A7E82", seed + 7);
-    addRockSlab(B, mat4.mul(M, mat4.trs([-0.74, 0.28, -0.35], -0.12, r()*TAU, 0.2)), 0.54, 0.38, 0.48, "#94908A", seed + 13);
+    addRockSlab(B, mat4.mul(M, mat4.trs([0, 0, 0], 0.05, r()*TAU, 0.04)), 1.15, 1.38, 0.96, col, seed, 14);
+    addRockSlab(B, mat4.mul(M, mat4.trs([0.84, 0, 0.42], 0.08, r()*TAU, -0.08)), 0.68, 0.84, 0.62, "#7A7E82", seed + 7, 11);
+    addRockSlab(B, mat4.mul(M, mat4.trs([-0.76, 0, -0.32], -0.06, r()*TAU, 0.10)), 0.60, 0.68, 0.54, "#94908A", seed + 13, 10);
     /* Touffes de mousse & petites fougères accrochées */
-    B.foliageCluster(mat4.mul(M, mat4.trs([0.06, 1.18, 0.08])), 0.54, "leaf_bush", "#366C34", "#82CA56", seed + 29, 9);
-    B.card(mat4.mul(M, mat4.trs([0.48, 0.38, 0.82], 0.35, 0.4, 0)), 0.56, 0.64, "leaf_fern", "#2E6434", "#7CC654");
+    B.foliageCluster(mat4.mul(M, mat4.trs([0.05, 1.18, 0.06])), 0.52, "leaf_bush", "#366C34", "#82CA56", seed + 29, 9);
+    if (B.lod < 2) B.card(mat4.mul(M, mat4.trs([0.52, 0.36, 0.84], 0.32, 0.4, 0)), 0.56, 0.64, "leaf_fern", "#2E6434", "#7CC654");
   }
 
-  /* 4B. Galets de rivière (pierres lissées empilées + herbe aquatique) */
+  /* 4B. Galets de rivière (pierres facettées douces à budget ultra-léger + herbe aquatique) */
   function pierre_galets(B, M, seed) {
     const r = rng(seed);
     const cols = ["#9C9892", "#888C92", "#AEA69A", "#7C8288"];
     for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU + range(r, -0.3, 0.3), d = i === 0 ? 0 : range(r, 0.42, 0.96);
-      const sx = i === 0 ? 0.88 : range(r, 0.32, 0.58), sy = sx * range(r, 0.44, 0.62), sz = sx * range(r, 0.72, 1.0);
-      B.ico(mat4.mul(M, mat4.trs([Math.cos(a)*d, sy*0.65, Math.sin(a)*d], 0, r()*TAU, 0)), 1.0, cols[i % cols.length],
-        { subdiv: 2, scale: [sx, sy, sz], noise: 0.07, seed: seed + i*5, o: { mat: "rock" } });
+      const a = (i / 6) * TAU + range(r, -0.3, 0.3), d = i === 0 ? 0 : range(r, 0.44, 0.96);
+      const sx = i === 0 ? 0.96 : range(r, 0.36, 0.62), sy = sx * range(r, 0.62, 0.82), sz = sx * range(r, 0.76, 1.0);
+      addRockSlab(B, mat4.mul(M, mat4.trs([Math.cos(a)*d, 0, Math.sin(a)*d], 0, r()*TAU, 0)), sx, sy, sz, cols[i % cols.length], seed + i*5, 14);
     }
-    B.card(mat4.mul(M, mat4.trs([-0.68, 0.36, 0.35], 0.15, 0.7, 0)), 0.58, 0.78, "leaf_fern", "#2A6036", "#7AC456");
+    if (B.lod < 2) B.card(mat4.mul(M, mat4.trs([-0.68, 0.36, 0.35], 0.15, 0.7, 0)), 0.58, 0.78, "leaf_fern", "#2A6036", "#7AC456");
   }
 
   /* 4C. Menhir runique (monolithe facetté + runes lumineuses + cercle de pierres) */
@@ -815,8 +816,8 @@ window.MondeGenerateurs = (() => {
     }
   };
 
-  function generate(item, seed) {
-    const B = new Builder();
+  function generate(item, seed, lod = 0) {
+    const B = new Builder(lod);
     item.fn(B, mat4.id(), seed);
     return B;
   }

@@ -73,6 +73,7 @@
     <button id="btn-grid">Planche catégorie</button>
     <button id="btn-rnd" class="primary">Nouvelle graine</button>
     <button id="btn-obj">Exporter .OBJ</button>
+    <button id="btn-atlas">Atlas .PNG</button>
     <a class="btn" href="../index.html">← Synapse</a>
   </div>
 </header>
@@ -105,6 +106,18 @@
       </div>
     </div>
     <div class="sec">
+      <h2>Niveau de détail (LOD)</h2>
+      <div class="chips" id="lod-list">
+        <button class="chip on" data-lod="0">LOD0 · 100%</button>
+        <button class="chip" data-lod="1">LOD1 · ~55%</button>
+        <button class="chip" data-lod="2">LOD2 · ~28%</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Audit Topologique & Budget</h2>
+      <div id="audit-box" style="font-size:12px;line-height:1.55;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink)">—</div>
+    </div>
+    <div class="sec">
       <h2>Ambiance lumineuse</h2>
       <div class="chips" id="amb-list">
         <button class="chip on" data-amb="jour">Jour studio</button>
@@ -117,8 +130,8 @@
 
 <main id="view-grid"></main>
 
-<script src="moteur.js?v=4"></script>
-<script src="generateurs.js?v=4"></script>
+<script src="moteur.js?v=5"></script>
+<script src="generateurs.js?v=5"></script>
 <script>
 (() => {
   const { CATALOG, generate } = MondeGenerateurs;
@@ -134,9 +147,11 @@
     }
   }
   let seed = +(params.get("seed") || 42);
+  let lod = +(params.get("lod") || 0);
   let amb = "jour";
   let mode = params.get("view") === "grid" ? "grid" : "studio";
   const isStatic = params.has("static");
+  const reqYaw = params.has("yaw") ? +params.get("yaw") : 0.62;
 
   const viewStudio = document.getElementById("view-studio");
   const viewGrid = document.getElementById("view-grid");
@@ -145,15 +160,21 @@
   const seedInp = document.getElementById("seed-inp");
   seedInp.value = seed;
 
-  const studioApp = MondeMoteur.mount(document.getElementById("studio-cv"), { autoSpin: !isStatic, static: isStatic });
+  const studioApp = MondeMoteur.mount(document.getElementById("studio-cv"), { autoSpin: !isStatic, static: isStatic, yaw: reqYaw });
   let gridApps = [];
 
   function rebuildStudio() {
-    const B = generate(curItem, seed);
+    const B = generate(curItem, seed, lod);
     studioApp.setMesh(B, curItem.cam);
     studioApp.setAmbiance(amb);
-    document.getElementById("m-name").textContent = `${curItem.nom} (Seed #${seed})`;
-    document.getElementById("m-tris").textContent = `${(B.pos.length / 9).toFixed(0)} triangles`;
+    const au = B.audit(curCat);
+    document.getElementById("m-name").textContent = `${curItem.nom} (Seed #${seed} · LOD${lod})`;
+    document.getElementById("m-tris").textContent = `${au.tris} tris · 1 draw call`;
+    document.getElementById("audit-box").innerHTML =
+      `<b>Triangles :</b> ${au.tris} / ${au.budget} ${au.okBudget ? "✅" : "⚠️"}<br>` +
+      `<b>Draw calls :</b> ${au.drawCalls} (atlas 1024²) ✅<br>` +
+      `<b>Dégénérés / NaN :</b> ${au.degen} / ${au.nans} ${au.degen===0 && au.nans===0 ? "✅" : "⚠️"}<br>` +
+      `<b>Dimensions :</b> ${au.size[0]} × ${au.size[1]} × ${au.size[2]} u`;
   }
 
   function renderUI() {
@@ -184,7 +205,7 @@
     items.forEach((it, idx) => {
       const card = document.createElement("div"); card.className = "g-card";
       const cv = document.createElement("canvas"); cv.width = 480; cv.height = 360;
-      const B = generate(it, seed + idx * 7);
+      const B = generate(it, seed + idx * 7, lod);
       const lbl = document.createElement("div"); lbl.className = "lbl";
       lbl.innerHTML = `${it.nom} <span>${(B.pos.length / 9).toFixed(0)} tris</span>`;
       card.append(cv, lbl);
@@ -214,6 +235,13 @@
   document.getElementById("seed-next").onclick = () => setSeed(seed + 1);
   seedInp.onchange = () => setSeed(+seedInp.value || 1);
 
+  document.getElementById("lod-list").addEventListener("click", e => {
+    const b = e.target.closest("[data-lod]"); if (!b) return;
+    lod = +b.dataset.lod;
+    document.querySelectorAll("#lod-list .chip").forEach(el => el.classList.toggle("on", el === b));
+    if (mode === "grid") renderGrid(); else rebuildStudio();
+  });
+
   document.getElementById("amb-list").addEventListener("click", e => {
     const b = e.target.closest("[data-amb]"); if (!b) return;
     amb = b.dataset.amb;
@@ -222,11 +250,17 @@
   });
 
   document.getElementById("btn-obj").onclick = () => {
-    const B = studioApp.getBuilder() || generate(curItem, seed);
-    const blob = new Blob([B.toOBJ(`${curItem.id}_s${seed}`)], { type: "text/plain" });
+    const B = studioApp.getBuilder() || generate(curItem, seed, lod);
+    const blob = new Blob([B.toOBJ(`${curItem.id}_s${seed}_lod${lod}`)], { type: "text/plain" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${curItem.id}_seed${seed}.obj`;
+    a.download = `${curItem.id}_s${seed}_lod${lod}.obj`;
+    a.click();
+  };
+  document.getElementById("btn-atlas").onclick = () => {
+    const a = document.createElement("a");
+    a.href = MondeMoteur.getAtlasDataURL();
+    a.download = "synapse_atlas_1024.png";
     a.click();
   };
 

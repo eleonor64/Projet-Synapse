@@ -360,7 +360,8 @@ window.MondeMoteur = (() => {
      BUILDER GÉOMÉTRIQUE AVEC UVs ATLAS + NORMALES DOUCES OU FACETTÉES
      ═══════════════════════════════════════════════════════════════════════ */
   class Builder {
-    constructor() {
+    constructor(lod = 0) {
+      this.lod = lod | 0; /* 0 = Haute (100%), 1 = Moyenne (~50%), 2 = Légère (~25%) */
       this.pos = []; this.col = []; this.uv = []; this.norm = []; this.flag = [];
     }
     static xform(p, M) {
@@ -422,7 +423,7 @@ window.MondeMoteur = (() => {
       this.quad(v[0],v[1],v[2],v[3],colorHex,o);
       this.quad(v[4],v[5],v[6],v[7],colorHex,o);
       this.quad(v[3],v[2],v[6],v[5],colorHex,o);
-      this.quad(v[0],v[4],v[7],v[1],colorHex,o);
+      if (!o.noBottom) this.quad(v[0],v[4],v[7],v[1],colorHex,o);
       this.quad(v[1],v[7],v[6],v[2],colorHex,o);
       this.quad(v[4],v[0],v[3],v[5],colorHex,o);
     }
@@ -436,10 +437,12 @@ window.MondeMoteur = (() => {
       this.tri(b1,b0,b2, o.sideCol || colorHex, { ...o, mat: sideMat, uv: [[0,1],[1,1],[0.5,0]] });
       this.quad(f1,b1,b2,f2,colorHex,o);
       this.quad(b0,f0,f2,b2,colorHex,o);
-      this.quad(b0,b1,f1,f0,colorHex,o);
+      if (!o.noBottom) this.quad(b0,b1,f1,f0,colorHex,o);
     }
 
     cyl(M, rTop, rBot, h, segs, colorHex, o = {}) {
+      if (this.lod === 1 && segs > 6) segs = Math.max(6, Math.round(segs * 0.7));
+      if (this.lod >= 2 && segs > 5) segs = Math.max(5, Math.round(segs * 0.5));
       const y0 = 0, y1 = h, r0 = [], r1 = [];
       for (let i = 0; i < segs; i++) {
         const a = (i / segs) * TAU + (o.phase || 0);
@@ -457,6 +460,8 @@ window.MondeMoteur = (() => {
     }
 
     lathe(M, pts, segs, colorFn, o = {}) {
+      if (this.lod === 1 && segs > 6) segs = Math.max(6, Math.round(segs * 0.7));
+      if (this.lod >= 2 && segs > 5) segs = Math.max(5, Math.round(segs * 0.5));
       const rings = pts.map(p => {
         const y = p[0], rx = p[1], rz = p[2] ?? p[1], ring = [];
         for (let i = 0; i < segs; i++) {
@@ -475,6 +480,8 @@ window.MondeMoteur = (() => {
     }
 
     ico(M, r, colorHex, { subdiv = 1, scale = [1,1,1], noise = 0.10, seed = 1, o = {} } = {}) {
+      if (this.lod === 1 && subdiv > 0) subdiv = Math.max(0, subdiv - 1);
+      if (this.lod >= 2) subdiv = 0;
       const t = (1 + Math.sqrt(5)) / 2;
       let verts = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]]
         .map(v => { const l = Math.hypot(...v); return [v[0]/l, v[1]/l, v[2]/l]; });
@@ -546,8 +553,90 @@ window.MondeMoteur = (() => {
       });
     }
 
+    /* ── ROCHER SCULPTÉ PAR PLANS DE COUPE (arêtes franches type Dual Contouring / Voronoï, réf 16 !) ── */
+    sculptRock(M, rx, ry, rz, colorHex, seed = 1, nPlanes = 14) {
+      const r = rng(seed);
+      const count = this.lod === 0 ? nPlanes : (this.lod === 1 ? Math.max(8, Math.round(nPlanes * 0.7)) : 7);
+      /* On part d'un cube englobant [-1,1]^3 et on taille des plans orientés nets */
+      let faces = [
+        [[-1,-1, 1],[ 1,-1, 1],[ 1, 1, 1],[-1, 1, 1]],
+        [[ 1,-1,-1],[-1,-1,-1],[-1, 1,-1],[ 1, 1,-1]],
+        [[-1, 1, 1],[ 1, 1, 1],[ 1, 1,-1],[-1, 1,-1]],
+        [[-1,-1,-1],[ 1,-1,-1],[ 1,-1, 1],[-1,-1, 1]],
+        [[ 1,-1, 1],[ 1,-1,-1],[ 1, 1,-1],[ 1, 1, 1]],
+        [[-1,-1,-1],[-1,-1, 1],[-1, 1, 1],[-1, 1,-1]]
+      ];
+      const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+      const clipByPlane = (n, d) => {
+        const nextFaces = [], capPts = [];
+        for (const poly of faces) {
+          const out = [];
+          for (let i = 0; i < poly.length; i++) {
+            const a = poly[i], b = poly[(i + 1) % poly.length];
+            const da = dot(a, n) - d, db = dot(b, n) - d;
+            if (da <= 0) out.push(a);
+            if ((da <= 0) !== (db <= 0)) {
+              const t = da / (da - db);
+              const p = [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, a[2] + (b[2]-a[2])*t];
+              out.push(p); capPts.push(p);
+            }
+          }
+          if (out.length >= 3) nextFaces.push(out);
+        }
+        /* Reconstruire la nouvelle facette plane créée par la coupe */
+        if (capPts.length >= 3) {
+          const c = [0, 0, 0];
+          for (const p of capPts) { c[0]+=p[0]; c[1]+=p[1]; c[2]+=p[2]; }
+          c[0]/=capPts.length; c[1]/=capPts.length; c[2]/=capPts.length;
+          const ref = Math.abs(n[1]) < 0.9 ? [0,1,0] : [1,0,0];
+          let u = [n[1]*ref[2]-n[2]*ref[1], n[2]*ref[0]-n[0]*ref[2], n[0]*ref[1]-n[1]*ref[0]];
+          const ul = Math.hypot(...u) || 1; u = [u[0]/ul, u[1]/ul, u[2]/ul];
+          const v = [n[1]*u[2]-n[2]*u[1], n[2]*u[0]-n[0]*u[2], n[0]*u[1]-n[1]*u[0]];
+          const unique = [];
+          for (const p of capPts) {
+            if (!unique.some(q => Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]) < 1e-4)) unique.push(p);
+          }
+          if (unique.length >= 3) {
+            unique.sort((p, q) => {
+              const ap = Math.atan2(dot([p[0]-c[0],p[1]-c[1],p[2]-c[2]], v), dot([p[0]-c[0],p[1]-c[1],p[2]-c[2]], u));
+              const aq = Math.atan2(dot([q[0]-c[0],q[1]-c[1],q[2]-c[2]], v), dot([q[0]-c[0],q[1]-c[1],q[2]-c[2]], u));
+              return ap - aq;
+            });
+            /* S'assurer que le winding pointe vers n */
+            const fn = Builder.faceNormal(unique[0], unique[1], unique[2]);
+            if (dot(fn, n) < 0) unique.reverse();
+            nextFaces.push(unique);
+          }
+        }
+        faces = nextFaces;
+      };
+
+      /* Base plate pour ancrer le rocher au sol + plans de taille biseautés */
+      clipByPlane([0, -1, 0], 0.72);
+      for (let i = 0; i < count; i++) {
+        const u = (i + 0.5) / count;
+        const phi = Math.acos(1 - 1.75 * u);
+        const th = i * 2.39996 + (r() - 0.5) * 0.45;
+        let nx = Math.sin(phi) * Math.cos(th), ny = Math.cos(phi), nz = Math.sin(phi) * Math.sin(th);
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l; ny /= l; nz /= l;
+        const d = 0.66 + r() * 0.28;
+        clipByPlane([nx, ny, nz], d);
+      }
+
+      /* Triangulation propre de chaque facette plane avec UVs proportionnels */
+      for (const poly of faces) {
+        const pts = poly.map(p => Builder.xform([p[0]*rx, (p[1] + 0.72)*ry*0.58, p[2]*rz], M));
+        for (let i = 1; i < pts.length - 1; i++) {
+          this.tri(pts[0], pts[i], pts[i+1], colorHex, { mat: "rock", uv: [[0.1,0.1],[0.9,0.2],[0.5,0.9]] });
+        }
+      }
+    }
+
     /* ── DÔME-PARAPLUIE DE FOLIAGE CARDS (exactement comme les wireframes réf 13 & 14 !) ── */
     foliageCluster(M, radius, mat, colBot, colTop, seed = 1, count = 14) {
+      if (this.lod === 1) count = Math.max(5, Math.round(count * 0.62));
+      if (this.lod >= 2) count = Math.max(3, Math.round(count * 0.36));
       const r = rng(seed);
       const ctr = Builder.xform([0, 0, 0], M);
       for (let i = 0; i < count; i++) {
@@ -559,19 +648,50 @@ window.MondeMoteur = (() => {
         const ox = Math.sin(phi) * Math.cos(th) * d;
         const oy = Math.cos(phi) * d * 0.78;
         const oz = Math.sin(phi) * Math.sin(th) * d;
-        const sz = radius * (1.05 + r() * 0.42);
+        const sz = radius * (1.05 + r() * 0.42) * (this.lod >= 2 ? 1.18 : 1.0);
         const Mc = mat4.mul(M, mat4.trs([ox, oy, oz], (r()-0.5)*1.1, th + Math.PI/2, (r()-0.5)*0.9));
         const cB = oy < 0 ? colBot : colTop;
         this.card(Mc, sz, sz, mat, cB, colTop, ctr);
       }
     }
 
+    /* ── AUDIT TOPOLOGIQUE & BUDGET LOW-POLY (Section 2 & 4 du rapport) ── */
+    audit(cat = "batiments") {
+      const tris = (this.pos.length / 9) | 0;
+      let degen = 0, nans = 0;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < this.pos.length; i += 9) {
+        const ax = this.pos[i], ay = this.pos[i+1], az = this.pos[i+2];
+        const bx = this.pos[i+3], by = this.pos[i+4], bz = this.pos[i+5];
+        const cx = this.pos[i+6], cy = this.pos[i+7], cz = this.pos[i+8];
+        if (!Number.isFinite(ax+ay+az+bx+by+bz+cx+cy+cz)) { nans++; continue; }
+        minX = Math.min(minX, ax, bx, cx); maxX = Math.max(maxX, ax, bx, cx);
+        minY = Math.min(minY, ay, by, cy); maxY = Math.max(maxY, ay, by, cy);
+        minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
+        const ux = bx-ax, uy = by-ay, uz = bz-az, vx = cx-ax, vy = cy-ay, vz = cz-az;
+        const area2 = Math.hypot(uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx);
+        if (area2 < 1e-6) degen++;
+      }
+      const budgets = { batiments: 4000, arbres: 1500, buissons: 600, pierres: 500, diorama: 8000 };
+      const budget = budgets[cat] || 2000;
+      return {
+        tris, budget, okBudget: tris <= budget, drawCalls: 1, degen, nans,
+        size: tris ? [+(maxX-minX).toFixed(2), +(maxY-minY).toFixed(2), +(maxZ-minZ).toFixed(2)] : [0,0,0]
+      };
+    }
+
+    /* ── EXPORT .OBJ COMPLET (Positions + Couleurs + UVs Atlas + Normales) ── */
     toOBJ(name = "synapse_asset") {
-      const lines = [`# Synapse Monde Procedural V2 - ${name}`, `o ${name}`];
+      const lines = [`# Synapse Monde Procedural V3 - ${name}`, `o ${name}`];
       const n = this.pos.length / 3;
       for (let i = 0; i < n; i++)
         lines.push(`v ${this.pos[i*3].toFixed(4)} ${this.pos[i*3+1].toFixed(4)} ${this.pos[i*3+2].toFixed(4)} ${this.col[i*3].toFixed(3)} ${this.col[i*3+1].toFixed(3)} ${this.col[i*3+2].toFixed(3)}`);
-      for (let i = 0; i < n; i += 3) lines.push(`f ${i+1} ${i+2} ${i+3}`);
+      for (let i = 0; i < n; i++)
+        lines.push(`vt ${this.uv[i*2].toFixed(4)} ${(1 - this.uv[i*2+1]).toFixed(4)}`);
+      for (let i = 0; i < n; i++)
+        lines.push(`vn ${this.norm[i*3].toFixed(4)} ${this.norm[i*3+1].toFixed(4)} ${this.norm[i*3+2].toFixed(4)}`);
+      for (let i = 0; i < n; i += 3)
+        lines.push(`f ${i+1}/${i+1}/${i+1} ${i+2}/${i+2}/${i+2} ${i+3}/${i+3}/${i+3}`);
       return lines.join("\n");
     }
   }
@@ -848,5 +968,5 @@ window.MondeMoteur = (() => {
     };
   }
 
-  return { Builder, mat4, rng, mount, MATS };
+  return { Builder, mat4, rng, mount, MATS, getAtlasDataURL: () => getAtlas().toDataURL("image/png") };
 })();
