@@ -1,0 +1,10 @@
+# Modèles refusés au tri du 23 décembre 2026 : ils restent dans l'atelier, jamais dans l'appli (faire_appli.py)
+grue-titan coffre tab-xo36 tab-xo44 tab-xo56 tab-xo64
+cheval pegase lion aigle faucon hippopotame ibis escargot
+rel-casque_corinthien rel-egide_athena rel-couronne_olympie rel-chouette_athena rel-icone_latran rel-palette_narmer rel-porte_crayon rel-vies_bellori rel-inventaire_borghese rel-couronne_receswinthe rel-coffret_auzon rel-fibule_aquila rel-ambon_agnellus rel-affiche_cheret rel-halle_lazare
+ele-obelisque ele-nenuphars ele-statuette
+# Série 3
+rel-halle_lazare-2 rel-affiche_cheret-2
+sch-eg_canopes sch-neuf-codex sch-neuf-coupole sch-neuf-cornaro sch-neuf-salon sch-neuf-ton sch-neuf-styles sch-neuf-zotero
+# page tapis : dessinée comme un tapis tissé, c'est une page de manuscrit ; la relique montre maintenant ms-mo30
+rel-page_tapis

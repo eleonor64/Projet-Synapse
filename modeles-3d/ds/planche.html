@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Planche d'atelier</title>
+<!-- ?q=motif (sur l'identifiant) &c=colonnes &t=taille &l=0 (sans légendes) ; servi par le serveur de l'appli -->
+<style>body{margin:0;background:#FAF9F6;font:600 12px/1.15 system-ui;color:#1D2530}#g{display:grid;gap:4px;padding:4px}figure{margin:0;position:relative}figure img{width:100%;display:block}figcaption{text-align:center;padding:2px}svg{position:absolute;left:0;top:0;width:100%;overflow:visible}text{font:700 11px system-ui;paint-order:stroke;stroke:#FAF9F6;stroke-width:3px}</style><div id="g"></div>
+<script>
+const Q = new URLSearchParams(location.search), F = ["moteur.js", "statues.js", "modeles.js", "tableaux.js", "animaux.js", "reliques.js", "elements.js", "reliques2.js", "reliques3.js", "reliques4.js", "schemas2.js", "schemas3.js", "schemas4.js", "statues3.js"];
+(async () => {
+  const s = []; for (const f of F) { const r = await fetch(f + "?" + Date.now()); if (r.ok) s.push(await r.text()); }
+  const e = document.createElement("script"); e.textContent = s.join("\n") + "\n;window.DS=DS;window.L=DS_MODELES;"; document.head.append(e);
+  const T = +Q.get("t") || 300, re = new RegExp(Q.get("q") || "."), l = L.filter(m => re.test(m.id)), g = document.getElementById("g"); g.style.gridTemplateColumns = `repeat(${Q.get("c") || 5},1fr)`; window.ERR = []; window.TRIS = {};
+  const cv = document.createElement("canvas"); cv.style.cssText = `position:fixed;left:-9999px;width:${T}px;height:${T}px`; document.body.append(cv); let v;
+  for (const m of l) { try { const M = DS.modele(m.f); TRIS[m.id] = M.tris; const sch = m.schema && Q.get("l") !== "0", et = { yaw: m.yaw === undefined ? .55 : m.yaw, pitch: m.pitch === undefined ? .2 : m.pitch }; if (Q.get("yaw")) et.yaw = +Q.get("yaw");
+      v && v.fin(); const c2 = cv.cloneNode(); document.body.append(c2); v = DS.vue(c2, { grain: 1, trait: 1.1, fixe: true, tourne: 0, place: sch ? [.72, .72] : [.92, .9], etat: et }); v.charge(M); v.rendu();
+      const f = document.createElement("figure"), im = document.createElement("img"); im.src = c2.toDataURL(); f.append(im); 
+      if (sch) { let t = ""; m.schema.forEach(([n, p, k]) => { const a = typeof p === "string" ? v.ancre(M, p) : v.ecran(...p); if (!a) { ERR.push(m.id + " " + n); return; } const x = a[0] * T, y = a[1] * T, X = k < 0 ? 4 : T - 4; t += `<line x1="${X + (k < 0 ? 40 : -40)}" y1="${y}" x2="${x}" y2="${y}" stroke="#1D2530"/><circle cx="${x}" cy="${y}" r="3.5"/><text x="${X}" y="${y + 4}" text-anchor="${k < 0 ? "start" : "end"}">${n}</text>`; }); f.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 ${T} ${T}">${t}</svg>`); }
+      const c = document.createElement("figcaption"); c.textContent = m.nom + " · " + M.tris; f.append(c); g.append(f); c2.remove(); } catch (e) { ERR.push(m.id + " " + e.message + " " + (e.stack || "").split("\n")[1]); } }
+  window.PRET = l.length;
+})().catch(e => { window.ERR = [e.message]; window.PRET = 0; });
+</script>

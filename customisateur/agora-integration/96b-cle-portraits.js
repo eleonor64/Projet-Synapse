@@ -1,0 +1,45 @@
+/* ════ Clé de voûte : les personnages (v0.9.20, en trois dimensions depuis v0.9.73) ════
+   Un « look » est une suite de mots : "h barbe laurier toge blanc peau2 rouleau".
+   Genre : h (homme), f (femme), v (vieil homme), w (vieille femme), j (jeune), g (petite fille). La première couleur est celle de l'habit, la seconde celle de sa doublure.
+   Ici, on traduit ces mots en une tenue ; c'est le moteur à l'encre (98b à 98g) qui modèle, peint et anime. */
+const ClePortrait = (() => {
+const PEAUX = ["#F6DFC2", "#E8B99A", "#CF9673", "#A56F50", "#7F5040"], IRIS = ["#5A3B2A", "#3E6B48", "#3F6E94", "#7A5A34", "#4A3A4E"];
+const TEINTES = { blanc: "#F7F2E6", ecru: "#E4D9C0", noir: "#33323E", gris: "#8E979B", bleu: "#4E6FA3", nuit: "#2B3A5E", violet: "#6667AB", prune: "#6B3F68", rouge: "#8E1F28", rose: "#D98BA6", vert: "#5E7F62", olive: "#8A8A54", aqua: "#7FBFC3", or: "#D9A93A", jaune: "#F0D060", brun: "#7C5A48", sable: "#D8C49A", acier: "#A9B4BC", pourpre: "#7A2B52" };
+const POILS = { bn: "#2E2830", br: "#5C3B2E", bl: "#DDBB74", ro: "#9E4F3C", gr: "#A9AEB4", bc: "#F1EDE4" };
+const TETES = { bandeau: "gbandeau", laurier: "laurier", casque: "casque", phrygien: "phrygien", nemes: "nemes", hedjet: "ghedjet", decheret: "gdecheret", mitre: "gmitre", tiare: "gmitre", calotte: "gcalotte", barrette: "gcalotte", capuche: "capuche", voile: "gvoile", guimpe: "gguimpe", haut: "ghaut", melon: "melon", canotier: "paille", beret: "beret", plume: "gfeutre", couronne: "couronne", diademe: "diademe", heaume: "heaume", chaperon: "gchaperon", foulard: "gfoulard", bonnet: "gbonnet", modius: "gmodius", masque: "ganubis", capeline: "gfeutre" };
+const MAINS = { rouleau: "grouleau", maillet: "maillet", ciseau: "gciseau", pinceau: "pinceau", palette: "palette", livre: "livre", codex: "codex", plume_ec: "plumeoie", crosse: "gcrosse", croix: "gcroix", epee: "epeelongue", lance: "lance", bouclier: "bouclierrond", compas: "compas", cle: "gcle", lampe: "glampe", bougie: "gbougie", photo: "appareil", fleur: "fleur", jarre: "gjarre", journal: "gjournal", pioche: "gpioche", plan: "gplan", masse: "marteau", eventail: "eventail", ecran: "ordinateur", tube: "gtube", masque_th: "masque", hache: "ghache", pomme: "pomme", tablette: "tablette", bourse: "gbourse" };
+const COLS = { fraise: "fraise", rabat: "grabat", chale: "gchale", collier: "chainette" };
+const HABITS = { tunique: "gtunique", himation: "ghimation", toge: "gtoge", peplos: "peplos", bure: "gbure", redingote: "gredingote", prelat: "gprelat", pallium: "gpallium", cuirasse: "legion", maille: "mailles", blouse: "gblouse", col: "gcol", pull: "gpull", manteau: "gmanteau", pagne: "gpagne" };
+/* d'où vient ce personnage ? l'enquête où il parle : un manteau du viie siècle n'est pas celui d'un marquis */
+let origine = null;
+const lieu = look => { if (!origine) { origine = new Map(); CLE_RENC.forEach(r => { origine.set(r.a[1], r.ch[0]); origine.set(r.b[1], r.ch[1]); }); CLE.forEach(c => [...c.te, c.jo].forEach(x => origine.set(x.k, c.id))); } return origine.get(look) || ""; };
+const garde = new Map();
+function tenue(look) {
+  if (garde.has(look)) return garde.get(look);
+  const m = String(look || "h").split(/\s+/), a = x => m.includes(x), un = (l, d) => m.filter(x => x in l)[0] || d, id = lieu(look), ou = id.slice(0, 2), g = m[0].length === 1 && "hfvwjg".includes(m[0]) ? m[0] : "h", fem = "fwg".includes(g), vieux = g === "v" || g === "w";
+  let n = 7; for (const c of look) n = (n * 31 + c.charCodeAt(0)) >>> 0; const tire = (l, k = 1) => l[Math.floor(n / k) % l.length];
+  const antique = ["cg", "ce"].includes(ou), moyen = ou === "ch" || /^cn[1-4]/.test(id), egypte = ou === "ce" && !a("himation") && !a("manteau"), tt = m.filter(x => x in TEINTES), tissu = TEINTES[tt[0]] || TEINTES.bleu, bord = TEINTES[tt[1]] || TEINTES.blanc, poil = POILS[un(POILS)] || (vieux ? POILS.bc : a("noir") && /noir/.test(m.slice(1, 4)) ? POILS.bn : tire([POILS.bn, "#3E2C28", "#4A342C", POILS.br], 3));
+  const cv = un({ court: 1, frisottis: 1, long: 1, chignon: 1, tonsure: 1, chauve: 1, frange: 1, crane: 1, meche: 1, perruque: 1, raie: 1, leonin: 1, bandeaux: 1 }, fem ? "chignon" : "court");
+  const corps = { court: tire(["court", "degrade", "cesar", "raie"], 5), frisottis: fem ? "boucles" : "bouclecourt", long: fem ? tire(["ondules", "long", "tresse"], 5) : tire(["milong", "surfeur"], 5), chignon: tire(["chignonras", "chignon"], 5), tonsure: "tonsure", chauve: egypte ? "lisse" : "senateur", frange: fem ? "garconne" : g === "j" ? "rideau" : "cesar", crane: "lisse", meche: "tresse", perruque: egypte ? (fem ? "perle" : "hime") : "perruque", raie: tire(["raie", "gomine"], 5), leonin: "vagues", bandeaux: fem ? "chignonras" : "meche" }[cv];
+  const barbe = a("postiche") ? "pharaon" : a("longue") ? tire(["pleine", "sage", "tressee"], 7) : a("barbe") ? (vieux ? tire(["pleine", "barbe"], 7) : tire(["courte", "barbe", "collier"], 7)) : a("barbiche") && a("moustache") ? "royale" : a("barbiche") ? "bouc" : a("bouc") ? (a("moustache") ? "royale" : "bouc") : a("bacchantes") ? (moyen ? "gauloise" : tire(["morse", "guidon"], 7)) : a("moustache") ? tire(["moustache", "guidon"], 7) : a("favoris") ? "favoris" : "rien";
+  /* l'habit : le mot du look, ajusté à l'époque et à la personne */
+  const v = m.filter(x => x in HABITS), modern = a("lunettes") || a("journal") || a("photo") || a("ecran"); let habit = HABITS[v.includes("manteau") && v.length > 1 && !fem ? v.find(x => x !== "manteau") : v[0]] || "gtunique";
+  if (v[0] === "manteau" && !fem) habit = (antique || moyen || a("couronne") || a("diademe")) && !modern && !a("rabat") && !a("fraise") ? "gcape" : "gmanteau"; else if (v.includes("manteau") && fem) habit = antique || moyen ? "gcape" : "grobe";
+  if (fem && ["gredingote"].includes(habit)) habit = "grobe"; if (fem && habit === "gblouse" && ou !== "cu") habit = ou === "cr" || ou === "cx" ? "gtablier" : habit; if (g === "g") habit = "tutu"; if (fem && habit === "gtunique" && moyen) habit = "gtablier"; if (fem && a("bure")) habit = "gbure";
+  const tete = TETES[m.filter(x => x in TETES && !(x === "plume"))[0]] || "rien", chef = tete === "casque" && moyen ? "viking" : tete === "gfeutre" && fem ? "capeline" : tete, coif = { gcalotte: ["prelat", "pallium"].some(a) ? (a("pallium") ? bord : tissu) : TEINTES.noir, gvoile: bord, gfoulard: bord, gbonnet: bord, gchaperon: tissu, gfeutre: "" }[chef] || "";
+  const col = (a("rabat") && ou !== "cr" && ou !== "cn" ? "gcravate" : COLS[un(COLS)]) || (egypte && v[0] === "pagne" && (a("or") || a("nemes")) ? "gousekh" : egypte && fem && a("or") ? "gousekh" : a("couronne") || a("diademe") ? "chainette" : "rien");
+  const regard = a("khol") || (egypte && !a("masque")) ? "khol" : vieux ? tire(["ancien", "serein", "ancien", "cernes"], 11) : fem ? tire(["songe", "eclat", "reveur", "bille", "tendre"], 11) : g === "j" ? tire(["point", "reveur", "rieur", "timide"], 11) : tire(["franc", "serein", "stoique", "espiegle", "franc", "determine", "serein"], 11);
+  const t = { regard, corps, habit, barbe: fem ? "rien" : barbe, tete: chef, cou: col, visage: a("lunettes") ? tire(["lunettes", "fines"], 13) : a("boucle") ? "anneaux" : "rien", main: MAINS[m.filter(x => x in MAINS)[0]] || "rien", dos: "rien", ami: "rien", effet: "rien", fond: "rond", geste: "salut",
+    carrure: fem ? tire(["menue", "fine", "droite"], 17) : g === "j" ? "menue" : a("masse") || a("hache") || a("maillet") ? "large" : tire(["droite", "fine", "trapue", "large", "athlete", "grande"], 17), pose: a("mitre") || a("nemes") ? "garde" : tire(["naturel", "appui", "derriere", "hanches"], 19),
+    peau: PEAUX[(+((m.find(x => /^peau\d$/.test(x)) || "peau1").slice(4)) || 1) - 1] || PEAUX[0], iris: tire(IRIS, 23), poil, tissu, bord, coif, plume: chef === "gfeutre" && ou === "cr" ? 1 : 0 };
+  if (ou === "cu" && t.main === "gcrosse") t.main = "canne"; if (ou === "ce" && t.main === "gcrosse") t.main = "heqa"; if (/^c[xnuh]/.test(ou) && t.main === "glampe") t.main = "lanterne";
+  garde.set(look, t); return t;
+}
+/* ── Le petit portrait : photographié une seule fois ── */
+const img = (look, cls = "") => Photos.img("gens:" + look, () => Perso.vignette("gens", "", tenue(look), 176), "cle-por " + cls);
+/* parler, approuver, refuser : trois gestes de conversation, en plus de ceux du moteur */
+const GESTES = { parle: { duree: 1.7, vue: .5, f: s => ({ G: [-.74, 2.12 + .1 * Math.sin(s * 7), .56], cG: [-1, -.5, -.2], tx: .05 * Math.sin(s * 9), tz: .05 * Math.sin(s * 4) }) }, oui: { duree: .9, vue: .3, f: s => ({ tx: .17 * Math.sin(s * 14) }) }, non: { duree: 1, vue: .3, f: s => ({ ty: .5 * Math.sin(s * 13), tx: .05 }) } };
+/* ── En scène : à mi-corps, vivant ; sens 1 : il regarde vers la droite, -1 : vers la gauche ── */
+function monte(boite, look, sens = 1) { const cv = document.createElement("canvas"); boite.appendChild(cv); let m = null; try { m = Perso.monte(cv, tenue(look), { nu: 1, buste: 1, yaw: sens * .42 }); } catch (e) {} if (!m) { boite.innerHTML = ""; return null; } const g = m.geste; m.geste = n => g(GESTES[n] || n); return m; }
+return { img, monte, tenue, mots: { TETES, MAINS, COLS, HABITS, TEINTES, POILS } };
+})();

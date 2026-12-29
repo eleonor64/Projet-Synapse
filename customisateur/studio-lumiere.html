@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synapse — Studio Lumière 3D</title>
+<style>
+  :root { --bg:#12131C; --panel:#1A1C28; --ink:#F2F3F8; --muted:#9AA0B8; --accent:#7C7EE6; --border:#2B2E42; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  header a { color:var(--muted); text-decoration:none; font-size:.9rem; font-weight:600; }
+  header a:hover { color:#fff; }
+  header h1 { margin:0; font-size:1.08rem; }
+  .layout { flex:1; display:grid; grid-template-columns:1fr minmax(300px,370px); min-height:0; }
+  @media (max-width:860px) { .layout { grid-template-columns:1fr; } }
+  .stage { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:22px; background:radial-gradient(circle at 50% 42%, #23263A 0%, #12131C 72%); }
+  .stage canvas { width:min(460px,100%); aspect-ratio:1/1.15; border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.45); cursor:grab; }
+  .stage canvas:active { cursor:grabbing; }
+  .hint { margin:0; font-size:.82rem; color:var(--muted); text-align:center; }
+  .panel { padding:18px 20px; background:var(--panel); border-left:1px solid var(--border); display:flex; flex-direction:column; gap:16px; overflow-y:auto; max-height:calc(100vh - 54px); }
+  @media (max-width:860px) { .panel { border-left:none; border-top:1px solid var(--border); max-height:none; } }
+  .block h2 { margin:0 0 8px; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .row { display:flex; flex-wrap:wrap; gap:7px; }
+  button { font:inherit; cursor:pointer; }
+  .chip { padding:6px 11px; border-radius:9px; border:1px solid var(--border); background:#222536; color:var(--ink); font-size:.82rem; font-weight:600; transition:border-color .15s,background .15s; }
+  .chip:hover { border-color:var(--accent); }
+  .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .slider-row { display:grid; grid-template-columns:108px 1fr 38px; align-items:center; gap:8px; margin-bottom:7px; font-size:.82rem; color:var(--muted); }
+  .slider-row input[type="range"] { width:100%; accent-color:var(--accent); }
+  .slider-row span.val { text-align:right; color:var(--ink); font-variant-numeric:tabular-nums; }
+  select { width:100%; padding:8px 10px; border-radius:9px; border:1px solid var(--border); background:#222536; color:var(--ink); font:inherit; font-size:.86rem; }
+  label.toggle { display:flex; align-items:center; gap:8px; font-size:.84rem; font-weight:600; cursor:pointer; color:var(--ink); }
+  .colors { display:flex; gap:12px; flex-wrap:wrap; }
+  .colors label { display:flex; align-items:center; gap:6px; font-size:.8rem; color:var(--muted); }
+  .colors input[type="color"] { width:28px; height:24px; border:none; border-radius:6px; background:none; cursor:pointer; padding:0; }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:14px">
+    <a href="../index.html">&larr; Synapse</a>
+    <h1>Studio Lumière 3D</h1>
+  </div>
+  <a href="index.html">Ouvrir le customisateur &rarr;</a>
+</header>
+
+<div class="layout">
+  <section class="stage">
+    <canvas id="scene" tabindex="0" aria-label="Rendu 3D avec effets de lumière temps réel"></canvas>
+    <p class="hint">Glisse pour tourner le personnage &middot; Clique pour jouer un geste</p>
+  </section>
+
+  <aside class="panel">
+    <div class="block">
+      <h2>Ambiance lumineuse (Cel-Shading)</h2>
+      <div class="row" id="presets"></div>
+    </div>
+
+    <div class="block">
+      <h2>Lumière en temps réel</h2>
+      <div class="slider-row"><span>Angle</span><input id="sl-az" type="range" min="-180" max="180" value="38"><span class="val" id="v-az">38°</span></div>
+      <div class="slider-row"><span>Hauteur</span><input id="sl-el" type="range" min="-40" max="80" value="36"><span class="val" id="v-el">36°</span></div>
+      <div class="slider-row"><span>Intensité</span><input id="sl-int" type="range" min="30" max="200" value="115"><span class="val" id="v-int">1.15</span></div>
+      <div class="slider-row"><span>Contre-jour</span><input id="sl-rim" type="range" min="0" max="180" value="75"><span class="val" id="v-rim">0.75</span></div>
+      <div class="slider-row"><span>Spéculaire</span><input id="sl-spec" type="range" min="0" max="160" value="55"><span class="val" id="v-spec">0.55</span></div>
+      <label class="toggle"><input type="checkbox" id="opt-orbit"> Faire tourner la lumière autour</label>
+    </div>
+
+    <div class="block">
+      <h2>Couleurs des sources</h2>
+      <div class="colors">
+        <label>Principale <input type="color" id="col-key" value="#FFF3DC"></label>
+        <label>Contre-jour <input type="color" id="col-rim" value="#84B8FF"></label>
+        <label>Ambiance <input type="color" id="col-amb" value="#485688"></label>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>Modèle &amp; Tenue</h2>
+      <div class="row" style="margin-bottom:8px">
+        <button type="button" class="chip" id="m-F" aria-pressed="true">Femme (3 parties)</button>
+        <button type="button" class="chip" id="m-H" aria-pressed="false">Homme (2 parties)</button>
+      </div>
+      <select id="sel-habit"></select>
+    </div>
+  </aside>
+</div>
+
+<script>
+  window.playTone = () => {};
+  window.triggerHaptic = () => {};
+  window.CLE = [];
+  window.cleFait = () => false;
+  window.appState = { bestAnswerStreak: 0, totalCorrect: 0, streakDays: 0, runsWon: 0 };
+  window.jeuEtat = () => ({ acquis: [], dossiers: 0 });
+</script>
+<script src="../moteurs-annexes/90-volume-moteur.js"></script>
+<script src="encre/98b-encre-moteur.js"></script>
+<script src="encre/98b2-encre-corps.js"></script>
+<script src="encre/98c1-encre-visage.js"></script>
+<script src="encre/98c-encre-tete.js"></script>
+<script src="encre/98c2-encre-coiffes.js"></script>
+<script src="encre/98d-encre-tenues.js"></script>
+<script src="encre/98d2-encre-habits.js"></script>
+<script src="encre/98d3-encre-accessoires.js"></script>
+<script src="encre/98d4-encre-gens.js"></script>
+<script src="encre/98d5-encre-voute.js"></script>
+<script src="encre/98e-encre-amis.js"></script>
+<script src="encre/98e2-encre-amis.js"></script>
+<script src="encre/98f-encre-effets.js"></script>
+<script src="encre/98f2-encre-auras.js"></script>
+<script src="encre/98f3-encre-decors.js"></script>
+<script src="encre/98g0-encre-gestes.js"></script>
+<script src="encre/98g-perso.js"></script>
+<script src="encre/98h-garde-robe.js"></script>
+<script src="corps-nu.js"></script>
+<script src="habits-v2.js"></script>
+<script src="habits-mode.js"></script>
+
+<script>
+(() => {
+  /* ── Moteur de rendu lumière différée (WebGL2) branché sur le G-buffer d'Encre ── */
+  const hex3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const PRESETS = {
+    golden: {
+      nom: "Golden Hour", az: -44, el: 26, intensity: 1.18, rim: .95, spec: .48, flicker: 0,
+      key: "#FFC27D", rimCol: "#FFE8A8", amb: "#6A5684", gnd: "#523846",
+      bgTop: "#2A1B3D", bgMid: "#6B3858", bgBot: "#C97A5C", halo: "rgba(255,190,110,0.32)"
+    },
+    atelier: {
+      nom: "Jour d'atelier", az: 36, el: 42, intensity: 1.08, rim: .60, spec: .38, flicker: 0,
+      key: "#FFF7EA", rimCol: "#A8CEFF", amb: "#7A89B0", gnd: "#645A58",
+      bgTop: "#2D3248", bgMid: "#434B68", bgBot: "#2A2E40", halo: "rgba(255,244,220,0.20)"
+    },
+    lune: {
+      nom: "Clair de lune", az: 48, el: 44, intensity: 1.04, rim: 1.15, spec: .58, flicker: 0,
+      key: "#B2D4FF", rimCol: "#7CF4FF", amb: "#3A4B7A", gnd: "#242D4C",
+      bgTop: "#0D1326", bgMid: "#1B2A4D", bgBot: "#121A30", halo: "rgba(130,210,255,0.24)"
+    },
+    neon: {
+      nom: "Néon Cyberpunk", az: -56, el: 20, intensity: 1.18, rim: 1.35, spec: .75, flicker: 0,
+      key: "#FF6EC7", rimCol: "#44F6FF", amb: "#453470", gnd: "#2D2150",
+      bgTop: "#130D28", bgMid: "#2A1648", bgBot: "#121E3D", halo: "rgba(255,80,195,0.26)"
+    },
+    feu: {
+      nom: "Feu de camp", az: 26, el: -14, intensity: 1.24, rim: .82, spec: .48, flicker: 1,
+      key: "#FF9248", rimCol: "#6A8EE0", amb: "#3A3C62", gnd: "#5E3224",
+      bgTop: "#101222", bgMid: "#281C2E", bgBot: "#40221A", halo: "rgba(255,125,50,0.32)"
+    },
+    studio: {
+      nom: "Clair-obscur", az: -60, el: 34, intensity: 1.25, rim: 1.15, spec: .62, flicker: 0,
+      key: "#FFF8F0", rimCol: "#D6E6FF", amb: "#383C54", gnd: "#242636",
+      bgTop: "#0D0E14", bgMid: "#1B1E2A", bgBot: "#10121A", halo: "rgba(255,255,255,0.16)"
+    }
+  };
+
+  const L = {
+    preset: "golden",
+    az: PRESETS.golden.az,
+    el: PRESETS.golden.el,
+    intensity: PRESETS.golden.intensity,
+    rim: PRESETS.golden.rim,
+    spec: PRESETS.golden.spec,
+    orbit: false,
+    key: PRESETS.golden.key,
+    rimCol: PRESETS.golden.rimCol,
+    amb: PRESETS.golden.amb,
+    gnd: PRESETS.golden.gnd,
+    flicker: 0
+  };
+
+  /* Shader Cel-Shading harmonisé low-poly DS :
+     - 3 paliers doux micro-biseautés (zéro crénelage dur sur le visage)
+     - Ombres colorées harmonieuses (hue-shifted par l'ambiance, jamais noir bouché)
+     - Contre-jour Fresnel net et fin (anime / Wind Waker)
+     - Contour d'encre fin teinté dans la palette */
+  const V_LIT = `#version 300 es
+  in vec3 p; void main(){ gl_Position = vec4(p.xy, 0., 1.); }`;
+  const F_LIT = `#version 300 es
+  precision highp float;
+  uniform sampler2D A, B, D;
+  uniform vec2 R, W;
+  uniform float k, ep, intensity, rimStr, specStr;
+  uniform vec3 Ldir, Lcol, Rdir, Rcol, AmbSky, AmbGnd, ViewDir;
+  uniform float soude[64];
+  out vec4 o;
+  float zAt(vec2 q){ float d=texture(D,q/R).r*2.-1.; return 120./(61.-d*59.); }
+  int idAt(vec2 q){ return q.x<0.||q.y<0.||q.x>=W.x||q.y>=W.y?0:int(texture(B,q/R).a*255.+.5); }
+  bool cousu(int a,int b){ return int(soude[a]+.5)==b||int(soude[b]+.5)==a; }
+
+  void main(){
+    vec2 g = gl_FragCoord.xy;
+    int c = idAt(g);
+    float zc = c == 0 ? 99. : zAt(g);
+
+    float ink = 0.;
+    float rs = max(1.15, ep * 1.65 * k);
+    float ri = max(.95, ep * .95 * k);
+    for (int a = 0; a < 10; a++) {
+      float w = float(a) * .6283 + .2;
+      vec2 d = vec2(cos(w), sin(w));
+      if (c == 0) {
+        if (idAt(g + d * rs) != 0) ink = max(ink, 1.);
+      } else {
+        vec2 s = g + d * ri;
+        int e = idAt(s);
+        if (e != 0 && !cousu(c, e)) {
+          float zz = zAt(s);
+          if ((e != c && zz < zc + .004) || zc - zz > .13) ink = max(ink, .72);
+        }
+      }
+    }
+    if (c == 0) {
+      vec3 edgeCol = mix(vec3(.09, .07, .14), AmbSky * .35, .35);
+      o = vec4(edgeCol, ink * .82);
+      return;
+    }
+
+    vec4 alb = texture(A, g / R);
+    vec3 N = normalize(texture(B, g / R).rgb * 2. - 1.);
+    vec3 V = normalize(ViewDir);
+    vec3 Ld = normalize(Ldir);
+    vec3 Rd = normalize(Rdir);
+
+    /* 1. Cel-Shading à 3 paliers doux (transition micro-lissée 0.06 pour épouser le low-poly) */
+    float ndl = dot(N, Ld);
+    float band1 = smoothstep(-.12, -.04, ndl); /* ombre -> demi-teinte */
+    float band2 = smoothstep(.28, .36, ndl);   /* demi-teinte -> lumière pleine */
+    float cel = mix(.34, mix(.68, 1.04, band2), band1);
+
+    /* 2. Teinte d'ombre harmonieuse (hue-shifted vers l'ambiance, jamais grise/noire) */
+    vec3 hemi = mix(AmbGnd, AmbSky, N.y * .5 + .5);
+    vec3 litLight = mix(hemi * .95, Lcol * intensity, cel);
+    vec3 col = alb.rgb * (hemi * .32 + litLight * .86);
+
+    /* 3. Spéculaire cel-shadé fin et net */
+    vec3 H = normalize(Ld + V);
+    float ndh = max(0., dot(N, H));
+    float spec = smoothstep(.87, .91, ndh) * specStr * band2 * .52;
+    col += mix(Lcol, vec3(1.), .4) * spec;
+
+    /* 4. Contre-jour Fresnel net (Rim Light style anime / Wind Waker) */
+    float fres = pow(1. - clamp(dot(N, V), 0., 1.), 2.8);
+    float rimBand = smoothstep(.32, .44, fres) * smoothstep(-.18, .45, dot(N, Rd));
+    col += Rcol * rimBand * rimStr * (.55 + .45 * alb.rgb);
+
+    /* 5. Rolloff doux + contour d'encre teinté dans la couleur locale */
+    col = col / (1. + col * .18);
+    vec3 inkCol = mix(vec3(.09, .07, .14), col * .36, .45);
+    o = vec4(mix(col, inkCol, ink * .78), 1.);
+  }`;
+
+  let litProg = null;
+  function getLitProg(gl) {
+    if (litProg && litProg.gl === gl) return litProg;
+    const p = gl.createProgram();
+    [[gl.VERTEX_SHADER, V_LIT], [gl.FRAGMENT_SHADER, F_LIT]].forEach(([type, src]) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(p, sh);
+    });
+    gl.bindAttribLocation(p, 0, "p");
+    gl.linkProgram(p);
+    const u = {};
+    "A B D R W k ep intensity rimStr specStr Ldir Lcol Rdir Rcol AmbSky AmbGnd ViewDir soude".split(" ")
+      .forEach(n => { u[n] = gl.getUniformLocation(p, n); });
+    return litProg = { gl, p, u };
+  }
+
+  /* Intercepte Encre.rend pour exécuter la passe 1 (G-buffer) puis notre passe 2 lumière temps réel */
+  const origRend = Encre.rend;
+  let lastCamYaw = .16;
+  Encre.rend = function(pieces, cam, w, h, opts = {}) {
+    lastCamYaw = cam.yaw || 0;
+    const res = origRend.call(this, pieces, cam, w, h, opts);
+    const G = Encre.G;
+    if (!res || !G) return res;
+    const { gl } = G;
+    const lp = getLitProg(gl);
+
+    /* Recalcule le tableau soude */
+    const soude = new Float32Array(64);
+    pieces.forEach((x, i) => {
+      const n = Math.min(63, i + 1);
+      const sd = x.soude ? pieces.indexOf(x.soude) : -1;
+      soude[n] = sd < 0 ? 0 : Math.min(63, sd + 1);
+    });
+
+    const t = opts.t || 0;
+    const azDeg = L.orbit ? (L.az + t * 48) % 360 : L.az;
+    const az = azDeg * Math.PI / 180;
+    const el = L.el * Math.PI / 180;
+    const ldir = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+    /* Contre-jour opposé horizontalement et légèrement surélevé */
+    const rdir = [-Math.sin(az) * .9, Math.max(.25, -Math.sin(el) * .3 + .45), -Math.cos(az) * .9];
+    const vdir = [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
+    const flick = L.flicker ? 1 + .10 * Math.sin(t * 13.7) + .06 * Math.sin(t * 23.1) : 1;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, w, h);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, w, h);
+    gl.disable(gl.DEPTH_TEST);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(lp.p);
+    G.tx.forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(lp.u["ABD"[i]], i); });
+    gl.uniform2f(lp.u.R, G.W, G.H);
+    gl.uniform2f(lp.u.W, w, h);
+    gl.uniform1f(lp.u.k, opts.k || 2);
+    gl.uniform1f(lp.u.ep, opts.ep || 1);
+    gl.uniform1f(lp.u.intensity, L.intensity * flick);
+    gl.uniform1f(lp.u.rimStr, L.rim * flick);
+    gl.uniform1f(lp.u.specStr, L.spec);
+    gl.uniform3fv(lp.u.Ldir, ldir);
+    gl.uniform3fv(lp.u.Lcol, hex3(L.key));
+    gl.uniform3fv(lp.u.Rdir, rdir);
+    gl.uniform3fv(lp.u.Rcol, hex3(L.rimCol));
+    gl.uniform3fv(lp.u.AmbSky, hex3(L.amb));
+    gl.uniform3fv(lp.u.AmbGnd, hex3(L.gnd));
+    gl.uniform3fv(lp.u.ViewDir, vdir);
+    gl.uniform1fv(lp.u.soude, soude);
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.pl);
+    gl.disableVertexAttribArray(1);
+    gl.disableVertexAttribArray(2);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE0);
+    return G.cv;
+  };
+
+  /* Fond atmosphérique + ombre portée directionnelle + halo de la source */
+  const origPose = Encre.pose;
+  Encre.pose = function(x, w, h) {
+    const pr = PRESETS[L.preset] || PRESETS.golden;
+    const azDeg = L.orbit ? (L.az + performance.now() * .048) % 360 : L.az;
+    const relAz = (azDeg * Math.PI / 180) - lastCamYaw;
+    const el = L.el * Math.PI / 180;
+
+    /* 1. Dégradé de studio atmosphérique */
+    const bg = x.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, pr.bgTop);
+    bg.addColorStop(.62, pr.bgMid);
+    bg.addColorStop(1, pr.bgBot);
+    x.fillStyle = bg;
+    x.fillRect(0, 0, w, h);
+
+    /* 2. Halo lumineux positionné selon l'angle de la lumière */
+    const lx = w * (.5 + Math.sin(relAz) * .42);
+    const ly = h * (.46 - Math.sin(el) * .36);
+    const halo = x.createRadialGradient(lx, ly, w * .04, lx, ly, w * .68);
+    halo.addColorStop(0, pr.halo);
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = halo;
+    x.fillRect(0, 0, w, h);
+
+    /* 3. Ombre portée directionnelle au sol (opposée à la lumière) */
+    const sx = w * .5 - Math.sin(relAz) * w * .11;
+    const sy = h * .895;
+    const sh = x.createRadialGradient(sx, sy, w * .02, sx, sy, w * .26);
+    sh.addColorStop(0, "rgba(5,5,12,0.52)");
+    sh.addColorStop(1, "rgba(5,5,12,0)");
+    x.save();
+    x.translate(sx, sy);
+    x.scale(1.25, .28);
+    x.beginPath();
+    x.arc(0, 0, w * .22, 0, Math.PI * 2);
+    x.fillStyle = sh;
+    x.fill();
+    x.restore();
+
+    /* 4. Personnage 3D éclairé */
+    origPose.call(this, x, w, h);
+  };
+
+  /* ── Initialisation du personnage et de l'interface ── */
+  const tenue = { ...Perso.NU, morpho: "F", habit: "armureor", corps: "long", fond: "rond", tissu: 0 };
+  const cv = document.getElementById("scene");
+  const perso = Perso.monte(cv, tenue, { nu: true, yaw: .24 });
+  if (!perso) {
+    cv.replaceWith(Object.assign(document.createElement("p"), { textContent: "WebGL2 est requis pour le Studio Lumière." }));
+    return;
+  }
+
+  /* Remplit la liste des tenues */
+  const sel = document.getElementById("sel-habit");
+  GARDE_ROBE.habit[1].forEach(([id, nom, , , sec]) => {
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = `${nom} (${sec || "Base"})`;
+    if (id === tenue.habit) opt.selected = true;
+    sel.append(opt);
+  });
+
+  function syncSliders() {
+    document.getElementById("sl-az").value = Math.round(L.az);
+    document.getElementById("v-az").textContent = `${Math.round(L.az)}°`;
+    document.getElementById("sl-el").value = Math.round(L.el);
+    document.getElementById("v-el").textContent = `${Math.round(L.el)}°`;
+    document.getElementById("sl-int").value = Math.round(L.intensity * 100);
+    document.getElementById("v-int").textContent = L.intensity.toFixed(2);
+    document.getElementById("sl-rim").value = Math.round(L.rim * 100);
+    document.getElementById("v-rim").textContent = L.rim.toFixed(2);
+    document.getElementById("sl-spec").value = Math.round(L.spec * 100);
+    document.getElementById("v-spec").textContent = L.spec.toFixed(2);
+    document.getElementById("col-key").value = L.key;
+    document.getElementById("col-rim").value = L.rimCol;
+    document.getElementById("col-amb").value = L.amb;
+  }
+
+  function renderButtons() {
+    document.getElementById("presets").innerHTML = Object.entries(PRESETS).map(([id, p]) =>
+      `<button type="button" class="chip" aria-pressed="${L.preset === id}" data-preset="${id}">${p.nom}</button>`
+    ).join("");
+  }
+
+  function applyPreset(id) {
+    const p = PRESETS[id];
+    if (!p) return;
+    Object.assign(L, { preset: id, az: p.az, el: p.el, intensity: p.intensity, rim: p.rim, spec: p.spec, key: p.key, rimCol: p.rimCol, amb: p.amb, gnd: p.gnd, flicker: p.flicker });
+    renderButtons();
+    syncSliders();
+    perso.demande();
+  }
+
+  document.getElementById("presets").addEventListener("click", e => {
+    const b = e.target.closest("[data-preset]");
+    if (b) applyPreset(b.dataset.preset);
+  });
+
+  const bindRange = (id, key, scale, fmt) => {
+    document.getElementById(id).addEventListener("input", e => {
+      L[key] = +e.target.value / scale;
+      document.getElementById("v-" + id.slice(3)).textContent = fmt(L[key]);
+      perso.demande();
+    });
+  };
+  bindRange("sl-az", "az", 1, v => `${Math.round(v)}°`);
+  bindRange("sl-el", "el", 1, v => `${Math.round(v)}°`);
+  bindRange("sl-int", "intensity", 100, v => v.toFixed(2));
+  bindRange("sl-rim", "rim", 100, v => v.toFixed(2));
+  bindRange("sl-spec", "spec", 100, v => v.toFixed(2));
+
+  document.getElementById("opt-orbit").addEventListener("change", e => { L.orbit = e.target.checked; perso.demande(); });
+  document.getElementById("col-key").addEventListener("input", e => { L.key = e.target.value; perso.demande(); });
+  document.getElementById("col-rim").addEventListener("input", e => { L.rimCol = e.target.value; perso.demande(); });
+  document.getElementById("col-amb").addEventListener("input", e => { L.amb = e.target.value; perso.demande(); });
+
+  ["F", "H"].forEach(m => {
+    document.getElementById("m-" + m).addEventListener("click", () => {
+      tenue.morpho = m;
+      document.getElementById("m-F").setAttribute("aria-pressed", m === "F");
+      document.getElementById("m-H").setAttribute("aria-pressed", m === "H");
+      perso.habille(tenue, "saut");
+    });
+  });
+  sel.addEventListener("change", () => {
+    tenue.habit = sel.value;
+    perso.habille(tenue, "saut");
+  });
+
+  /* Support URL ?preset=neon&habit=corpsF pour tester rapidement */
+  const Q = new URLSearchParams(location.search);
+  if (Q.get("habit")) { tenue.habit = Q.get("habit"); sel.value = tenue.habit; perso.habille(tenue); }
+  applyPreset(Q.get("preset") || "golden");
+})();
+</script>
+</body>
+</html>

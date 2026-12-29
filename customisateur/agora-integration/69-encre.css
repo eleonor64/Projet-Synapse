@@ -1,0 +1,14 @@
+/* v0.9.87 — les boutons à l'encre ont six matières (carton, sérigraphie, lavis), qui se relaient d'une page à l'autre (41c-encre.js ; images : outils/usure/encre.js).
+   L'image est une pilule : ses deux bouts gardent leur forme, seul le milieu s'étire (la largeur de 99px est ramenée d'elle-même à la moitié de la hauteur).
+   Sans image, le bouton garde son encre unie ; et sous l'image il reste un fond d'encre derrière le texte, toujours lisible.
+   Le contour transparent de 3px rentre ce fond à l'intérieur de l'image : il bouche les joints entre les morceaux sans dépasser du bord usé. */
+[data-encre="1"]{--mat-j:url(assets/usure/encre1j.webp);--mat-n:url(assets/usure/encre1n.webp)}[data-encre="2"]{--mat-j:url(assets/usure/encre2j.webp);--mat-n:url(assets/usure/encre2n.webp)}[data-encre="3b"]{--mat-j:url(assets/usure/encre3bj.webp);--mat-n:url(assets/usure/encre3bn.webp)}[data-encre="4b"]{--mat-j:url(assets/usure/encre4bj.webp);--mat-n:url(assets/usure/encre4bn.webp)}[data-encre="5"]{--mat-j:url(assets/usure/encre5j.webp);--mat-n:url(assets/usure/encre5n.webp)}[data-encre="6"]{--mat-j:url(assets/usure/encre6j.webp);--mat-n:url(assets/usure/encre6n.webp)}
+/* #_ ne désigne rien : il donne seulement à la règle la priorité sur les écrans qui remettent la bordure à zéro (elle effacerait l'image) */
+html.encres body :is(.btn-primary:not(.ticket),.btn.btn-ink,.tk-go,#_){background:var(--acc) padding-box;border:3px solid transparent;border-image:var(--mat) 88 fill/99px/0 stretch;box-shadow:none}
+/* petits boutons : seulement les deux cartons ; un lavis ou un grain s'y écraserait */
+[data-encre] :is(.tk-go,.btn-sm){--mat:var(--mat-p2)}:is([data-encre="1"],[data-encre="3b"],[data-encre="5"]) :is(.tk-go,.btn-sm){--mat:var(--mat-p1)}
+/* v0.9.88 — la sérigraphie aux bouts ne va qu'aux boutons d'au moins 240px, mesurés par 41c-encre.js (data-large) ; les autres prennent le carton doux */
+[data-encre="4b"] :is(.btn-primary,.btn-ink):not([data-large]){--mat:var(--mat-p2)}
+/* v0.9.90 — sur la carte sombre des Enquêtes, le bouton est clair en toute saison : il prend l'image claire */
+[data-encre] .jr-carte .btn-primary{--mat:var(--mat-n)}
+.btn.oe-planche.btn-primary{border-radius:var(--rond)}

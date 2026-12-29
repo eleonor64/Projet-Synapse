@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projet Synapse — Modèles 3D &amp; Customisateur</title>
+<style>
+  :root { --bg:#FAF8F4; --card:#FFFFFF; --ink:#1B1D26; --muted:#5D6170; --accent:#6667AB; --border:#E5E1D8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  main { max-width:920px; margin:0 auto; padding:48px 20px 64px; }
+  h1 { font-size:clamp(2rem,4vw,2.8rem); margin:0 0 8px; letter-spacing:-.02em; }
+  .lead { color:var(--muted); font-size:1.05rem; margin:0 0 36px; max-width:640px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
+  a.card { display:flex; flex-direction:column; gap:10px; padding:22px; background:var(--card); border:1px solid var(--border); border-radius:14px; text-decoration:none; color:inherit; transition:transform .15s,border-color .15s,box-shadow .15s; }
+  a.card:hover { transform:translateY(-2px); border-color:var(--accent); box-shadow:0 8px 24px rgba(27,29,38,.06); }
+  .tag { display:inline-block; align-self:flex-start; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:3px 9px; border-radius:999px; background:#EFEEFA; color:var(--accent); }
+  .card h2 { margin:0; font-size:1.25rem; }
+  .card p { margin:0; color:var(--muted); font-size:.94rem; }
+  .note { margin-top:36px; padding:16px 20px; border-radius:12px; background:#F1EFE9; font-size:.9rem; color:var(--muted); }
+  code { background:rgba(0,0,0,.06); padding:2px 6px; border-radius:5px; font-size:.88em; color:var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Projet Synapse</h1>
+  <p class="lead">Bibliothèque 3D autonome extraite d'Agora : customisateur de personnage 3D (« Encre »), collection complète des 243 modèles 3D style Nintendo DS, et moteurs WebGL2 sans aucune dépendance externe.</p>
+
+  <div class="grid">
+    <a class="card" href="customisateur/index.html">
+      <span class="tag">Moteur Encre · WebGL2</span>
+      <h2>Customisateur de personnage 3D</h2>
+      <p>Éditeur interactif complet avec toutes les pièces débloquées (visages, coiffures, habits, accessoires, familiers, auras, poses, gestes, palettes) et export JSON de la tenue.</p>
+    </a>
+
+    <a class="card" href="customisateur/mannequin.html">
+      <span class="tag">Base 3D · Sans habits</span>
+      <h2>Modèle corps nu (tronc, jambes, bras)</h2>
+      <p>Mannequin 3D de base sans aucun vêtement ni accessoire : tronc, jambes et bras nus, choix de carrure, teinte argile/peau, poses et mouvements.</p>
+    </a>
+
+    <a class="card" href="customisateur/studio-lumiere.html">
+      <span class="tag">WebGL2 · Temps réel</span>
+      <h2>Studio Lumière 3D</h2>
+      <p>Moteur de rendu Cel-Shading temps réel (Golden Hour, Jour d'atelier, Clair de lune, Néon Cyberpunk, Feu de camp, Clair-obscur), contre-jour Fresnel et spéculaire harmonieux.</p>
+    </a>
+
+    <a class="card" href="chibi-toy/index.html">
+      <span class="tag">Nouveau · Flat-Shaded 100 % Code</span>
+      <h2>Chibi-Toy 3D Procédural</h2>
+      <p>Figurines low-poly facettées sans contour noir, ombres portées lavande, 6 presets chunky (lapin, chat, béret, ours, pompon, champignon) et customiseur aléatoire infini.</p>
+    </a>
+
+    <a class="card" href="modeles-3d/index.html">
+      <span class="tag">Moteur DS · 243 modèles</span>
+      <h2>Galerie des modèles 3D</h2>
+      <p>Parcours, recherche et inspecte à 360° tous les modèles 3D créés (animaux, reliques, statues, schémas, tableaux, décors, arbres, architecture).</p>
+    </a>
+
+    <a class="card" href="modeles-3d/ds/planche.html">
+      <span class="tag">Atelier DS</span>
+      <h2>Planche d'atelier complète</h2>
+      <p>Rendu en grille de tous les modèles bruts depuis les sources <code>modeles-3d/ds/</code> (nécessite un petit serveur local, ex. <code>python3 -m http.server</code>).</p>
+    </a>
+  </div>
+
+  <div class="note">
+    <strong>Astuce :</strong> pour ouvrir toutes les pages (y compris la planche d'atelier qui utilise <code>fetch</code>), lance simplement <code>python3 -m http.server 8000</code> dans le dossier Synapse puis ouvre <code>http://localhost:8000</code>.
+  </div>
+</main>
+</body>
+</html>

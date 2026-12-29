@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le tri de la garde-robe</title>
+<meta name="claude:search" content="Jeu de tri à glisser, façon application de rencontre : chaque carte montre une coupe, une tenue, des yeux ou un accessoire du personnage. On glisse à droite pour garder, à gauche pour jeter, vers le haut pour demander une retouche. Fond lavande, grande carte claire, boutons ronds, liste des choix à la fin.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#6667AB,#2B2C55);--creux:light-dark(#5556969c,#1E1F42);--encre:#fff;--or:#F5DF4D;--non:#E8586C;--oui:#3E9E6A;--papier:#F0EEE9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--encre);font:500 16px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+main{max-width:560px;margin:auto;padding:12px 16px 20px;min-height:100%;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;gap:12px;justify-content:space-between}
+h1{font-size:23px;line-height:1.1;margin:0;font-weight:600}
+#bilan{background:var(--creux);border-radius:22px;padding:0 16px;flex:none}
+#rayons{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none}
+#rayons button{flex:none;border-radius:22px;padding:0 14px;background:var(--creux);white-space:nowrap}
+#rayons button[aria-pressed=true]{background:var(--or);color:#2A2440}
+#rayons small{font-size:13px;opacity:.85;margin-left:4px}
+#jauge{height:6px;border-radius:3px;background:var(--creux);overflow:hidden}#jauge i{display:block;height:100%;background:var(--or);width:0;transition:width .25s}
+#pile{position:relative;flex:1;min-height:330px;touch-action:none;user-select:none;-webkit-user-select:none}
+.carte{position:absolute;inset:0;margin:auto;height:min(100%,calc((100vw - 32px)*1.42),640px);aspect-ratio:440/624;max-width:100%;background:var(--papier);color:#2A2440;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 26px #1a1a4055;will-change:transform}
+.carte.dessous{transform:scale(.95) translateY(10px);box-shadow:none;filter:brightness(.93)}
+.vue{flex:1;background-repeat:no-repeat;background-size:400% auto;pointer-events:none}
+.vue{aspect-ratio:440/560;flex:none;width:100%}
+.nom{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:600;line-height:1.1;padding:0 12px;text-align:center}
+.neuf{background:var(--or);border-radius:12px;padding:3px 10px;font-size:14px;flex:none}
+.tampon{position:absolute;top:26px;font-size:30px;font-weight:600;padding:2px 16px;border-radius:14px;color:#fff;opacity:0;pointer-events:none}
+.t1{left:20px;background:var(--oui);transform:rotate(-10deg)}.t0{right:20px;background:var(--non);transform:rotate(10deg)}.t2{left:50%;top:44%;transform:translateX(-50%);background:#2A2440;white-space:nowrap}
+#gestes{display:flex;justify-content:center;align-items:center;gap:14px}
+#gestes button{width:66px;height:66px;border-radius:50%;background:var(--papier);display:grid;place-items:center;transition:transform .12s}
+#gestes button:active{transform:scale(.9)}#gestes .p{width:50px;height:50px}#gestes button:disabled{opacity:.4}
+svg{width:32px;height:32px;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#aide{margin:0;text-align:center;font-size:14px}
+#fin{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;text-align:center}#fin h2{font-size:32px;line-height:1.05;margin:0}
+.gros{background:var(--or);color:#2A2440;border-radius:26px;padding:12px 24px;font-weight:600}
+#liste h2{font-size:22px;margin:18px 0 8px}#liste p{margin:0 0 10px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.grille button{background:var(--papier);color:#2A2440;border-radius:14px;overflow:hidden;padding:0;font-size:13px;line-height:1.15;border:4px solid transparent}
+.grille .vue{display:block}.grille span{display:block;padding:4px 4px 6px}
+.grille [data-v="1"]{border-color:var(--oui)}.grille [data-v="0"]{border-color:var(--non);opacity:.62}.grille [data-v="2"]{border-color:var(--or)}
+.outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<header><h1>Le tri de la garde-robe</h1><button id="bilan">Mes choix</button></header>
+<div id="tri" style="display:contents">
+<nav id="rayons" aria-label="Rayons"></nav>
+<div id="jauge" aria-hidden="true"><i></i></div>
+<div id="pile" aria-live="polite"></div>
+<div id="fin" hidden><h2></h2><p></p><button class="gros" id="suivant"></button></div>
+<div id="gestes">
+<button class="p" id="retour" aria-label="Annuler le dernier choix"><svg viewBox="0 0 32 32" stroke="#6667AB"><path d="M9 6 4 12l5 6M5 12h14a7 7 0 0 1 0 14h-6"/></svg></button>
+<button id="non" aria-label="Jeter"><svg viewBox="0 0 32 32" stroke="#E8586C"><path d="M7 7l18 18M25 7 7 25"/></svg></button>
+<button class="p" id="bof" aria-label="À retoucher"><svg viewBox="0 0 32 32" stroke="#2A2440"><path d="M6 26l2-7L21 6l5 5-13 13zM18 9l5 5"/></svg></button>
+<button id="oui" aria-label="Garder"><svg viewBox="0 0 32 32" stroke="#3E9E6A" ><path fill="#3E9E6A" d="M16 26C6 19 4 14 6 10c2-4 8-4 10 1 2-5 8-5 10-1 2 4 0 9-10 16z"/></svg></button>
+</div>
+<p id="aide">Droite : garder. Gauche : jeter. Haut : à retoucher.</p>
+</div>
+<section id="liste" hidden></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),NOMS={corps:"Coupes",habit:"Tenues",regard:"Yeux",forme:"Visages",bouche:"Bouches",nez:"Nez",visage:"Détails",barbe:"Barbes",tete:"Chapeaux",cou:"Cou",dos:"Dos",main:"En main"},MOTS=["Jeté","Gardé","À retoucher"];
+let C=[],R={},rayon="corps",choix={},pile=[],db=null,occupe=false,attente={};
+const lire=()=>{try{return JSON.parse(localStorage.getItem("tri-garde-robe"))||{}}catch(e){return{}}},note=()=>{try{localStorage.setItem("tri-garde-robe",JSON.stringify(choix))}catch(e){}};
+const v=c=>choix[c.r]&&choix[c.r].v[c.i],reste=r=>R[r].filter(c=>v(c)===undefined);
+const vue=(e,c)=>{e.style.backgroundImage=`url(planches/${c.r}-${c.f}.webp)`;e.style.backgroundPosition=`${c.p%4/3*100}% ${c.h>1?(c.p>>2)/(c.h-1)*100:0}%`};
+/* un document par rayon ; une seule écriture à la fois, la dernière version gagne */
+async function envoie(r){if(!db)return;const a=attente[r]||(attente[r]={});if(a.court){a.encore=1;return}a.court=1;try{await db.doc("choix/"+r).set({t:choix[r].t,v:choix[r].v})}catch(e){}a.court=0;if(a.encore){a.encore=0;envoie(r)}}
+function pose(c,x){const o=choix[c.r]||(choix[c.r]={t:0,v:{}});if(x===undefined)delete o.v[c.i];else o.v[c.i]=x;o.t=Date.now();note();clearTimeout(o.fin);const r=c.r;clearTimeout(pose[r]);pose[r]=setTimeout(()=>envoie(r),500)}
+function onglets(){$("rayons").replaceChildren(...Object.keys(R).map(r=>{const b=document.createElement("button"),n=reste(r).length,s=document.createElement("small");b.textContent=NOMS[r];s.textContent=n||"fini";b.append(s);b.setAttribute("aria-pressed",r===rayon);b.onclick=()=>{rayon=r;affiche()};return b}));const b=$("rayons").querySelector("[aria-pressed=true]");if(b)$("rayons").scrollLeft=b.offsetLeft-60}
+function carte(c,dessous){const d=document.createElement("div");d.className="carte"+(dessous?" dessous":"");d.innerHTML='<div class="vue"></div><div class="nom"><b></b></div><div class="tampon t1">Garder</div><div class="tampon t0">Jeter</div><div class="tampon t2">À retoucher</div>';vue(d.querySelector(".vue"),c);d.querySelector("b").textContent=c.n;if(c.v){const s=document.createElement("span");s.className="neuf";s.textContent=c.v>1?"repris":"nouveau";d.querySelector(".nom").append(s)}d.c=c;return d}
+function affiche(){const l=reste(rayon),n=R[rayon].length;onglets();$("jauge").firstChild.style.width=(n-l.length)/n*100+"%";$("retour").disabled=!pile.length;const fini=!l.length;$("pile").hidden=fini;$("fin").hidden=!fini;["non","oui","bof"].forEach(i=>$(i).disabled=fini);
+if(fini){const g=R[rayon].filter(c=>v(c)===1).length,s=Object.keys(R).find(r=>reste(r).length);$("fin").querySelector("h2").textContent=NOMS[rayon]+" : c'est trié";$("fin").querySelector("p").textContent=`${g} gardés sur ${n}.`;$("suivant").textContent=s?"Passer à : "+NOMS[s]:"Voir mes choix";$("suivant").onclick=()=>{if(s){rayon=s;affiche()}else bilan(true)};return}
+$("pile").replaceChildren(...(l[1]?[carte(l[1],true)]:[]),carte(l[0]));const s=l.find(c=>c.f!==l[0].f);if(s)new Image().src=`planches/${s.r}-${s.f}.webp`;saisit($("pile").lastChild)}
+function part(x,dx=0,dy=0){if(occupe)return;const d=$("pile").lastChild;if(!d||!d.c||$("pile").hidden)return;occupe=true;const c=d.c,calme=matchMedia("(prefers-reduced-motion: reduce)").matches;d.querySelector(".t"+x).style.opacity=1;d.style.transition="transform .28s ease-in";d.style.transform=x===2?`translate(${dx}px,-130%)`:`translate(${x?130:-130}%,${dy}px) rotate(${x?18:-18}deg)`;const s=$("pile").firstChild;if(s!==d){s.style.transition="transform .25s";s.style.transform="none";s.style.filter="none"}if(navigator.vibrate)navigator.vibrate(8);pose(c,x);pile.push(c);setTimeout(()=>{occupe=false;affiche()},calme?0:250)}
+function saisit(d){let a=null;d.onpointerdown=e=>{if(occupe)return;a={x:e.clientX,y:e.clientY,dx:0,dy:0,t:e.timeStamp};d.setPointerCapture(e.pointerId);d.style.transition="none"};
+d.onpointermove=e=>{if(!a)return;a.dx=e.clientX-a.x;a.dy=e.clientY-a.y;const h=-a.dy>Math.abs(a.dx)*1.2;d.style.transform=`translate(${a.dx}px,${a.dy}px) rotate(${a.dx/18}deg)`;const o=(s,q)=>d.querySelector(s).style.opacity=Math.max(0,Math.min(1,q));o(".t1",h?0:a.dx/90);o(".t0",h?0:-a.dx/90);o(".t2",h?-a.dy/110:0)};
+const lache=e=>{if(!a)return;const {dx,dy,t}=a,vite=Math.abs(dx)/Math.max(1,e.timeStamp-t)>.5;a=null;if(e.type==="pointerup"){if(-dy>Math.abs(dx)*1.2&&-dy>110)return part(2,dx,dy);if(Math.abs(dx)>90||vite&&Math.abs(dx)>35)return part(dx>0?1:0,dx,dy)}d.style.transition="transform .25s";d.style.transform="none";d.querySelectorAll(".tampon").forEach(q=>q.style.opacity=0)};d.onpointerup=d.onpointercancel=lache}
+function annule(){if(occupe||!pile.length)return;const c=pile.pop();pose(c,undefined);rayon=c.r;/* elle revient dessus */R[c.r]=[c,...R[c.r].filter(q=>q!==c)];affiche()}
+function texte(){return Object.keys(R).map(r=>[1,2,0].map(x=>{const l=C.filter(c=>c.r===r&&v(c)===x).map(c=>c.i);return l.length?`${r} ${["jeter","garder","retoucher"][x]} : ${l.join(", ")}`:""}).filter(Boolean).join("\n")).filter(Boolean).join("\n")}
+function bilan(o){$("tri").style.display=o?"none":"contents";$("liste").hidden=!o;$("bilan").textContent=o?"Revenir au tri":"Mes choix";if(!o)return affiche();const L=$("liste");L.replaceChildren();const n=x=>C.filter(c=>v(c)===x).length,p=document.createElement("p"),b=document.createElement("button"),z=document.createElement("div"),dit=()=>{p.textContent=`${n(1)} gardés, ${n(2)} à retoucher, ${n(0)} jetés. Touche une carte pour changer d'avis.`};dit();b.className="gros";b.textContent="Copier mes choix";b.onclick=async()=>{try{await navigator.clipboard.writeText(texte());b.textContent="Copié"}catch(e){b.textContent="Copie refusée"}setTimeout(()=>{b.textContent="Copier mes choix"},1800)};z.className="outils";z.append(p,b);L.append(z);
+Object.keys(R).forEach(r=>{const l=C.filter(c=>c.r===r&&v(c)!==undefined);if(!l.length)return;const h=document.createElement("h2"),g=document.createElement("div");h.textContent=NOMS[r];g.className="grille";l.forEach(c=>{const k=document.createElement("button"),i=document.createElement("i"),s=document.createElement("span"),maj=()=>{k.dataset.v=v(c);k.setAttribute("aria-label",`${c.n} : ${MOTS[v(c)]}`)};i.className="vue";vue(i,c);s.textContent=c.n;k.append(i,s);maj();k.onclick=()=>{pose(c,{1:2,2:0,0:1}[v(c)]);maj();dit()};g.append(k)});L.append(h,g)});scrollTo(0,0)}
+$("oui").onclick=()=>part(1);$("non").onclick=()=>part(0);$("bof").onclick=()=>part(2);$("retour").onclick=annule;$("bilan").onclick=()=>bilan($("liste").hidden);
+addEventListener("keydown",e=>{if(!$("liste").hidden)return;const f={ArrowRight:()=>part(1),ArrowLeft:()=>part(0),ArrowUp:()=>part(2),Backspace:annule}[e.key];if(f){e.preventDefault();f()}});
+choix=lire();
+fetch("cartes.json").then(r=>r.json()).then(async d=>{C=d;d.forEach(c=>(R[c.r]=R[c.r]||[]).push(c));rayon=Object.keys(R).find(r=>reste(r).length)||"corps";affiche();
+ try{db=window.claude?await claude.use("db"):null}catch(e){db=null}if(!db)return;
+ const s=await db.collection("choix").get();let neuf=false;const vus={};s.docs.forEach(q=>{const x=q.data(),r=q.id;if(!R[r]||!x)return;vus[r]=x.t||0;const m=choix[r]||{t:0,v:{}},u=x.t||0;/* deux appareils : on réunit les choix, le plus récent tranche */if(u!==m.t){choix[r]={t:Math.max(u,m.t),v:u>m.t?{...m.v,...x.v}:{...x.v,...m.v}};neuf=true}});Object.keys(choix).forEach(r=>{if(R[r]&&choix[r].t>(vus[r]||0))envoie(r)});if(neuf){note();if($("liste").hidden&&!occupe)affiche()}}).catch(()=>{if(!C.length)$("aide").textContent="Les cartes n'ont pas pu se charger. Recharge la page."});
+}
+</script></body></html>

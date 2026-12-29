@@ -1,0 +1,558 @@
+/* ════ Chibi-Toy V9 — Architecture Zéro-Clipping & Haute Précision Anime ════
+   Hiérarchie stricte des couches sur la tête :
+     1. Tête (R = 0.44) + Visage 512×512 (R = 0.446)
+     2. Coque de cheveux + frange en rubans courbes (R = 0.485, s'arrête AU-DESSUS des yeux !)
+     3. Chapeau chunky (R = 0.545+, emboîte proprement AU-DESSUS de la frange, zéro traversée !)
+   Aucune collision bras/cheveux, membres fins & élégants, sneakers haute définition. */
+window.ChibiPieces = (() => {
+  const { Builder, mat4 } = ChibiMoteur;
+
+  /* ── Visages 2D Canvas 512×512 haute netteté (zéro pixelisation, dessin anime propre) ── */
+  const faceCache = new Map();
+  function makeFace(expr, eyeCol = "#8A6E40") {
+    const key = expr + "_" + eyeCol;
+    if (faceCache.has(key)) return faceCache.get(key);
+    const cv = document.createElement("canvas");
+    cv.width = 512; cv.height = 512;
+    const g = cv.getContext("2d");
+    g.clearRect(0, 0, 512, 512);
+
+    /* Blush rose pêche doux sous les yeux (très anime) */
+    for (const cx of [108, 404]) {
+      const gr = g.createRadialGradient(cx, 336, 8, cx, 336, 68);
+      gr.addColorStop(0, "rgba(244, 134, 148, 0.55)");
+      gr.addColorStop(1, "rgba(244, 134, 148, 0)");
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(cx, 336, 68, 0, Math.PI * 2); g.fill();
+    }
+
+    g.lineCap = "round"; g.lineJoin = "round";
+
+    if (expr === "blase") {
+      /* Grands yeux demi-clos anime ultra-propres (placés à y=296, 100% sous la frange !) */
+      for (const s of [-1, 1]) {
+        const cx = 256 + s * 108, cy = 296;
+        g.save();
+        /* Blanc de l'œil en amande douce */
+        g.fillStyle = "#FFFDFC";
+        g.beginPath();
+        g.moveTo(cx - 64, cy - 18);
+        g.lineTo(cx + 64, cy - 18);
+        g.quadraticCurveTo(cx + 66, cy + 58, cx, cy + 62);
+        g.quadraticCurveTo(cx - 66, cy + 58, cx - 64, cy - 18);
+        g.closePath();
+        g.fill();
+        g.clip();
+
+        /* Iris dégradé riche */
+        const ig = g.createLinearGradient(cx, cy - 14, cx, cy + 58);
+        ig.addColorStop(0, "#241E22");
+        ig.addColorStop(0.45, eyeCol);
+        ig.addColorStop(1, "#ECD8AE");
+        g.fillStyle = ig;
+        g.beginPath(); g.ellipse(cx, cy + 16, 44, 46, 0, 0, Math.PI * 2); g.fill();
+
+        /* Pupille sombre */
+        g.fillStyle = "#1E1922";
+        g.beginPath(); g.ellipse(cx, cy + 18, 20, 22, 0, 0, Math.PI * 2); g.fill();
+
+        /* Reflets blancs nets */
+        g.fillStyle = "#FFFFFF";
+        g.beginPath(); g.arc(cx - 18, cy + 4, 14, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + 16, cy + 36, 6.5, 0, Math.PI * 2); g.fill();
+        g.restore();
+
+        /* Paupière supérieure lourde inclinée + cil externe net */
+        g.fillStyle = "#2A222C";
+        g.beginPath();
+        g.moveTo(cx - 72, cy - 28);
+        g.lineTo(cx + 72, cy - 28);
+        g.lineTo(cx + 68, cy - 6);
+        g.lineTo(cx - 68, cy - 6);
+        g.closePath();
+        g.fill();
+
+        /* Petit contour inférieur fin */
+        g.strokeStyle = "rgba(60, 48, 58, 0.55)";
+        g.lineWidth = 5;
+        g.beginPath();
+        g.moveTo(cx - 46, cy + 60);
+        g.quadraticCurveTo(cx, cy + 66, cx + 46, cy + 60);
+        g.stroke();
+      }
+      /* Petite bouche droite/boudeuse mignonne */
+      g.strokeStyle = "#5A4046"; g.lineWidth = 7;
+      g.beginPath(); g.moveTo(238, 396); g.quadraticCurveTo(256, 391, 274, 396); g.stroke();
+
+    } else if (expr === "xd" || expr === "xd_open") {
+      /* Expression >_< super nette et propre */
+      g.strokeStyle = "#2C222E"; g.lineWidth = 22;
+      g.beginPath(); g.moveTo(86, 266); g.lineTo(188, 306); g.lineTo(86, 346); g.stroke();
+      g.beginPath(); g.moveTo(426, 266); g.lineTo(324, 306); g.lineTo(426, 346); g.stroke();
+      if (expr === "xd_open") {
+        g.fillStyle = "#F06A7E";
+        g.strokeStyle = "#48242C"; g.lineWidth = 9;
+        g.beginPath();
+        g.moveTo(212, 378);
+        g.quadraticCurveTo(256, 368, 300, 378);
+        g.quadraticCurveTo(256, 434, 212, 378);
+        g.fill(); g.stroke();
+      } else {
+        g.strokeStyle = "#5E424A"; g.lineWidth = 9;
+        g.beginPath();
+        g.moveTo(226, 392);
+        g.quadraticCurveTo(241, 382, 256, 392);
+        g.quadraticCurveTo(271, 382, 286, 392);
+        g.stroke();
+      }
+
+    } else if (expr === "clos") {
+      /* Yeux fermés paisibles en arcs courbes avec cils fins */
+      g.strokeStyle = "#42323A"; g.lineWidth = 14;
+      for (const s of [-1, 1]) {
+        const cx = 256 + s * 108;
+        g.beginPath();
+        g.moveTo(cx - 56, 298);
+        g.quadraticCurveTo(cx, 346, cx + 56, 298);
+        g.stroke();
+        g.lineWidth = 8;
+        g.beginPath();
+        g.moveTo(cx + s * 52, 306);
+        g.lineTo(cx + s * 66, 296);
+        g.stroke();
+        g.lineWidth = 14;
+      }
+      g.lineWidth = 8;
+      g.beginPath(); g.arc(256, 386, 13, 0.2, Math.PI - 0.2); g.stroke();
+
+    } else if (expr === "surpris") {
+      /* Grands yeux ronds blancs O_O ultra-nets */
+      for (const s of [-1, 1]) {
+        const cx = 256 + s * 108, cy = 306;
+        g.fillStyle = "#FFFFFF";
+        g.strokeStyle = "#36201E"; g.lineWidth = 13;
+        g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.fillStyle = "#3A2226";
+      g.beginPath(); g.arc(256, 394, 13, 0, Math.PI * 2); g.fill();
+
+    } else {
+      /* Grands yeux kawaii brillants */
+      for (const s of [-1, 1]) {
+        const cx = 256 + s * 108, cy = 302;
+        g.fillStyle = "#261E2C";
+        g.beginPath(); g.ellipse(cx, cy, 48, 58, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = eyeCol;
+        g.beginPath(); g.ellipse(cx, cy + 8, 35, 42, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#FFFFFF";
+        g.beginPath(); g.arc(cx - 16, cy - 18, 15, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + 14, cy + 16, 8, 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = "#48343E"; g.lineWidth = 9;
+      g.beginPath(); g.arc(256, 388, 16, 0.2, Math.PI - 0.2); g.stroke();
+    }
+
+    faceCache.set(key, cv);
+    return cv;
+  }
+
+  /* ── Helper : Ruban de frange courbe qui suit la surface du crâne (R = 0.485, ZERO CLIPPING !) ── */
+  function hairStrand(B, Mhead, th0, th1, yTop, yBot, rTop, rBot, colorHex) {
+    /* Construit une mèche plate triangulaire/trapézoïdale incurvée autour de la tête (épaisseur 0.032) */
+    const midTh = (th0 + th1) * 0.5;
+    const pt = (th, y, r) => Builder.xform([Math.sin(th) * r, y, Math.cos(th) * r], Mhead);
+    const aO = pt(th0, yTop, rTop), bO = pt(th1, yTop, rTop), cO = pt(midTh, yBot, rBot);
+    const aI = pt(th0, yTop, rTop - 0.032), bI = pt(th1, yTop, rTop - 0.032), cI = pt(midTh, yBot, rBot - 0.025);
+    /* Face avant + épaisseur latérale + face arrière */
+    B.tri(aO, cO, bO, colorHex);
+    B.tri(aI, bI, cI, colorHex);
+    B.quad(aO, aI, cI, cO, colorHex);
+    B.quad(bO, cO, cI, bI, colorHex);
+  }
+
+  /* ── Sneakers MASSIVES haute définition en V naturel ── */
+  function buildSneaker(B, side, cfg, Mleg) {
+    const x0 = side * 0.42, y0 = 0.0;
+    const baseM = mat4.mul(Mleg, mat4.trs([x0, y0, 0.08], 0, side * 0.26, 0, [1.28, 1.06, 1.22]));
+    const cMain = cfg.shoeMain, cSole = cfg.shoeSole || "#EFECE4", cBot = cfg.shoeBot || cMain, cTongue = cfg.shoeTongue || "#F2C864", cSock = cfg.sock || "#8AA8C0";
+
+    /* Semelle 3 strates bicolores nettes */
+    B.lathe(mat4.mul(baseM, mat4.trs([0, 0, 0.05])), [
+      [0.18, 0.29, 0.41], [0.10, 0.30, 0.42], [0.05, 0.29, 0.40], [0.005, 0.27, 0.37]
+    ], 10, (i, j) => j < 2 ? cSole : cBot, { o: { ao: (x, y) => y < 0.06 ? -0.10 : 0 } });
+
+    /* Tige chunky */
+    B.lathe(mat4.mul(baseM, mat4.trs([0, 0, 0.02])), [
+      [0.50, 0.19, 0.23], [0.35, 0.25, 0.31], [0.18, 0.28, 0.38]
+    ], 10, cMain);
+
+    /* Bout arrondi bombé */
+    B.ico(mat4.mul(baseM, mat4.trs([0, 0.24, 0.24])), 0.22, cMain, { subdiv: 1, scale: [1.20, 0.72, 0.94] });
+
+    /* Empiècements latéraux contrastés */
+    for (const s2 of [-1, 1]) {
+      B.box(mat4.mul(baseM, mat4.trs([s2 * 0.24, 0.28, 0.04], 0, 0, s2 * -0.14)), 0.055, 0.17, 0.28, cSole);
+    }
+
+    /* Languette épaisse haute */
+    B.box(mat4.mul(baseM, mat4.trs([0, 0.47, 0.18], 0.32, 0, 0)), 0.25, 0.30, 0.10, cTongue);
+
+    /* Vraie boucle carrée creuse □ bien détachée devant la languette */
+    B.box(mat4.mul(baseM, mat4.trs([0, 0.35, 0.295], 0.22, 0, 0)), 0.24, 0.20, 0.08, "#FFFFFF", { jitter: 0 });
+    B.box(mat4.mul(baseM, mat4.trs([0, 0.35, 0.342], 0.22, 0, 0)), 0.11, 0.095, 0.022, cMain, { jitter: 0 });
+    B.box(mat4.mul(baseM, mat4.trs([0, 0.18, 0.375], 0.46, 0, 0)), 0.22, 0.095, 0.06, "#FFFFFF", { jitter: 0 });
+
+    /* Chaussette bouffante (leg-warmer épais) */
+    B.lathe(mat4.mul(baseM, mat4.trs([0, 0, -0.02])), [
+      [0.70, 0.13, 0.14], [0.62, 0.22, 0.23], [0.53, 0.24, 0.25], [0.46, 0.19, 0.21]
+    ], 10, cSock, { o: { ao: (x, y) => y < 0.50 ? -0.10 : 0 } });
+  }
+
+  /* ── Chapeaux couche externe (R >= 0.55, posés AU-DESSUS de la frange, ZERO CLIPPING !) ── */
+  function buildHat(B, Mhead, cfg) {
+    const hat = cfg.hat, c1 = cfg.hatMain, c2 = cfg.hatAcc || "#F4EFE6";
+    if (hat === "rien") return;
+
+    if (hat === "lapin") {
+      /* Bonnet lapin rond & englobant (R=0.56) + oreilles aplaties en V + grandes croix brunes */
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.30, -0.02])), 0.56, c1, { subdiv: 2, scale: [1.10, 0.68, 1.06], noise: 0.015 });
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.18, -0.01])), [
+        [0.16, 0.56, 0.54], [0.05, 0.59, 0.56], [-0.02, 0.54, 0.52]
+      ], 14, c1);
+      for (const s of [-1, 1]) {
+        /* Oreilles lapin larges, aplaties et inclinées vers l'extérieur */
+        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.42, 0.72, -0.04], -0.05, 0, s * -0.42)), 0.26, c1, { subdiv: 2, scale: [1.02, 1.26, 0.58], noise: 0.02 });
+        const Mc = mat4.mul(Mhead, mat4.trs([s * 0.30, 0.26, 0.54], 0, s * 0.36, 0));
+        B.box(Mc, 0.26, 0.09, 0.055, c2);
+        B.box(Mc, 0.09, 0.26, 0.055, c2);
+      }
+    } else if (hat === "chat") {
+      /* Bonnet chat 3 bandes (rose / blanc / corail) posé proprement AU-DESSUS de la frange (y >= 0.17) */
+      const c3 = cfg.hatBot || "#DF747E";
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.18, -0.02])), [
+        [0.48, 0.36, 0.34], [0.34, 0.53, 0.50], [0.20, 0.58, 0.55], [0.09, 0.60, 0.57], [-0.01, 0.54, 0.52]
+      ], 14, (i, j) => j === 2 ? c2 : (j === 3 ? c3 : c1));
+      for (const s of [-1, 1]) {
+        B.tube(Mhead, [
+          [s * 0.30, 0.50, 0.00, 0.20, 0.14],
+          [s * 0.40, 0.74, 0.02, 0.12, 0.08],
+          [s * 0.44, 0.86, 0.03, 0.03, 0.03]
+        ], 6, c1);
+      }
+    } else if (hat === "beret") {
+      /* Grand béret mou & drapé qui tombe sur le côté */
+      const Mb = mat4.mul(Mhead, mat4.trs([-0.08, 0.36, -0.02], -0.14, 0.08, 0.24));
+      B.ico(Mb, 0.67, c1, { subdiv: 2, scale: [1.22, 0.44, 1.10], noise: 0.025 });
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.18, -0.01])), [
+        [0.12, 0.54, 0.52], [0.00, 0.52, 0.50]
+      ], 14, c1);
+      B.tube(Mb, [[0, 0.26, 0, 0.035], [0.04, 0.46, 0, 0.020]], 6, c1);
+    } else if (hat === "ours") {
+      /* Bonnet ours rond & compact (y >= 0.16, zéro clipping avec la frange) */
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.34, -0.02])), 0.60, c1, { subdiv: 2, scale: [1.16, 0.68, 1.06], noise: 0.015 });
+      for (const s of [-1, 1]) {
+        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.46, 0.68, -0.02])), 0.21, c1, { subdiv: 1 });
+        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.27, 0.42, 0.55])), 0.048, "#342624", { subdiv: 0 });
+      }
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.36, 0.58])), 0.175, c2, { subdiv: 1, scale: [1.45, 0.85, 0.48] });
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.39, 0.65])), 0.055, "#4E3A34", { subdiv: 0, scale: [1.3, 0.82, 0.7] });
+    } else if (hat === "pompon") {
+      /* Bonnet tricot crème posé proprement AU-DESSUS de la frange (y >= 0.18) */
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.18, -0.02])), [
+        [0.46, 0.22, 0.22], [0.32, 0.49, 0.47], [0.18, 0.57, 0.55], [0.07, 0.60, 0.57], [-0.01, 0.54, 0.52]
+      ], 14, (i, j) => j >= 2 ? c2 : c1);
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.68, -0.02])), 0.17, c1, { subdiv: 1, noise: 0.05 });
+    } else if (hat === "champignon") {
+      /* Cloche champignon bombée, emboîtée proprement AU-DESSUS de la frange + gros pois plats */
+      const Mc = mat4.mul(Mhead, mat4.trs([-0.02, 0.30, -0.01], -0.06, 0, 0.13));
+      B.lathe(Mc, [
+        [0.62, 0.20, 0.20],
+        [0.52, 0.54, 0.51],
+        [0.34, 0.76, 0.72],
+        [0.10, 0.82, 0.77],
+        [-0.08, 0.76, 0.72],
+        [-0.16, 0.54, 0.52]
+      ], 16, (i, j) => j === 4 ? c2 : c1);
+      const spots = [
+        [ 0.00, 0.38, 0.65, -0.50,  0.00, 0.19],
+        [-0.50, 0.16, 0.58, -0.22, -0.66, 0.17],
+        [ 0.50, 0.18, 0.58, -0.24,  0.66, 0.17],
+        [-0.28, 0.50, -0.34, -0.82, -0.45, 0.15],
+        [ 0.28, 0.48, -0.36, -0.78,  0.48, 0.15]
+      ];
+      for (const [sx, sy, sz, rx, ry, sr] of spots) {
+        B.ico(mat4.mul(Mc, mat4.trs([sx, sy, sz], rx, ry, 0)), sr, c2, { subdiv: 1, scale: [1.0, 0.96, 0.26], o: { jitter: 0.01 } });
+      }
+    }
+  }
+
+  /* ── Coque de cheveux + Frange en rubans courbes (R = 0.485 : JAMAIS DANS LES YEUX NI DANS LE BONNET !) ── */
+  function buildHair(B, Mhead, cfg, time) {
+    const style = cfg.hair, c = cfg.hairCol;
+    const sway = Math.sin(time * 2.1) * 0.03;
+
+    /* 1. Coque arrière & côtés du crâne (légèrement plus large que la tête R=0.45, sous le chapeau R=0.55) */
+    B.ico(mat4.mul(Mhead, mat4.trs([0, 0.05, -0.06])), 0.485, c, { subdiv: 2, scale: [1.05, 0.96, 1.02] });
+
+    /* 2. Bandeau continu de frange (zéro fente de peau en haut du front) + 7 pointes courbes */
+    B.lathe(Mhead, [[0.28, 0.495, 0.478], [0.16, 0.506, 0.495]], 16, c, { capTop: false, capBot: false });
+    const bangs = [
+      [-0.82, -0.44, 0.20, -0.24, 0.502, 0.478], /* mèche latérale gauche (sidelock) */
+      [-0.52, -0.22, 0.20,  0.04, 0.508, 0.496],
+      [-0.30, -0.02, 0.20,  0.06, 0.512, 0.502],
+      [-0.12,  0.12, 0.20,  0.04, 0.514, 0.504], /* mèche centrale */
+      [ 0.02,  0.30, 0.20,  0.06, 0.512, 0.502],
+      [ 0.22,  0.52, 0.20,  0.04, 0.508, 0.496],
+      [ 0.44,  0.82, 0.20, -0.24, 0.502, 0.478]  /* mèche latérale droite (sidelock) */
+    ];
+    for (const [t0, t1, yt, yb, rt, rb] of bangs) {
+      hairStrand(B, Mhead, t0, t1, yt, yb, rt, rb, c);
+    }
+
+    /* 3. Coiffures arrière / côtés (positions garanties SANS collision avec les bras/chignons) */
+    if (style === "couettes") {
+      /* Gauche : 3 mèches effilées en éventail vers l'extérieur (derrière le bras gauche) */
+      B.tube(Mhead, [[-0.46, 0.06, -0.08, 0.13, 0.11], [-0.74 + sway, -0.34, -0.14, 0.17, 0.12], [-1.06 + sway * 1.5, -0.84, -0.16, 0.15, 0.10], [-1.24 + sway * 1.8, -1.04, -0.16, 0.025, 0.025]], 6, c);
+      B.tube(Mhead, [[-0.48, 0.02, -0.02, 0.10, 0.08], [-0.68 + sway, -0.44, -0.08, 0.12, 0.09], [-0.88 + sway * 1.3, -0.88, -0.10, 0.02, 0.02]], 5, c);
+      B.tube(Mhead, [[-0.44, 0.00, -0.16, 0.10, 0.08], [-0.84 + sway, -0.48, -0.20, 0.11, 0.08], [-1.10 + sway * 1.4, -0.76, -0.22, 0.02, 0.02]], 5, c);
+      /* Droite : ramenée près de l'épaule (derrière le bras droit levé -> ZÉRO COLLISION !) */
+      B.tube(Mhead, [[0.44, 0.06, -0.06, 0.13, 0.11], [0.50 + sway, -0.34, -0.04, 0.16, 0.12], [0.52 + sway * 1.3, -0.82, -0.04, 0.14, 0.10], [0.48 + sway * 1.5, -1.02, -0.04, 0.025, 0.025]], 6, c);
+      B.tube(Mhead, [[0.46, 0.02, 0.00, 0.09, 0.08], [0.44 + sway, -0.42, 0.02, 0.11, 0.08], [0.40 + sway, -0.74, 0.02, 0.02, 0.02]], 5, c);
+    } else if (style === "tresses") {
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 6; k++) {
+          const wave = Math.sin(k * 1.1) * 0.022;
+          const x = s * (0.44 + wave - k * 0.012) + sway * k * 0.12;
+          const y = 0.00 - k * 0.14;
+          const z = 0.08 + k * 0.024;
+          B.ico(mat4.mul(Mhead, mat4.trs([x, y, z])), 0.108 - k * 0.006, c, { subdiv: 0, scale: [1.0, 1.14, 0.90] });
+        }
+      }
+    } else if (style === "macarons") {
+      /* Chignons placés proprement sur les côtés-arrière (z=-0.08) -> zéro collision avec sidelocks devant ! */
+      const mr = cfg.macaronR || 0.22;
+      for (const s of [-1, 1]) {
+        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.58, -0.10, -0.08])), mr, c, { subdiv: 2, noise: 0.025 });
+      }
+    } else if (style === "carre") {
+      for (const s of [-1, 1]) {
+        B.tube(Mhead, [
+          [s * 0.46, 0.10, -0.02, 0.11, 0.14],
+          [s * 0.49, -0.18, -0.02, 0.13, 0.16],
+          [s * 0.42, -0.34, 0.02, 0.055, 0.085]
+        ], 6, c);
+      }
+    }
+  }
+
+  /* ── Assemblage complet ── */
+  function buildCharacter(cfg, time = 0) {
+    const B = new Builder();
+    const skin = cfg.skin || "#FAE0C8";
+    const breath = Math.sin(time * 2.4) * 0.018;
+    const Mroot = mat4.trs([0, 0, 0]);
+    const Mbust = mat4.trs([0, 1.18 + breath, 0]);
+    const Mhead = mat4.trs([0, 1.98 + breath * 1.4, 0.02], Math.sin(time * 1.4) * 0.02, Math.sin(time * 0.9) * 0.03, 0);
+
+    /* 1. Jambes fines & élégantes en A-stance + sneakers MASSIVES en V */
+    for (const s of [-1, 1]) {
+      B.tube(Mroot, [
+        [s * 0.165, 1.18, 0.00, 0.114, 0.108],
+        [s * 0.275, 0.92, 0.02, 0.096, 0.094],
+        [s * 0.385, 0.64, 0.03, 0.086, 0.086]
+      ], 8, skin, { o: { ao: (x, y) => y > 1.08 ? -0.09 : (y < 0.72 ? -0.07 : 0) } });
+      if (s === 1) {
+        B.box(mat4.trs([0.275, 0.89, 0.112], 0, 0, 0.78), 0.042, 0.042, 0.012, "#F6C2CC", { jitter: 0 });
+      }
+      buildSneaker(B, s, cfg, Mroot);
+    }
+
+    /* 2. Torse minuscule & délicat + petit cou fin avec AO sous le menton */
+    B.lathe(Mbust, [
+      [0.48, 0.084, 0.080],
+      [0.37, 0.180, 0.135],
+      [0.16, 0.140, 0.120],
+      [-0.04, 0.210, 0.160]
+    ], 8, skin, { o: { ao: (x, y) => y > 1.54 ? -0.14 : 0 } });
+
+    if (cfg.top === "robe") {
+      B.lathe(Mbust, [
+        [0.40, 0.180, 0.145],
+        [0.18, 0.225, 0.185],
+        [-0.06, 0.36, 0.29],
+        [-0.28, 0.46, 0.37]
+      ], 10, cfg.topCol, { o: { ao: (x, y) => y < 0.96 ? -0.08 : 0 } });
+    } else {
+      if (cfg.bottom === "jupe") {
+        B.lathe(Mbust, [
+          [0.08, 0.195, 0.165], [-0.08, 0.30, 0.24], [-0.24, 0.38, 0.31]
+        ], 10, cfg.botCol, { o: { ao: (x, y) => y < 0.98 ? -0.08 : 0 } });
+      } else {
+        B.lathe(Mbust, [[0.08, 0.205, 0.165], [-0.10, 0.24, 0.195]], 10, cfg.botCol);
+        for (const s of [-1, 1]) {
+          B.tube(Mroot, [[s * 0.165, 1.18, 0, 0.135], [s * 0.225, 1.00, 0.01, 0.145]], 8, cfg.botCol);
+        }
+      }
+      B.lathe(Mbust, [[0.10, 0.22, 0.175], [0.02, 0.225, 0.18]], 10, cfg.beltCol || "#D88278");
+      B.box(mat4.mul(Mbust, mat4.trs([0, 0.06, 0.195])), 0.13, 0.095, 0.045, "#FAF8F4");
+
+      if (cfg.top === "hoodie") {
+        B.lathe(Mbust, [[0.42, 0.225, 0.185], [0.24, 0.265, 0.225], [0.08, 0.255, 0.215]], 10, cfg.topCol);
+        B.ico(mat4.mul(Mbust, mat4.trs([0, 0.40, -0.18])), 0.18, cfg.topCol, { subdiv: 1, scale: [1.2, 0.85, 0.8] });
+        for (const s of [-1, 1]) B.box(mat4.mul(Mbust, mat4.trs([s * 0.06, 0.30, 0.22])), 0.028, 0.13, 0.025, "#FAF8F4");
+      } else {
+        B.lathe(Mbust, [[0.40, 0.205, 0.165], [0.26, 0.195, 0.165], [0.15, 0.185, 0.155]], 9, cfg.topCol);
+        B.box(mat4.mul(Mbust, mat4.trs([0, 0.27, 0.175])), 0.12, 0.08, 0.04, cfg.topAcc || "#E08860");
+      }
+    }
+
+    /* 3. Bras fins articulés (zéro collision avec couettes/cheveux !) */
+    const pose = cfg.pose || "a";
+    const armCol = cfg.top === "hoodie" ? cfg.topCol : skin;
+    for (const s of [-1, 1]) {
+      let pts;
+      if (pose === "coucou" && s === 1) {
+        /* Bras droit bien avancé & écarté (z=0.28 devant la couette droite -> ZÉRO COLLISION !) */
+        pts = [[0.18, 0.36, 0.02, 0.058], [0.48, 0.36, 0.14, 0.054], [0.76, 0.56, 0.26, 0.050]];
+      } else if (pose === "coucou" && s === -1) {
+        pts = [[-0.18, 0.36, 0.02, 0.058], [-0.36, 0.14, 0.10, 0.054], [-0.46, -0.16, 0.18, 0.050]];
+      } else if (pose === "timide") {
+        pts = s === -1
+          ? [[-0.18, 0.36, 0.02, 0.058], [-0.34, 0.22, 0.16, 0.054], [-0.20, 0.32, 0.32, 0.050]]
+          : [[ 0.18, 0.36, 0.02, 0.058], [ 0.34, 0.16, 0.16, 0.054], [ 0.20, 0.22, 0.34, 0.050]];
+      } else if (pose === "dynamique") {
+        pts = [[s * 0.18, 0.36, 0.02, 0.058], [s * 0.44, 0.22, 0.08, 0.054], [s * 0.28, 0.10, 0.20, 0.050]];
+      } else if (pose === "joyeux") {
+        pts = [[s * 0.18, 0.36, 0.02, 0.058], [s * 0.40, 0.24, 0.14, 0.054], [s * 0.44, 0.26, 0.32, 0.050]];
+      } else {
+        const spread = cfg.hands === "moufles" ? 0.66 : 0.56;
+        pts = [[s * 0.18, 0.36, 0.02, 0.058], [s * (spread * 0.72), 0.12, 0.06, 0.054], [s * spread, -0.15, 0.12, 0.050]];
+      }
+      B.tube(Mbust, pts, 6, armCol);
+      const end = pts[pts.length - 1];
+      if (cfg.hands === "moufles") {
+        const mr = pose === "timide" ? 0.165 : 0.22;
+        const scY = pose === "a" ? 1.24 : 1.14;
+        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), mr, cfg.handCol || cfg.hatMain, { subdiv: 2, scale: [1.02, scY, 0.94], noise: 0.03 });
+        B.ico(mat4.mul(Mbust, mat4.trs([end[0] - s * mr * 0.72, end[1] + mr * 0.22, end[2] + 0.05])), mr * 0.42, cfg.handCol || cfg.hatMain, { subdiv: 1 });
+      } else if (cfg.hands === "gants") {
+        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), 0.135, cfg.handCol || cfg.hatMain, { subdiv: 1, noise: 0.03 });
+      } else {
+        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), 0.066, skin, { subdiv: 1, scale: [0.85, 1.30, 0.68] });
+      }
+    }
+
+    /* 4. Tête anime chibi (R = 0.46) + facePatch (R = 0.466) < Cheveux (R = 0.495) < Chapeau (R = 0.56) */
+    B.lathe(Mhead, [
+      [0.41, 0.18, 0.17],
+      [0.31, 0.42, 0.39],
+      [0.08, 0.47, 0.43],
+      [-0.16, 0.45, 0.41],
+      [-0.31, 0.34, 0.31],
+      [-0.40, 0.17, 0.16]
+    ], 14, skin, { o: { jitter: 0.006 } });
+    B.facePatch(Mhead, 0.476, 0.424, 0.440, skin);
+    buildHair(B, Mhead, cfg, time);
+    buildHat(B, Mhead, cfg);
+
+    return { builder: B, faceCanvas: makeFace(cfg.expr || "blase", cfg.eyeCol || "#8A6E40") };
+  }
+
+  /* ── 6 Presets calibrés sur la référence ── */
+  const PRESETS = [
+    {
+      nom: "Lapin Street", skin: "#F8DEC6", expr: "blase", eyeCol: "#9A7A42",
+      hat: "lapin", hatMain: "#9DBBC4", hatAcc: "#72584A",
+      hair: "couettes", hairCol: "#F6CA54",
+      top: "crop", topCol: "#445256", topAcc: "#EC8850", bottom: "short", botCol: "#82A8C8", beltCol: "#D87868",
+      hands: "moufles", handCol: "#5E7E80", pose: "coucou",
+      shoeMain: "#F09C3C", shoeSole: "#EAECE6", shoeBot: "#6C988E", shoeTongue: "#F4C85E", sock: "#82A8C2"
+    },
+    {
+      nom: "Chaton >_<", skin: "#F7DCC4", expr: "xd", eyeCol: "#3E3444",
+      hat: "chat", hatMain: "#EE989E", hatAcc: "#F5EFE8", hatBot: "#DF747E",
+      hair: "carre", hairCol: "#566888",
+      top: "crop", topCol: "#96A2B8", topAcc: "#E88E94", bottom: "short", botCol: "#7E8AA4", beltCol: "#B8A4C8",
+      hands: "moufles", handCol: "#8E84A4", pose: "timide",
+      shoeMain: "#E6E2DC", shoeSole: "#A69AC2", shoeBot: "#887CA8", shoeTongue: "#E2C6D2", sock: "#988EB2"
+    },
+    {
+      nom: "Béret Soleil", skin: "#F9E0CA", expr: "clos", eyeCol: "#483C44",
+      hat: "beret", hatMain: "#E8BA52", hatAcc: "#F4EEE2",
+      hair: "tresses", hairCol: "#F2ECE4",
+      top: "robe", topCol: "#82A2BC", topAcc: "#F4EEE2", bottom: "short", botCol: "#82A2BC",
+      hands: "nues", handCol: "#F9E0CA", pose: "a",
+      shoeMain: "#76A0C4", shoeSole: "#E8E2DA", shoeBot: "#B49078", shoeTongue: "#E8C468", sock: "#C4A888"
+    },
+    {
+      nom: "Ourson Rose", skin: "#F9DEC8", expr: "xd_open", eyeCol: "#443440",
+      hat: "ours", hatMain: "#7AA27E", hatAcc: "#EEE2CE",
+      hair: "macarons", hairCol: "#F296B2", macaronR: 0.22,
+      top: "crop", topCol: "#AA4E5A", topAcc: "#F0C860", bottom: "jupe", botCol: "#EAD284", beltCol: "#D4A060",
+      hands: "nues", handCol: "#F9DEC8", pose: "dynamique",
+      shoeMain: "#D86A6A", shoeSole: "#EEE6DC", shoeBot: "#8A6E68", shoeTongue: "#F0CC78", sock: "#C8A498"
+    },
+    {
+      nom: "Neige O_O", skin: "#BC8264", expr: "surpris", eyeCol: "#2E2226",
+      hat: "pompon", hatMain: "#ECE6DC", hatAcc: "#CEBC9C",
+      hair: "macarons", hairCol: "#A46444", macaronR: 0.19,
+      top: "hoodie", topCol: "#789E90", topAcc: "#F0EAE0", bottom: "short", botCol: "#E4DCCE", beltCol: "#C4B094",
+      hands: "gants", handCol: "#688E84", pose: "joyeux",
+      shoeMain: "#628CAE", shoeSole: "#E8E2DA", shoeBot: "#6C8C7E", shoeTongue: "#E6C468", sock: "#98B8C8"
+    },
+    {
+      nom: "Champi Menthe", skin: "#F8DEC6", expr: "blase", eyeCol: "#584E70",
+      hat: "champignon", hatMain: "#8A7EB8", hatAcc: "#F2ECE0",
+      hair: "carre", hairCol: "#70C6A0",
+      top: "robe", topCol: "#F4B49E", topAcc: "#F4ECE2", bottom: "short", botCol: "#F4B49E",
+      hands: "moufles", handCol: "#6A6894", pose: "a",
+      shoeMain: "#E8C658", shoeSole: "#E8E4DA", shoeBot: "#7E78A4", shoeTongue: "#82A8C4", sock: "#86A4C2"
+    }
+  ];
+
+  const OPTIONS = {
+    hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champignon"],["rien","Aucun"]],
+    hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"]],
+    expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"]],
+    top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"]],
+    bottom: [["short","Mini-short"],["jupe","Mini-jupe"]],
+    hands: [["moufles","Moufles géantes"],["gants","Gants ronds"],["nues","Mains fines"]],
+    pose: [["a","A-stance"],["coucou","Coucou"],["timide","Timide"],["dynamique","Dynamique"],["joyeux","Joyeux"]]
+  };
+
+  const PALETTES = [
+    ["#9DBBC4","#F6CA54","#F09C3C","#82A8C8","#5E7E80"],
+    ["#EE989E","#566888","#A69AC2","#E6E2DC","#8E84A4"],
+    ["#E8BA52","#F2ECE4","#76A0C4","#C4A888","#82A2BC"],
+    ["#7AA27E","#F296B2","#D86A6A","#EAD284","#AA4E5A"],
+    ["#8A7EB8","#70C6A0","#F4B49E","#E8C658","#6A6894"],
+    ["#ECE6DC","#A46444","#789E90","#628CAE","#CEBC9C"],
+    ["#F29A7E","#4E6482","#78B8B0","#F2D478","#645878"]
+  ];
+  const SKINS = ["#F9E0CA", "#F8DEC6", "#EAC0A2", "#C99272", "#BC8264"];
+
+  function randomConfig() {
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const pal = pick(PALETTES);
+    return {
+      nom: "Aléatoire",
+      skin: pick(SKINS),
+      expr: pick(OPTIONS.expr)[0],
+      eyeCol: "#4A424E",
+      hat: pick(OPTIONS.hat.slice(0, 6))[0],
+      hatMain: pal[0], hatAcc: "#F0EAE0",
+      hair: pick(OPTIONS.hair)[0],
+      hairCol: pal[1],
+      top: pick(OPTIONS.top)[0],
+      topCol: pal[2], topAcc: pal[1],
+      bottom: pick(OPTIONS.bottom)[0],
+      botCol: pal[3], beltCol: pal[0],
+      hands: pick(OPTIONS.hands)[0],
+      handCol: pal[4],
+      pose: pick(OPTIONS.pose)[0],
+      shoeMain: pal[2], shoeSole: "#EAE6DE", shoeBot: pal[4], shoeTongue: pal[1], sock: pal[3]
+    };
+  }
+
+  return { buildCharacter, PRESETS, OPTIONS, randomConfig, SKINS };
+})();

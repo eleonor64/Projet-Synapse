@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synapse — Customisateur de personnage 3D</title>
+<style>
+  :root { --bg:#FAF8F4; --panel:#FFFFFF; --ink:#1B1D26; --muted:#636778; --accent:#6667AB; --border:#E4E0D6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  header a { color:var(--muted); text-decoration:none; font-size:.9rem; font-weight:600; }
+  header a:hover { color:var(--accent); }
+  header h1 { margin:0; font-size:1.1rem; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+  button { font:inherit; cursor:pointer; }
+  .btn { padding:7px 13px; border-radius:9px; border:1px solid var(--border); background:var(--panel); color:var(--ink); font-size:.86rem; font-weight:600; transition:border-color .15s,background .15s; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.primary, .btn[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .layout { flex:1; display:grid; grid-template-columns:minmax(300px,420px) 1fr; min-height:0; }
+  @media (max-width:860px) { .layout { grid-template-columns:1fr; } }
+  .stage { padding:20px; display:flex; flex-direction:column; align-items:center; gap:14px; border-right:1px solid var(--border); background:#F5F2EB; }
+  @media (max-width:860px) { .stage { border-right:none; border-bottom:1px solid var(--border); } }
+  .stage canvas { width:100%; max-width:380px; aspect-ratio:1/1.15; border-radius:16px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.06); cursor:grab; }
+  .stage canvas:active { cursor:grabbing; }
+  .hint { margin:0; font-size:.82rem; color:var(--muted); text-align:center; }
+  .editor { display:flex; flex-direction:column; min-height:0; max-height:calc(100vh - 58px); }
+  @media (max-width:860px) { .editor { max-height:none; } }
+  .tabs-fam, .tabs-cat { display:flex; gap:6px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--border); overflow-x:auto; }
+  .tabs-cat { background:#FBF9F5; padding:8px 16px; }
+  .tab { padding:6px 12px; border-radius:999px; border:1px solid transparent; background:transparent; color:var(--muted); font-size:.86rem; font-weight:600; white-space:nowrap; }
+  .tab[aria-selected="true"] { background:var(--accent); color:#fff; }
+  .tabs-cat .tab[aria-selected="true"] { background:#EFEEFA; color:var(--accent); border-color:#D3D2EE; }
+  .colors { display:flex; flex-wrap:wrap; gap:14px; padding:12px 16px; background:var(--panel); border-bottom:1px solid var(--border); align-items:center; }
+  .color-group { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .color-group span { font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-right:2px; }
+  .swatch { width:22px; height:22px; border-radius:50%; border:2px solid rgba(0,0,0,.15); padding:0; }
+  .swatch[aria-pressed="true"] { outline:2px solid var(--accent); outline-offset:2px; }
+  .catalog { flex:1; overflow-y:auto; padding:16px; }
+  .sec-title { margin:14px 0 8px; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  .sec-title:first-child { margin-top:0; }
+  .items { display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:10px; }
+  .item { display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 6px; border-radius:12px; border:2px solid var(--border); background:var(--panel); font-size:.78rem; font-weight:600; color:var(--ink); text-align:center; }
+  .item:hover { border-color:#B9B8DC; }
+  .item[aria-pressed="true"] { border-color:var(--accent); background:#F5F4FC; }
+  .item img, .item .ph { width:78px; height:78px; object-fit:contain; display:block; }
+  .item .ph { border-radius:10px; background:#F0EDE6; display:grid; place-items:center; color:var(--muted); font-size:.75rem; }
+  .toast { position:fixed; bottom:18px; right:18px; background:var(--ink); color:#fff; padding:9px 14px; border-radius:10px; font-size:.86rem; opacity:0; pointer-events:none; transition:opacity .2s; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:14px">
+    <a href="../index.html">&larr; Synapse</a>
+    <h1>Customisateur 3D (Encre)</h1>
+  </div>
+  <div class="actions">
+    <a class="btn" href="studio-lumiere.html" style="text-decoration:none">Studio Lumière</a>
+    <a class="btn" href="mannequin.html" style="text-decoration:none">Corps nu seul</a>
+    <button type="button" class="btn" id="btn-random">Aléatoire</button>
+    <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
+    <button type="button" class="btn primary" id="btn-export">Copier JSON</button>
+  </div>
+</header>
+
+<div class="layout">
+  <section class="stage">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center">
+      <span style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Modèle :</span>
+      <button type="button" class="btn" id="morpho-F" aria-pressed="true">Femme (3 parties)</button>
+      <button type="button" class="btn" id="morpho-H" aria-pressed="false">Homme (2 parties)</button>
+    </div>
+    <canvas id="scene" tabindex="0" aria-label="Personnage 3D interactif"></canvas>
+    <p class="hint">Glisse pour tourner &middot; Clique sur le personnage pour le faire réagir</p>
+  </section>
+
+  <section class="editor">
+    <div class="tabs-fam" id="tabs-fam" role="tablist"></div>
+    <div class="tabs-cat" id="tabs-cat" role="tablist"></div>
+    <div class="colors" id="colors"></div>
+    <div class="catalog" id="catalog"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  /* Shims minimaux pour exécuter les modules Encre d'Agora en toute autonomie */
+  window.playTone = () => {};
+  window.triggerHaptic = () => {};
+  window.CLE = [];
+  window.cleFait = () => false;
+  window.appState = { bestAnswerStreak: 0, totalCorrect: 0, streakDays: 0, runsWon: 0 };
+  window.jeuEtat = () => ({ acquis: [], dossiers: 0 });
+</script>
+<script src="../moteurs-annexes/90-volume-moteur.js"></script>
+<script src="encre/98b-encre-moteur.js"></script>
+<script src="encre/98b2-encre-corps.js"></script>
+<script src="encre/98c1-encre-visage.js"></script>
+<script src="encre/98c-encre-tete.js"></script>
+<script src="encre/98c2-encre-coiffes.js"></script>
+<script src="encre/98d-encre-tenues.js"></script>
+<script src="encre/98d2-encre-habits.js"></script>
+<script src="encre/98d3-encre-accessoires.js"></script>
+<script src="encre/98d4-encre-gens.js"></script>
+<script src="encre/98d5-encre-voute.js"></script>
+<script src="encre/98e-encre-amis.js"></script>
+<script src="encre/98e2-encre-amis.js"></script>
+<script src="encre/98f-encre-effets.js"></script>
+<script src="encre/98f2-encre-auras.js"></script>
+<script src="encre/98f3-encre-decors.js"></script>
+<script src="encre/98g0-encre-gestes.js"></script>
+<script src="encre/98g-perso.js"></script>
+<script src="encre/98h-garde-robe.js"></script>
+<script src="corps-nu.js"></script>
+<script src="habits-v2.js"></script>
+<script src="habits-mode.js"></script>
+
+<script>
+(() => {
+  const PALETTES = [
+    ["peau", "Peau", PROFIL_PEAUX],
+    ["iris", "Yeux", PROFIL_IRIS],
+    ["poil", "Cheveux", PROFIL_CHEVEUX],
+    ["tissu", "Tissu", PROFIL_TISSUS]
+  ];
+  const FAMILLES = PROFIL_FAMILLES.filter(([id]) => id !== "tenues");
+  let tenue = { ...Perso.NU };
+  try { const saved = JSON.parse(localStorage.getItem("synapse_perso") || "null"); if (saved) tenue = { ...tenue, ...saved }; } catch (_) {}
+
+  let cat = "habit";
+  let renderToken = 0;
+
+  const cv = document.getElementById("scene");
+  const perso = Perso.monte(cv, tenue);
+  if (!perso) {
+    cv.replaceWith(Object.assign(document.createElement("p"), { textContent: "WebGL2 est requis pour afficher le personnage 3D." }));
+    return;
+  }
+  setTimeout(() => perso.salue(), 350);
+
+  const toast = msg => {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+  };
+
+  const save = () => { try { localStorage.setItem("synapse_perso", JSON.stringify(tenue)); } catch (_) {} };
+
+  const apply = (effet = "") => {
+    save();
+    perso.habille(tenue, effet);
+    if (cat === "geste") perso.geste(tenue.geste);
+  };
+
+  function renderTabs() {
+    const fam = FAMILLES.find(([, , cats]) => cats.includes(cat)) || FAMILLES[0];
+    document.getElementById("tabs-fam").innerHTML = FAMILLES.map(([id, nom, cats]) =>
+      `<button type="button" class="tab" role="tab" aria-selected="${fam[0] === id}" data-fam="${id}">${nom}</button>`
+    ).join("");
+    document.getElementById("tabs-cat").innerHTML = fam[2].map(c =>
+      `<button type="button" class="tab" role="tab" aria-selected="${c === cat}" data-cat="${c}">${GARDE_ROBE[c][0]}</button>`
+    ).join("");
+  }
+
+  function renderColors() {
+    document.getElementById("colors").innerHTML = PALETTES.map(([key, label, list]) =>
+      `<div class="color-group"><span>${label}</span>${list.map((hex, i) =>
+        `<button type="button" class="swatch" style="background:${hex}" title="${label} #${i + 1}" aria-pressed="${tenue[key] === i}" data-col="${key}" data-idx="${i}"></button>`
+      ).join("")}</div>`
+    ).join("");
+  }
+
+  function renderCatalog() {
+    const token = ++renderToken;
+    const [, items] = GARDE_ROBE[cat];
+    const sections = new Map();
+    items.forEach(item => {
+      const sec = item[4] || "";
+      if (!sections.has(sec)) sections.set(sec, []);
+      sections.get(sec).push(item);
+    });
+
+    const box = document.getElementById("catalog");
+    let html = "";
+    const todo = [];
+    for (const [sec, list] of sections) {
+      if (sec) html += `<h3 class="sec-title">${sec}</h3>`;
+      html += `<div class="items">` + list.map(([id, nom]) => {
+        const cached = Perso.dejaVue(cat, id, tenue);
+        if (!cached && !(id === "rien" && (cat === "main" || cat === "ami"))) todo.push([cat, id]);
+        const media = cached
+          ? `<img src="${cached}" alt="">`
+          : `<div class="ph" data-thumb="${id}">${id === "rien" ? "—" : "…"}</div>`;
+        return `<button type="button" class="item" aria-pressed="${tenue[cat] === id}" data-id="${id}">${media}<span>${nom}</span></button>`;
+      }).join("") + `</div>`;
+    }
+    box.innerHTML = html;
+
+    if (todo.length) {
+      Perso.vignettes(todo, tenue, (c, id, src) => {
+        if (token !== renderToken || !src) return;
+        const ph = box.querySelector(`[data-thumb="${CSS.escape(id)}"]`);
+        if (ph) {
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = "";
+          ph.replaceWith(img);
+        }
+      }, () => token === renderToken);
+    }
+  }
+
+  document.getElementById("tabs-fam").addEventListener("click", e => {
+    const b = e.target.closest("[data-fam]");
+    if (!b) return;
+    const fam = FAMILLES.find(([id]) => id === b.dataset.fam);
+    cat = fam[2][0];
+    renderTabs();
+    renderCatalog();
+  });
+
+  document.getElementById("tabs-cat").addEventListener("click", e => {
+    const b = e.target.closest("[data-cat]");
+    if (!b) return;
+    cat = b.dataset.cat;
+    renderTabs();
+    renderCatalog();
+  });
+
+  document.getElementById("colors").addEventListener("click", e => {
+    const b = e.target.closest("[data-col]");
+    if (!b) return;
+    tenue[b.dataset.col] = +b.dataset.idx;
+    renderColors();
+    renderCatalog();
+    apply();
+  });
+
+  document.getElementById("catalog").addEventListener("click", e => {
+    const b = e.target.closest("[data-id]");
+    if (!b) return;
+    tenue[cat] = b.dataset.id;
+    /* Cliquer une base corps nu sélectionne aussi cette morphologie pour tous les habits suivants */
+    if (cat === "habit" && (b.dataset.id === "corpsF" || b.dataset.id === "corpsH")) {
+      tenue.morpho = b.dataset.id === "corpsH" ? "H" : "F";
+      renderMorpho();
+    }
+    document.querySelectorAll("#catalog .item").forEach(el => el.setAttribute("aria-pressed", el === b));
+    apply(cat === "habit" || cat === "tete" ? "saut" : "");
+  });
+
+  document.getElementById("btn-random").addEventListener("click", () => {
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    Object.entries(GARDE_ROBE).forEach(([c, [, list]]) => {
+      if (c === "barbe" && Math.random() < 0.7) { tenue[c] = "rien"; return; }
+      tenue[c] = pick(list)[0];
+    });
+    PALETTES.forEach(([key, , list]) => { tenue[key] = Math.floor(Math.random() * list.length); });
+    renderColors();
+    renderCatalog();
+    apply("tour");
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    tenue = { ...Perso.NU };
+    renderColors();
+    renderCatalog();
+    apply("tour");
+  });
+
+  document.getElementById("btn-export").addEventListener("click", async () => {
+    const json = JSON.stringify(tenue, null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      toast("Configuration JSON copiée !");
+    } catch (_) {
+      prompt("Configuration JSON de la tenue :", json);
+    }
+  });
+
+  const renderMorpho = () => {
+    document.getElementById("morpho-F").setAttribute("aria-pressed", tenue.morpho !== "H");
+    document.getElementById("morpho-H").setAttribute("aria-pressed", tenue.morpho === "H");
+  };
+  ["F", "H"].forEach(m => {
+    document.getElementById("morpho-" + m).addEventListener("click", () => {
+      if (tenue.morpho === m) return;
+      tenue.morpho = m;
+      if (tenue.habit === "corpsF" || tenue.habit === "corpsH") tenue.habit = m === "H" ? "corpsH" : "corpsF";
+      renderMorpho();
+      renderCatalog();
+      apply("saut");
+    });
+  });
+
+  renderMorpho();
+  renderTabs();
+  renderColors();
+  renderCatalog();
+})();
+</script>
+</body>
+</html>

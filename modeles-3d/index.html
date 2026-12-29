@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synapse — Galerie des modèles 3D (DS)</title>
+<style>
+  :root { --bg:#FAF8F4; --panel:#FFFFFF; --ink:#1B1D26; --muted:#636778; --accent:#6667AB; --border:#E4E0D6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  header a { color:var(--muted); text-decoration:none; font-size:.9rem; font-weight:600; }
+  header a:hover { color:var(--accent); }
+  header h1 { margin:0; font-size:1.1rem; }
+  .search { padding:7px 12px; border:1px solid var(--border); border-radius:9px; font:inherit; font-size:.9rem; min-width:220px; }
+  .filters { display:flex; gap:6px; padding:10px 20px; background:#FBF9F5; border-bottom:1px solid var(--border); overflow-x:auto; }
+  .pill { padding:5px 12px; border-radius:999px; border:1px solid var(--border); background:var(--panel); color:var(--muted); font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .pill[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .stats { padding:10px 20px 0; font-size:.84rem; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px; padding:16px 20px 48px; }
+  .card { display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px; border-radius:14px; border:1px solid var(--border); background:var(--panel); cursor:pointer; text-align:center; font:inherit; color:inherit; transition:transform .12s,border-color .12s; }
+  .card:hover { transform:translateY(-2px); border-color:var(--accent); }
+  .card img, .card .ph { width:132px; height:132px; object-fit:contain; image-rendering:pixelated; }
+  .card .ph { border-radius:10px; background:#F2EFE8; display:grid; place-items:center; color:var(--muted); font-size:.75rem; }
+  .card .name { font-size:.84rem; font-weight:600; line-height:1.25; }
+  .card .meta { font-size:.72rem; color:var(--muted); }
+  .modal { position:fixed; inset:0; z-index:100; background:rgba(20,20,28,.65); display:none; place-items:center; padding:16px; }
+  .modal.open { display:grid; }
+  .dialog { width:min(560px,100%); background:var(--panel); border-radius:18px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+  .dialog-head { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border); }
+  .dialog-head h2 { margin:0; font-size:1.05rem; }
+  .close { border:none; background:#F2EFE8; border-radius:8px; padding:6px 11px; font:inherit; font-weight:700; cursor:pointer; }
+  .viewer { width:100%; aspect-ratio:4/3; background:#F7F5EF; position:relative; }
+  .viewer canvas { width:100%; height:100%; display:block; cursor:grab; }
+  .viewer canvas:active { cursor:grabbing; }
+  .dialog-foot { padding:12px 18px; font-size:.84rem; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  code { background:#F2EFE8; padding:2px 6px; border-radius:5px; color:var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:14px">
+    <a href="../index.html">&larr; Synapse</a>
+    <h1>Galerie des modèles 3D</h1>
+  </div>
+  <input class="search" id="search" type="search" placeholder="Rechercher un modèle ou un id…">
+</header>
+<div class="filters" id="filters"></div>
+<div class="stats" id="stats"></div>
+<main class="grid" id="grid"></main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dialog-head">
+      <h2 id="m-title"></h2>
+      <button type="button" class="close" id="m-close">Fermer</button>
+    </div>
+    <div class="viewer"><canvas id="m-canvas"></canvas></div>
+    <div class="dialog-foot">
+      <span>ID : <code id="m-id"></code> &middot; <span id="m-fam"></span></span>
+      <span id="m-tris"></span>
+    </div>
+  </div>
+</div>
+
+<script src="bundles/statues.b6d43cf2.js"></script>
+<script src="bundles/ds.78a638ea.js"></script>
+<script src="bundles/oeuvres.e923693c.js"></script>
+<script src="agora-integration/17-modeles.js"></script>
+
+<script>
+(() => {
+  const list = DS_MODELES;
+  const fams = ["Tous", ...Array.from(new Set(list.map(m => m.fam)))];
+  let activeFam = "Tous";
+  let query = "";
+  const thumbCache = new Map();
+  const builtCache = new Map();
+  let texturesReady = false;
+
+  const ensureImages = async () => {
+    if (texturesReady || typeof DS_IMAGES === "undefined") return;
+    texturesReady = true;
+    await DS.images(DS_IMAGES);
+  };
+
+  const getBuilt = m => {
+    if (!builtCache.has(m.id)) {
+      builtCache.set(m.id, DS.modele(m.f));
+      if (builtCache.size > 40) builtCache.delete(builtCache.keys().next().value);
+    }
+    return builtCache.get(m.id);
+  };
+
+  /* Atelier hors écran pour générer les miniatures à la demande */
+  let offVue = null, offCount = 0;
+  function renderThumb(m) {
+    if (thumbCache.has(m.id)) return thumbCache.get(m.id);
+    if (offVue && offCount >= 30) { offVue.fin(); offVue.cv.remove(); offVue = null; }
+    if (!offVue) {
+      const c = document.createElement("canvas");
+      c.style.cssText = "position:fixed;left:-2000px;top:0;width:200px;height:200px";
+      document.body.append(c);
+      offVue = DS.vue(c, { grain: 1.2, trait: 1.4, fixe: true, nuit: false });
+      offCount = 0;
+    }
+    offCount++;
+    const M = getBuilt(m);
+    const plat = !!M.image;
+    offVue.regle({ grain: 1.3, trait: plat ? 2 : 1.4, place: [.9, .88] });
+    const e = { yaw: m.yaw === undefined ? .55 : m.yaw, pitch: m.pitch === undefined ? .2 : m.pitch, zoom: 1 };
+    Object.assign(offVue.etat, e);
+    Object.assign(offVue.but, e);
+    offVue.charge(M);
+    offVue.rendu();
+    const url = offVue.cv.toDataURL("image/png");
+    thumbCache.set(m.id, url);
+    return url;
+  }
+
+  let busy = false;
+  async function pumpThumbs() {
+    if (busy) return;
+    busy = true;
+    try {
+      await ensureImages();
+      for (;;) {
+        const ph = [...document.querySelectorAll(".ph[data-id]")].find(el => {
+          const r = el.getBoundingClientRect();
+          return r.bottom > -200 && r.top < innerHeight + 250;
+        });
+        if (!ph) break;
+        const m = list.find(x => x.id === ph.dataset.id);
+        if (m) {
+          try {
+            const url = renderThumb(m);
+            const img = document.createElement("img");
+            img.src = url;
+            img.alt = m.nom;
+            ph.replaceWith(img);
+          } catch (_) {
+            ph.textContent = "—";
+            ph.removeAttribute("data-id");
+          }
+        }
+        await new Promise(r => setTimeout(r, 0));
+      }
+    } finally { busy = false; }
+  }
+  addEventListener("scroll", pumpThumbs, { passive: true });
+
+  function renderFilters() {
+    document.getElementById("filters").innerHTML = fams.map(f => {
+      const n = f === "Tous" ? list.length : list.filter(m => m.fam === f).length;
+      return `<button type="button" class="pill" aria-pressed="${f === activeFam}" data-fam="${f}">${f} (${n})</button>`;
+    }).join("");
+  }
+
+  function renderGrid() {
+    const q = query.trim().toLowerCase();
+    const filtered = list.filter(m =>
+      (activeFam === "Tous" || m.fam === activeFam) &&
+      (!q || m.nom.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) || m.fam.toLowerCase().includes(q))
+    );
+    document.getElementById("stats").textContent = `${filtered.length} modèle${filtered.length > 1 ? "s" : ""} affiché${filtered.length > 1 ? "s" : ""}`;
+    document.getElementById("grid").innerHTML = filtered.map(m => {
+      const cached = thumbCache.get(m.id);
+      const media = cached
+        ? `<img src="${cached}" alt="${m.nom}">`
+        : `<div class="ph" data-id="${m.id}">…</div>`;
+      return `<button type="button" class="card" data-open="${m.id}">${media}<span class="name">${m.nom}</span><span class="meta">${m.fam} · ${m.id}</span></button>`;
+    }).join("");
+    pumpThumbs();
+  }
+
+  /* Modale interactive 3D */
+  let modalVue = null;
+  const modal = document.getElementById("modal");
+  function closeModal() {
+    modal.classList.remove("open");
+    if (modalVue) { modalVue.fin(); modalVue = null; }
+    document.querySelector(".viewer").innerHTML = "";
+  }
+  async function openModal(id) {
+    const m = list.find(x => x.id === id);
+    if (!m) return;
+    await ensureImages();
+    if (modalVue) { modalVue.fin(); modalVue = null; }
+    document.getElementById("m-title").textContent = m.nom;
+    document.getElementById("m-id").textContent = m.id;
+    document.getElementById("m-fam").textContent = m.fam;
+    modal.classList.add("open");
+    const viewer = document.querySelector(".viewer");
+    viewer.innerHTML = "";
+    const cv = document.createElement("canvas");
+    viewer.append(cv);
+    const M = getBuilt(m);
+    document.getElementById("m-tris").textContent = `${M.tris} triangles`;
+    const plat = !!M.image;
+    const v = { yaw: m.yaw === undefined ? .55 : m.yaw, pitch: m.pitch === undefined ? .2 : m.pitch };
+    modalVue = DS.vue(cv, {
+      grain: Math.min(2, devicePixelRatio || 1) * (plat ? 1 : .85),
+      trait: plat ? 2 : 1.4,
+      place: [.88, .86],
+      tourne: plat ? 0 : .35,
+      etat: v
+    });
+    if (modalVue) {
+      modalVue.charge(M);
+      cv.addEventListener("wheel", e => {
+        e.preventDefault();
+        modalVue.but.zoom = Math.max(.4, Math.min(2, modalVue.but.zoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08)));
+        modalVue.demande();
+      }, { passive: false });
+    }
+  }
+
+  document.getElementById("filters").addEventListener("click", e => {
+    const b = e.target.closest("[data-fam]");
+    if (!b) return;
+    activeFam = b.dataset.fam;
+    renderFilters();
+    renderGrid();
+  });
+  document.getElementById("search").addEventListener("input", e => { query = e.target.value; renderGrid(); });
+  document.getElementById("grid").addEventListener("click", e => {
+    const c = e.target.closest("[data-open]");
+    if (c) openModal(c.dataset.open);
+  });
+  document.getElementById("m-close").addEventListener("click", closeModal);
+  modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && modal.classList.contains("open")) closeModal(); });
+
+  renderFilters();
+  renderGrid();
+})();
+</script>
+</body>
+</html>

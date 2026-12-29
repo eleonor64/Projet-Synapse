@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Trieur de modèles d'Agora</title>
+<style>
+:root{--bg:#F3F1EC;--carte:#FFFFFF;--texte:#14262A;--doux:#5B6A6E;--oui:#2F7D5B;--non:#8E1F28;--trait:#D5D0C6}
+@media (prefers-color-scheme:dark){:root{--bg:#15141B;--carte:#24232D;--texte:#F4F1EA;--doux:#B4B1C0;--oui:#7FD3A5;--non:#F08A9A;--trait:#3A3946}}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%}body{display:flex;flex-direction:column;align-items:center;background:var(--bg);color:var(--texte);font:500 17px/1.4 system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(100%,560px);padding:16px 20px 8px}header h1{font-size:19px;font-weight:800;letter-spacing:-.02em}header p{font-size:15px;color:var(--doux);font-variant-numeric:tabular-nums}
+.jauge{width:min(calc(100% - 40px),520px);height:6px;border-radius:9px;background:var(--trait);overflow:hidden}.jauge i{display:block;height:100%;background:var(--texte);transition:width .2s}
+main{position:relative;flex:1;min-height:0;width:min(100%,560px);margin:14px 0 0}
+.carte{position:absolute;inset:0 20px 6px;display:flex;flex-direction:column;border-radius:26px;background:var(--carte);box-shadow:0 10px 30px rgba(20,38,42,.13);overflow:hidden;cursor:grab;will-change:transform}
+.carte.dessous{transform:scale(.95) translateY(14px);box-shadow:none;opacity:.7}.carte canvas{position:relative;flex:1;min-height:0;width:100%;display:block;image-rendering:pixelated;pointer-events:none}
+.sol{position:absolute;inset:0;background:radial-gradient(70% 46% at 50% 58%,color-mix(in srgb,#85CED1 38%,transparent),transparent)}
+.pied{position:relative;padding:4px 24px 18px;text-align:center}.pied small{color:var(--doux);font-size:15px}.pied em{display:block;margin-top:3px;font-style:normal;font-size:16px;color:var(--doux)}.pied h2{font-size:25px;font-weight:800;letter-spacing:-.025em;line-height:1.15}
+.verdict{position:absolute;top:26px;z-index:3;padding:6px 18px;border:4px solid;border-radius:14px;font-size:27px;font-weight:900;letter-spacing:-.02em;opacity:0;background:var(--carte)}.verdict.v{left:24px;color:var(--oui);transform:rotate(-11deg)}.verdict.r{right:24px;color:var(--non);transform:rotate(11deg)}
+footer{display:flex;align-items:center;justify-content:center;gap:16px;padding:16px 20px 20px}button{font:inherit;color:inherit;border:0;cursor:pointer}
+.rond{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--carte);box-shadow:0 5px 14px rgba(20,38,42,.13);transition:transform .14s cubic-bezier(.3,1.5,.5,1)}.rond:active{transform:scale(.88)}.rond svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.non{color:var(--non)}.oui{color:var(--oui)}.petit{width:52px;height:52px}.petit svg{width:22px;height:22px}
+main.large,body:has(main.large) header{width:min(100%,1080px)}body:has(main.large) .jauge{width:min(calc(100% - 40px),1040px)}main.large .fin{height:100%;overflow:auto;padding:0 20px 40px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.fin h2{font-size:27px;font-weight:800;letter-spacing:-.025em;line-height:1.15;margin:8px 0 6px;text-wrap:balance}.fin>p{color:var(--doux);max-width:60ch}
+.fam{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 8px}.fam h3{font-size:21px;font-weight:800;letter-spacing:-.02em}.fam h3 small{margin-left:8px;font-size:15px;font-weight:500;letter-spacing:0;color:var(--doux);font-variant-numeric:tabular-nums}
+.fam button{min-height:44px;padding:0 4px;background:none;font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}@media (min-width:700px){.grille{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}}
+.vig{display:flex;flex-direction:column;padding:6px 6px 10px;border-radius:18px;background:var(--carte);font-size:14.5px;font-weight:600;line-height:1.2;text-align:center;border:3px solid transparent;transition:transform .14s cubic-bezier(.3,1.5,.5,1);-webkit-user-select:none;user-select:none}.vig:active{transform:scale(.96)}.vig.ok{border-color:var(--oui)}.vig.ko{border-color:var(--non)}.vig img{display:block;width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:4px}.vig img:not([src]){visibility:hidden}.vig b{font-size:14px;font-weight:800;margin-top:auto}.vig.ok b{color:var(--oui)}.vig.ko b{color:var(--non)}
+:focus-visible{outline:3px solid var(--texte);outline-offset:2px}
+.gros{display:block;width:min(100%,420px);min-height:56px;margin:16px 0 0;border-radius:99px;background:var(--texte);color:var(--bg);font-weight:800;font-size:18px}textarea{width:100%;min-height:70px;margin:12px 0 0;padding:12px 16px;border:2px solid var(--trait);border-radius:18px;background:var(--carte);color:inherit;font:inherit;-webkit-user-select:text;user-select:text}
+.leg{position:absolute;inset:0;pointer-events:none}.leg svg{position:absolute;inset:0;width:100%;height:100%}.leg line{stroke:var(--texte);stroke-width:2}.leg circle{fill:var(--texte);stroke:var(--carte);stroke-width:2}.leg span{position:absolute;max-width:25%;font-size:14px;font-weight:700;line-height:1.2;transform:translateY(-50%)}
+details{margin:4px 0 12px}summary{min-height:44px;line-height:44px;cursor:pointer;font-weight:700}@media (max-height:640px){footer{padding:10px}.rond{width:56px;height:56px}}
+</style></head><body>
+<header><h1>Trieur de modèles</h1><p id="nb"></p></header><div class="jauge"><i id="av"></i></div>
+<main id="scene"></main>
+<footer id="pied"><button class="rond non" id="non" aria-label="Refuser"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="rond petit" id="retour" aria-label="Annuler le dernier choix"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2"/></svg></button><button class="rond petit" id="voir" aria-label="Voir toute la collection"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button><button class="rond oui" id="oui" aria-label="Valider"><svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg></button></footer>
+<script>/*@@MOTEUR@@*/</script>
+<script>
+"use strict";
+const CLE = "agora_trieur_v3", etat = (() => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } })(); etat.votes = etat.votes || {}; etat.notes = etat.notes || {};
+const garde = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) {} }, $ = s => document.querySelector(s), ech = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+/* série 3 : une fiche par objet, une fiche par schéma (toujours montré avec ses légendes) */
+const ORDRE = ["Statues", "Reliques", "Animaux", "Schémas : Art antique", "Schémas : Égypte", "Schémas : Nantes", "Schémas : Haut Moyen Âge", "Schémas : Rome", "Schémas : XIXe siècle", "Schémas : Numérique"], rang = f => (ORDRE.indexOf(f.groupe) + 99) % 99;
+const FICHES = DS_MODELES.slice(DS_MODELES.serie3).map(m => m.fam === "Schémas" ? { ...m, groupe: "Schémas : " + m.de, cle: m.id, sch: m.schema, fam: m.nouveau ? "Schéma nouveau" : "Schéma", neuf: m.nouveau } : { ...m, groupe: m.fam, cle: m.id }).sort((a, b) => rang(a) - rang(b));
+const plat = f => /^(tab|ms)-/.test(f.id), voix = f => f.pitch === undefined ? .2 : f.pitch;
+/* on ne garde en mémoire que les derniers modèles bâtis */
+const faits = new Map(), mod = f => { let m = faits.get(f.id); if (!m) { m = DS.modele(f.f); faits.set(f.id, m); if (faits.size > 6) faits.delete(faits.keys().next().value); } return m; };
+let passes = [], courant = null, dessous = null, famille = null, seul = null, hauteur = 0;
+const reste = () => FICHES.filter(f => !etat.votes[f.cle] && (!famille || f.groupe === famille)), oublie = () => { document.querySelectorAll(".carte").forEach(c => { if (c._vue) c._vue.fin(); }); $("#scene").innerHTML = ""; courant = dessous = null; };
+/* légendes : de chaque côté d'un modèle étroit, au-dessus et au-dessous d'un modèle large */
+function legende(a, f, M, large, cv, leg) {
+  const W = cv.clientWidth, H = cv.clientHeight, L = f.sch.map(l => [l, typeof l[1] === "string" ? a.ancre(M, l[1]) || a.ecran(...M.reperes[l[1]]) : a.ecran(...l[1])]); let s = "", t = ""; const trait = (x, y, p) => s += `<line x1="${x}" y1="${y}" x2="${p[0] * W}" y2="${p[1] * H}"/><circle cx="${p[0] * W}" cy="${p[1] * H}" r="5"/>`;
+  if (large) { let haut = 1, bas = 0; [0, 1].forEach(i => [0, 1].forEach(j => [0, 1].forEach(k => { const y = a.ecran([M.min, M.max][i][0], [M.min, M.max][j][1], [M.min, M.max][k][2])[1]; haut = Math.min(haut, y); bas = Math.max(bas, y); }))); L.sort((x, y) => x[1][1] - y[1][1]); const m = Math.ceil(L.length / 2);
+    [[L.slice(0, m), haut * H - 18, "translate(-50%,-100%)", -1], [L.slice(m), bas * H + 18, "translate(-50%,0)", 1]].forEach(([l, y, tr, sens]) => l.sort((p, q) => p[1][0] - q[1][0]).forEach(([x, p], i) => { const X = (i + .5) / l.length * W; trait(X, y - sens * 4, p); t += `<span style="left:${X}px;top:${y}px;transform:${tr};text-align:center;max-width:${Math.min(44, 92 / l.length)}%;width:max-content">${ech(x[0])}</span>`; })); }
+  else [-1, 1].forEach(k => { let bas = -30; L.filter(l => l[0][2] === k).sort((x, y) => x[1][1] - y[1][1]).forEach(([x, p]) => { const y = Math.max(bas + 66, Math.min(H - 30, p[1] * H)), g = k < 0; bas = y; trait(g ? W * .29 : W * .71, y, p); t += `<span style="top:${y}px;${g ? "left:3%;text-align:left" : "right:3%;text-align:right"}">${ech(x[0])}</span>`; }); });
+  leg.innerHTML = `<svg>${s}</svg>${t}`;
+}
+function monte(f, sous) {
+  const c = document.createElement("div"); c.className = "carte" + (sous ? " dessous" : ""); c.innerHTML = `<div class="sol"></div><canvas aria-label="${ech(f.nom)} en 3D"></canvas><div class="leg"></div><b class="verdict v">Validé</b><b class="verdict r">Refusé</b><div class="pied"><small>${ech(f.fam)}</small><h2>${ech(f.nom)}</h2>${f.de && f.fam !== "Décor" ? `<em>${ech(f.de)}</em>` : ""}</div>`;
+  const cv = c.querySelector("canvas"), leg = c.querySelector(".leg"); $("#scene").prepend(c);
+  const M = mod(f), rh = Math.max(M.max[0] - M.min[0], M.max[2] - M.min[2]) / 2, large = f.sch && rh / (M.max[1] - M.min[1]) > .3;
+  /* un tableau se balance devant nous, le reste tourne ; la toile demande une image plus fine */
+  const Y = f.yaw === undefined ? .55 : f.yaw, p = plat(f);
+  c._vue = DS.vue(cv, { grain: p ? 2 : 1, trait: p ? 2 : 1.1, fixe: true, place: f.sch ? (large ? [.92, .6] : [.5, .9]) : [.9, .86], tourne: f.sch || sous || p ? 0 : .55, vie: p && !sous ? (t, e) => { e.yaw = Y * Math.cos(t * .6); } : null, etat: { yaw: Y, pitch: voix(f) }, apres: a => { if (f.sch) legende(a, f, M, large, cv, leg); } }); if (p) cv.style.imageRendering = "auto";
+  if (c._vue) c._vue.charge(mod(f)); c._f = f; return c;
+}
+function montre() {
+  oublie(); $("#scene").className = ""; const f = seul && FICHES.find(x => x.cle === seul), r = f ? [f] : reste(), n = FICHES.filter(x => !famille || x.groupe === famille).length; if (!r.length) return collection();
+  $("#nb").textContent = f ? "" : `${famille ? famille + " : " : ""}${n - r.length} sur ${n}`; $("#av").style.width = f ? 0 : (n - r.length) / n * 100 + "%"; $("#pied").hidden = false; $("#retour").hidden = !!f || !passes.length; $(".jauge").style.visibility = f ? "hidden" : ""; if (r[1]) dessous = monte(r[1], true); courant = monte(r[0]); $("#scene").append(courant);
+}
+function vote(v) {
+  if (!courant) return; const c = courant, f = c._f; courant = null; etat.votes[f.cle] = v; if (!seul) passes.push(f.cle); garde(); c.querySelector(v === "oui" ? ".v" : ".r").style.opacity = 1;
+  const x = (v === "oui" ? 1 : -1) * innerWidth; c.style.transition = "transform .26s ease-in"; c.style.transform = `translate(${x}px,40px) rotate(${v === "oui" ? 24 : -24}deg)`; if (navigator.vibrate) navigator.vibrate(8); setTimeout(seul ? collection : montre, 230);
+}
+const liste = l => ORDRE.map(g => [g, l.filter(f => f.groupe === g).map(f => f.nom)]).filter(x => x[1].length).map(([g, n]) => `- ${g} : ${n.join(" ; ")}`).join("\n") || "aucun";
+const texte = () => { const v = k => FICHES.filter(f => etat.votes[f.cle] === k), p = FICHES.filter(f => !etat.votes[f.cle]); return `Trieur de modèles, série 3\n\nVALIDÉS\n${liste(v("oui"))}\n\nREFUSÉS\n${liste(v("non"))}\n\nPAS ENCORE TRIÉS\n${liste(p)}${etat.mot ? `\n\nMON MOT : ${etat.mot}` : ""}`; };
+/* vignettes : une seule vue pour toutes, bâties quand elles arrivent à l'écran, une par image affichée */
+const images = {}, file = []; let atelier = null, faites = 0, enCours = false, guet = null;
+function image(f) {
+  if (atelier && faites >= 40) { atelier.fin(); atelier.cv.remove(); atelier = null; }
+  if (!atelier) { const c = document.createElement("canvas"); c.style.cssText = "position:fixed;left:-900px;top:0;width:220px;height:220px"; document.body.append(c); atelier = DS.vue(c, { grain: 1.5, trait: 1.4, fixe: true }); faites = 0; } faites++;
+  Object.assign(atelier.etat, { yaw: f.yaw === undefined ? .55 : f.yaw, pitch: voix(f) }); Object.assign(atelier.but, atelier.etat); atelier.charge(DS.modele(f.f)); atelier.rendu(); return images[f.id] = atelier.cv.toDataURL("image/webp", .9);
+}
+function suivante() { const vues = i => { const b = i.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight; }, k = Math.max(0, file.findIndex(vues)), i = file.splice(k, 1)[0]; if (!i) { enCours = false; return; } if (i.isConnected) i.src = images[i.dataset.i] || image(FICHES.find(f => f.id === i.dataset.i)); requestAnimationFrame(suivante); }
+function collection() {
+  oublie(); seul = famille = null; const G = FICHES, nS = G.filter(f => f.sch).length, faits = FICHES.filter(f => etat.votes[f.cle]).length, r = FICHES.length - faits, sc = $("#scene"); $("#pied").hidden = true; sc.className = "large"; $(".jauge").style.visibility = ""; $("#nb").textContent = `${faits} sur ${FICHES.length}`; $("#av").style.width = faits / FICHES.length * 100 + "%";
+  sc.innerHTML = `<div class="fin"><h2>${r ? `${G.length - nS} modèles et ${nS} schémas` : "C'est trié !"}</h2><p>${r ? "Regarde-les tranquillement, touche celui que tu veux voir tourner. Tes choix restent enregistrés : tu peux t'arrêter et reprendre." : "Copie tes choix et colle-les dans la conversation."}</p>${r ? `<button class="gros" id="suite">${faits ? "Continuer le tri" : "Commencer le tri"}</button>` : `<button class="gros" data-copie>Copier mes choix</button>`}
+  ${ORDRE.map(g => { const l = G.filter(f => f.groupe === g), q = FICHES.some(f => f.groupe === g && !etat.votes[f.cle]); return `<section><div class="fam"><h3>${g}<small>${l.length}</small></h3>${q ? `<button data-g="${g}">Trier</button>` : ""}</div><div class="grille">${l.map(f => `<button class="vig ${{ oui: "ok", non: "ko" }[etat.votes[f.cle]] || ""}" data-f="${f.cle}"><img alt="" data-i="${f.id}" ${images[f.id] ? `src="${images[f.id]}"` : ""}>${ech(f.nom)}${f.neuf && !etat.votes[f.cle] ? "<b>Nouveau</b>" : ""}${etat.votes[f.cle] ? `<b>${etat.votes[f.cle] === "oui" ? "Validé" : "Refusé"}</b>` : ""}</button>`).join("")}</div></section>`; }).join("")}
+  ${faits ? `<textarea id="mot" aria-label="Un mot sur tes choix" placeholder="Un mot sur ce que tu aimes, ou pas (facultatif)">${ech(etat.mot || "")}</textarea>${r ? `<button class="gros" data-copie>Copier mes choix</button>` : ""}` : ""}
+  <details><summary>D'où viennent les images et les statues</summary><p>Les statues sont tirées de vrais scans libres, simplifiés et repeints. Tout le reste est modelé à la main pour Agora, d'après les cours.</p>${Object.entries(DS_SOURCES).filter(([k]) => ["aurige", "kore_peplos", "kore_chiton", "parthenos", "doryphore"].includes(k)).map(([k, [q, qui, lic]]) => `<p><b>${ech(DS_MODELES.find(m => m.id === k).nom)}</b> : ${ech(q)}. Scan de ${ech(qui)}, ${ech(lic)}.</p>`).join("")}</details></div>`;
+  const fin = sc.querySelector(".fin"); fin.scrollTop = hauteur; if (guet) guet.disconnect(); guet = new IntersectionObserver(l => { l.forEach(e => { if (e.isIntersecting) { guet.unobserve(e.target); file.push(e.target); } }); if (file.length && !enCours) { enCours = true; requestAnimationFrame(suivante); } }, { root: fin, rootMargin: "300px" }); sc.querySelectorAll("img:not([src])").forEach(i => guet.observe(i));
+  const pars = f => { hauteur = fin.scrollTop; f(); montre(); }; sc.querySelectorAll("[data-f]").forEach(b => b.onclick = () => pars(() => seul = b.dataset.f)); sc.querySelectorAll("[data-g]").forEach(b => b.onclick = () => pars(() => famille = b.dataset.g)); if ($("#suite")) $("#suite").onclick = () => pars(() => 0); if ($("#mot")) $("#mot").oninput = e => { etat.mot = e.target.value; garde(); };
+  sc.querySelectorAll("[data-copie]").forEach(b => b.onclick = async () => { const t = texte(); try { await navigator.clipboard.writeText(t); } catch (x) { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); } b.textContent = "Copié : colle-le dans la conversation"; });
+}
+let x0 = null, y0 = 0, tourneV = 0;
+$("#scene").addEventListener("pointerdown", e => { if (!courant || e.target.closest(".fin")) return; x0 = e.clientX; y0 = e.clientY; courant.setPointerCapture(e.pointerId); courant.style.transition = "none"; });
+$("#scene").addEventListener("pointermove", e => { if (x0 === null || !courant) return; const d = e.clientX - x0, h = e.clientY - y0; courant.style.transform = `translate(${d}px,${h * .25}px) rotate(${d * .045}deg)`; courant.querySelector(".v").style.opacity = Math.max(0, Math.min(1, d / 90)); courant.querySelector(".r").style.opacity = Math.max(0, Math.min(1, -d / 90)); });
+const lache = e => { if (x0 === null) return; const d = e.clientX - x0; x0 = null; if (!courant) return; if (Math.abs(d) > 100) return vote(d > 0 ? "oui" : "non"); courant.style.transition = "transform .3s cubic-bezier(.3,1.5,.5,1)"; courant.style.transform = ""; courant.querySelectorAll(".verdict").forEach(v => v.style.opacity = 0); };
+$("#scene").addEventListener("pointerup", lache); $("#scene").addEventListener("pointercancel", lache);
+$("#oui").onclick = () => vote("oui"); $("#non").onclick = () => vote("non"); $("#voir").onclick = collection; $("#retour").onclick = () => { const k = passes.pop(); if (k) { delete etat.votes[k]; garde(); montre(); } };
+addEventListener("keydown", e => { if (e.target.id === "mot" || !courant) return; if (e.key === "Escape") collection(); if (e.key === "ArrowRight") vote("oui"); if (e.key === "ArrowLeft") vote("non"); if (e.key === "Backspace" && !seul) $("#retour").click(); });
+DS.images(typeof DS_IMAGES === "undefined" ? {} : DS_IMAGES).then(collection, collection);
+</script></body></html>
