@@ -1,65 +1,64 @@
-/* ════ Monde Procédural V2 — Moteur WebGL2 Hand-Painted + Foliage Cards Alpha-Cutout ════
-   - Atlas procédural 1024×1024 (16 matériaux peints : bois, pierre, crépi, marbre, tuiles, ardoise,
-     roche edge-highlight, écorce, + 7 foliage cards alpha-cutout : chêne, sapin, sakura, palme, buisson, liane, fougère)
-   - Ombres portées 1024×1024 avec support alpha-cutout (vraies ombres de feuilles au sol !)
-   - Normales sphériques douces sur les feuillages (zéro face noire) + export .OBJ */
+/* ════ Monde Procédural — Moteur WebGL2 V4 (TEXTURE_2D_ARRAY + Edge-Highlight Géométrique + SSS + Auto-Framing) ════
+   - 18 couches 256×256 en TEXTURE_2D_ARRAY avec REPEAT natif + Mipmaps propres (zéro bleed, zéro scintillement !)
+   - UVs world-scale automatiques sur box/prism + projection planaire locale sur sculptRock (zéro étirement !)
+   - Vrai Edge-Highlight géométrique sur les rochers (attribut aEdge = 0 au centre de facette, 1 sur les arêtes physiques !)
+   - Éclairage Ghibli/Zelda : AO de contact au sol, SSS backlit sur les feuillages, shader cristal (flag=4), Shadow Map alpha-cutout
+   - Auto-framing caméra basé sur la Bounding Box réelle (aucun modèle coupé !)
+   - LOD 0/1/2 + Audit topologique + Export .OBJ (v/vt/vn) + Atlas .PNG */
 window.MondeMoteur = (() => {
   const TAU = Math.PI * 2;
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-  function rng(seed = 1) {
-    let a = (seed | 0) + 0x6D2B79F5;
-    return () => {
-      a = Math.imul(a ^ (a >>> 15), a | 1);
-      a ^= a + Math.imul(a ^ (a >>> 7), a | 61);
-      return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
-    };
+  function rng(seed) {
+    let s = (seed >>> 0) || 1;
+    return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 4294967296; };
   }
   function hexToRgb(h) {
-    const n = parseInt(h.slice(1), 16);
+    const n = parseInt(h.replace("#", ""), 16);
     return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
   }
   function hash3(x, y, z) {
-    const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
-    return s - Math.floor(s);
+    let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+    return n - Math.floor(n);
   }
 
+  /* ── Matrices 4×4 (column-major WebGL) ── */
   const mat4 = {
     id: () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
     mul(a, b) {
       const o = new Float32Array(16);
-      for (let c = 0; c < 4; c++)
-        for (let r = 0; r < 4; r++)
-          o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+      for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+        o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
       return o;
     },
     persp(fov, asp, n, f) {
-      const t = 1 / Math.tan(fov / 2), o = new Float32Array(16);
-      o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = (2 * f * n) / (n - f);
-      return o;
+      const t = 1 / Math.tan(fov / 2), nf = 1 / (n - f);
+      return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]);
     },
     ortho(l, r, b, t, n, f) {
-      const o = new Float32Array(16);
-      o[0] = 2/(r-l); o[5] = 2/(t-b); o[10] = -2/(f-n);
-      o[12] = -(r+l)/(r-l); o[13] = -(t+b)/(t-b); o[14] = -(f+n)/(f-n); o[15] = 1;
-      return o;
+      return new Float32Array([
+        2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0,
+        -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1
+      ]);
     },
-    lookAt(e, c, u) {
-      let zx = e[0]-c[0], zy = e[1]-c[1], zz = e[2]-c[2];
-      let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
-      let xx = u[1]*zz - u[2]*zy, xy = u[2]*zx - u[0]*zz, xz = u[0]*zy - u[1]*zx;
-      l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+    lookAt(eye, tgt, up) {
+      let zx = eye[0]-tgt[0], zy = eye[1]-tgt[1], zz = eye[2]-tgt[2];
+      let l = Math.hypot(zx, zy, zz) || 1; zx/=l; zy/=l; zz/=l;
+      let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+      l = Math.hypot(xx, xy, xz) || 1; xx/=l; xy/=l; xz/=l;
       const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
       return new Float32Array([
-        xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
-        -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1
+        xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+        -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+        -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+        -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
       ]);
     },
     trs(t = [0,0,0], rx = 0, ry = 0, rz = 0, s = [1,1,1]) {
       const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
-      const r00 = cy*cz, r01 = sx*sy*cz - cx*sz, r02 = cx*sy*cz + sx*sz;
-      const r10 = cy*sz, r11 = sx*sy*sz + cx*cz, r12 = cx*sy*sz - sx*cz;
-      const r20 = -sy,   r21 = sx*cy,            r22 = cx*cy;
+      const r00 = cy*cz, r01 = cz*sx*sy - cx*sz, r02 = cx*cz*sy + sx*sz;
+      const r10 = cy*sz, r11 = cx*cz + sx*sy*sz, r12 = cx*sy*sz - cz*sx;
+      const r20 = -sy,   r21 = cy*sx,            r22 = cx*cy;
       return new Float32Array([
         r00*s[0], r10*s[0], r20*s[0], 0,
         r01*s[1], r11*s[1], r21*s[1], 0,
@@ -70,299 +69,343 @@ window.MondeMoteur = (() => {
   };
 
   /* ═══════════════════════════════════════════════════════════════════════
-     ATLAS DE MATÉRIAUX HAND-PAINTED (4×4 = 16 tuiles de 256×256 -> 1024×1024)
+     18 COUCHES DE MATÉRIAUX HAND-PAINTED (256×256 chacune → TEXTURE_2D_ARRAY)
+     [layerIndex, flag]
+     flag: 0=solide, 1=foliage alpha-cutout+SSS, 2=rock edge-highlight, 3=emissive, 4=crystal
      ═══════════════════════════════════════════════════════════════════════ */
   const MATS = {
-    wood:       [0, 0, 0], stone:      [1, 0, 0], plaster:    [2, 0, 0], marble:     [3, 0, 0],
-    roof_tile:  [0, 1, 0], roof_slate: [1, 1, 0], rock:       [2, 1, 2], bark:       [3, 1, 0],
-    leaf_oak:   [0, 2, 1], leaf_pine:  [1, 2, 1], leaf_sakura:[2, 2, 1], leaf_palm:  [3, 2, 1],
-    leaf_bush:  [0, 3, 1], leaf_vine:  [1, 3, 1], leaf_fern:  [2, 3, 1], flat:       [3, 3, 0],
-    emissive:   [3, 3, 3]
+    wood:       [0,  0], stone:      [1,  0], plaster:    [2,  0], marble:     [3,  0],
+    roof_tile:  [4,  0], roof_slate: [5,  0], rock:       [6,  2], bark:       [7,  0],
+    leaf_oak:   [8,  1], leaf_pine:  [9,  1], leaf_sakura:[10, 1], leaf_palm:  [11, 1],
+    leaf_bush:  [12, 1], leaf_vine:  [13, 1], leaf_fern:  [14, 1], flat:       [15, 0],
+    emissive:   [15, 3], crystal:    [15, 4], leaf_flower:[16, 1], grass:      [17, 0]
   };
+  const NUM_LAYERS = 18;
+  let layerCanvases = null;
 
-  let atlasCanvas = null;
-  function getAtlas() {
-    if (atlasCanvas) return atlasCanvas;
-    const cv = document.createElement("canvas");
-    cv.width = 1024; cv.height = 1024;
-    const g = cv.getContext("2d");
-    g.clearRect(0, 0, 1024, 1024);
+  function drawLeaf(c, x, y, rx, ry, ang, col, hi = null) {
+    c.save(); c.translate(x, y); c.rotate(ang);
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(0, -ry);
+    c.quadraticCurveTo(rx, -ry * 0.25, 0, ry);
+    c.quadraticCurveTo(-rx, -ry * 0.25, 0, -ry);
+    c.fill();
+    if (hi) {
+      c.strokeStyle = hi; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(0, ry * 0.65); c.lineTo(0, -ry * 0.72); c.stroke();
+    }
+    c.restore();
+  }
 
-    const tile = (tx, ty, draw) => {
-      g.save();
-      g.beginPath(); g.rect(tx*256, ty*256, 256, 256); g.clip();
-      g.translate(tx*256, ty*256);
-      draw(g, rng(tx * 31 + ty * 97 + 13));
-      g.restore();
+  function getLayers() {
+    if (layerCanvases) return layerCanvases;
+    layerCanvases = [];
+    const makeLayer = (idx, draw) => {
+      const cv = document.createElement("canvas");
+      cv.width = 256; cv.height = 256;
+      const c = cv.getContext("2d");
+      c.clearRect(0, 0, 256, 256);
+      draw(c, rng(idx * 97 + 19));
+      layerCanvases[idx] = cv;
     };
 
-    /* (0,0) Bois veiné peint à la main (planches horizontales + nœuds + rainures) */
-    tile(0, 0, (c, r) => {
+    /* 0 : Bois veiné peint à la main (répétable proprement) */
+    makeLayer(0, (c, r) => {
       c.fillStyle = "#D4C6B4"; c.fillRect(0, 0, 256, 256);
       for (let row = 0; row < 4; row++) {
-        const y0 = row * 64, lum = 205 + Math.floor((r() - 0.5) * 28);
-        c.fillStyle = `rgb(${lum},${lum - 10},${lum - 22})`;
+        const y0 = row * 64, lum = 205 + Math.floor((r() - 0.5) * 26);
+        c.fillStyle = `rgb(${lum},${lum - 10},${lum - 20})`;
         c.fillRect(0, y0, 256, 62);
-        /* Veines sinueuses hand-painted */
         for (let k = 0; k < 7; k++) {
           const yy = y0 + 6 + k * 8;
-          c.strokeStyle = k % 2 ? "rgba(90,62,40,0.22)" : "rgba(255,245,230,0.18)";
-          c.lineWidth = 2.5;
+          c.strokeStyle = k % 2 ? "rgba(85,58,36,0.22)" : "rgba(255,246,232,0.18)";
+          c.lineWidth = 2.4;
           c.beginPath(); c.moveTo(0, yy);
-          c.bezierCurveTo(85, yy + (r()-0.5)*10, 170, yy + (r()-0.5)*10, 256, yy);
+          c.bezierCurveTo(85, yy + (r()-0.5)*7, 170, yy + (r()-0.5)*7, 256, yy);
           c.stroke();
         }
-        /* Joint sombre entre planches + liseré clair */
-        c.fillStyle = "rgba(65,42,26,0.55)"; c.fillRect(0, y0 + 61, 256, 3);
-        c.fillStyle = "rgba(255,248,235,0.25)"; c.fillRect(0, y0 + 2, 256, 2);
+        c.fillStyle = "rgba(55,35,20,0.42)"; c.fillRect(0, y0 + 61, 256, 3);
+        c.fillStyle = "rgba(255,248,235,0.22)"; c.fillRect(0, y0, 256, 2);
       }
     });
 
-    /* (1,0) Pierre taillée irrégulière (blocs nuancés + joints sombres + bords clairs) */
-    tile(1, 0, (c, r) => {
-      c.fillStyle = "#767270"; c.fillRect(0, 0, 256, 256);
-      const rows = 5, rh = 256 / rows;
+    /* 1 : Pierres appareillées (maçonnerie hand-painted biseautée) */
+    makeLayer(1, (c, r) => {
+      c.fillStyle = "#8C8880"; c.fillRect(0, 0, 256, 256);
+      const rows = 6, rh = 256 / rows;
       for (let j = 0; j < rows; j++) {
-        let x = (j % 2) ? -28 : 0;
-        while (x < 256) {
-          const bw = 54 + r() * 42;
-          const v = 188 + Math.floor((r() - 0.5) * 44);
-          c.fillStyle = `rgb(${v},${v - 2},${v - 6})`;
-          c.beginPath(); c.roundRect(x + 3, j * rh + 3, bw - 6, rh - 6, 7); c.fill();
-          /* Edge highlight clair en haut à gauche + ombre en bas */
-          c.strokeStyle = "rgba(255,252,245,0.34)"; c.lineWidth = 2.5;
-          c.beginPath(); c.moveTo(x + 7, j * rh + 6); c.lineTo(x + bw - 8, j * rh + 6); c.stroke();
-          c.strokeStyle = "rgba(45,40,48,0.28)"; c.lineWidth = 2.5;
-          c.beginPath(); c.moveTo(x + 7, (j+1)*rh - 5); c.lineTo(x + bw - 8, (j+1)*rh - 5); c.stroke();
-          x += bw;
+        const cols = 4, cw = 256 / cols, off = (j % 2) * (cw * 0.5);
+        for (let i = -1; i <= cols; i++) {
+          const x = i * cw + off + 3, y = j * rh + 3, w = cw - 6, h = rh - 6;
+          const v = 192 + Math.floor((r() - 0.5) * 44);
+          c.fillStyle = `rgb(${v},${v - 2},${v - 7})`;
+          c.beginPath(); c.roundRect(x, y, w, h, 5); c.fill();
+          c.fillStyle = "rgba(255,252,245,0.32)"; c.fillRect(x + 3, y + 2, w - 6, 4);
+          c.fillStyle = "rgba(45,42,40,0.25)"; c.fillRect(x + 3, y + h - 4, w - 6, 4);
         }
       }
     });
 
-    /* (2,0) Crépi chaud vieilli + quelques briques apparentes + AO bas */
-    tile(2, 0, (c, r) => {
-      const gr = c.createLinearGradient(0, 0, 0, 256);
-      gr.addColorStop(0, "#EFEAE0"); gr.addColorStop(0.8, "#E2D8C8"); gr.addColorStop(1, "#C4B6A4");
-      c.fillStyle = gr; c.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 40; i++) {
-        c.fillStyle = i % 2 ? "rgba(180,155,130,0.10)" : "rgba(255,252,245,0.12)";
-        c.beginPath(); c.arc(r()*256, r()*256, 12 + r()*28, 0, TAU); c.fill();
+    /* 2 : Crépi chaud peint à la main + petites taches de briques subtiles */
+    makeLayer(2, (c, r) => {
+      c.fillStyle = "#EDE6D8"; c.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 48; i++) {
+        const x = r() * 256, y = r() * 256, rad = 16 + r() * 38;
+        const g2 = c.createRadialGradient(x, y, 2, x, y, rad);
+        g2.addColorStop(0, r() > 0.5 ? "rgba(182,164,136,0.16)" : "rgba(255,252,246,0.18)");
+        g2.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = g2; c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
       }
-      /* Quelques briques sous le crépi (détail hand-painted réf 10) */
       for (let b = 0; b < 5; b++) {
-        const bx = 24 + r()*180, by = 140 + r()*85;
-        c.fillStyle = "rgba(175,112,84,0.45)";
-        c.fillRect(bx, by, 32, 13);
-        c.fillRect(bx + 18, by + 16, 28, 13);
+        const bx = 28 + (b % 3) * 68 + r() * 14, by = 52 + Math.floor(b / 3) * 86 + r() * 14;
+        c.fillStyle = "rgba(168,128,104,0.26)";
+        c.fillRect(bx, by, 26, 11); c.fillRect(bx + 14, by + 13, 24, 11);
       }
     });
 
-    /* (3,0) Marbre ivoire veiné + dalles subtiles */
-    tile(3, 0, (c, r) => {
-      c.fillStyle = "#F4F0E8"; c.fillRect(0, 0, 256, 256);
-      for (let k = 0; k < 10; k++) {
-        c.strokeStyle = "rgba(150,142,135,0.18)"; c.lineWidth = 2 + r()*3;
-        c.beginPath(); c.moveTo(0, r()*256);
-        c.bezierCurveTo(80, r()*256, 180, r()*256, 256, r()*256);
+    /* 3 : Marbre crème organique (propre, SANS croix artificielle, veines ultra-douces !) */
+    makeLayer(3, (c, r) => {
+      c.fillStyle = "#F5F0E6"; c.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 24; i++) {
+        const x = r() * 256, y = r() * 256, rad = 24 + r() * 44;
+        const g2 = c.createRadialGradient(x, y, 2, x, y, rad);
+        g2.addColorStop(0, "rgba(222,212,196,0.18)");
+        g2.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = g2; c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      }
+      for (let i = 0; i < 7; i++) {
+        c.strokeStyle = `rgba(176,166,152,${0.08 + r()*0.07})`;
+        c.lineWidth = 1.2 + r() * 2.2;
+        c.beginPath();
+        const y0 = r() * 256;
+        c.moveTo(0, y0);
+        c.bezierCurveTo(80, y0 + (r()-0.5)*70, 175, y0 + (r()-0.5)*70, 256, y0 + (r()-0.5)*40);
         c.stroke();
       }
-      c.strokeStyle = "rgba(130,120,110,0.22)"; c.lineWidth = 2;
-      c.strokeRect(1, 1, 126, 126); c.strokeRect(129, 1, 126, 126);
-      c.strokeRect(1, 129, 126, 126); c.strokeRect(129, 129, 126, 126);
     });
 
-    /* (0,1) Tuiles rondes / bardeaux peints en relief (façon réf 02 & 03) */
-    tile(0, 1, (c, r) => {
-      c.fillStyle = "#B8A69A"; c.fillRect(0, 0, 256, 256);
+    /* 4 : Tuiles romaines bombées (fort contraste relief + ombre portée sous chaque rangée, réf 02) */
+    makeLayer(4, (c, r) => {
+      c.fillStyle = "#7E6458"; c.fillRect(0, 0, 256, 256);
       const rows = 6, cols = 6, rh = 256 / rows, cw = 256 / cols;
       for (let j = 0; j < rows; j++) {
+        const off = (j % 2) * (cw * 0.5);
         for (let i = -1; i <= cols; i++) {
-          const x = i * cw + (j % 2) * (cw * 0.5), y = j * rh;
-          const v = 206 + Math.floor((r() - 0.5) * 34);
-          c.fillStyle = `rgb(${v},${v - 8},${v - 14})`;
-          c.beginPath(); c.roundRect(x + 2, y + 1, cw - 4, rh + 6, [4, 4, 14, 14]); c.fill();
-          c.strokeStyle = "rgba(65,38,32,0.48)"; c.lineWidth = 3; c.stroke();
-          /* Reflet clair sur le bombé de la tuile */
-          c.fillStyle = "rgba(255,248,236,0.26)";
-          c.fillRect(x + 8, y + 6, cw * 0.35, rh * 0.55);
+          const x = i * cw + off, y = j * rh;
+          const v = 210 + Math.floor((r() - 0.5) * 34);
+          /* Ombre portée sous la tuile */
+          c.fillStyle = "rgba(42,20,14,0.48)";
+          c.beginPath(); c.roundRect(x + 2, y + 6, cw - 3, rh - 1, [3, 3, 12, 12]); c.fill();
+          /* Corps bombé dégradé gauche-droite */
+          const g2 = c.createLinearGradient(x, y, x + cw, y);
+          g2.addColorStop(0.0, `rgb(${v-32},${v-36},${v-40})`);
+          g2.addColorStop(0.45, `rgb(${Math.min(255,v+18)},${Math.min(255,v+12)},${Math.min(255,v+6)})`);
+          g2.addColorStop(1.0, `rgb(${v-42},${v-46},${v-50})`);
+          c.fillStyle = g2;
+          c.beginPath(); c.roundRect(x + 2, y + 1, cw - 4, rh - 4, [3, 3, 12, 12]); c.fill();
+          /* Liseré brillant supérieur */
+          c.fillStyle = "rgba(255,244,226,0.34)";
+          c.fillRect(x + 7, y + 4, cw - 14, 3);
         }
       }
     });
 
-    /* (1,1) Ardoises en écailles (façon château réf 06) */
-    tile(1, 1, (c, r) => {
-      c.fillStyle = "#A2A8B4"; c.fillRect(0, 0, 256, 256);
-      const rows = 7, cols = 6, rh = 256 / rows, cw = 256 / cols;
+    /* 5 : Ardoises / Bardeaux stylisés */
+    makeLayer(5, (c, r) => {
+      c.fillStyle = "#8A92A0"; c.fillRect(0, 0, 256, 256);
+      const rows = 6, cols = 5, rh = 256 / rows, cw = 256 / cols;
       for (let j = 0; j < rows; j++) {
+        const off = (j % 2) * (cw * 0.5);
         for (let i = -1; i <= cols; i++) {
-          const x = i * cw + (j % 2) * (cw * 0.5), y = j * rh;
-          const v = 196 + Math.floor((r() - 0.5) * 38);
-          c.fillStyle = `rgb(${v - 4},${v},${v + 8})`;
-          c.fillRect(x + 2, y + 2, cw - 4, rh - 3);
-          c.fillStyle = "rgba(255,255,255,0.24)"; c.fillRect(x + 3, y + 3, cw - 6, 3);
-          c.fillStyle = "rgba(28,32,48,0.42)"; c.fillRect(x + 2, y + rh - 3, cw - 4, 3);
+          const x = i * cw + off + 2, y = j * rh + 2, w = cw - 4, h = rh - 4;
+          const v = 186 + Math.floor((r() - 0.5) * 44);
+          c.fillStyle = `rgb(${v - 6},${v},${v + 12})`;
+          c.fillRect(x, y, w, h);
+          c.fillStyle = "rgba(255,255,255,0.26)"; c.fillRect(x + 2, y + 1, w - 4, 3);
+          c.fillStyle = "rgba(20,26,38,0.42)"; c.fillRect(x, y + h - 4, w, 4);
         }
       }
     });
 
-    /* (2,1) Roche stylisée avec fissures & edge highlight (façon réf 16) */
-    tile(2, 1, (c, r) => {
-      c.fillStyle = "#CFCBC4"; c.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 18; i++) {
-        c.fillStyle = i % 2 ? "rgba(255,252,248,0.16)" : "rgba(80,78,86,0.14)";
-        c.beginPath(); c.moveTo(r()*256, r()*256); c.lineTo(r()*256, r()*256); c.lineTo(r()*256, r()*256); c.closePath(); c.fill();
-      }
-      /* Fissures fines sombres + liseré clair à côté */
-      for (let k = 0; k < 6; k++) {
-        const x0 = r()*256, y0 = r()*256, x1 = x0 + (r()-0.5)*110, y1 = y0 + (r()-0.5)*110;
-        c.strokeStyle = "rgba(55,52,60,0.42)"; c.lineWidth = 3;
-        c.beginPath(); c.moveTo(x0, y0); c.lineTo((x0+x1)/2 + 8, (y0+y1)/2 - 6); c.lineTo(x1, y1); c.stroke();
-        c.strokeStyle = "rgba(255,255,255,0.35)"; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(x0 + 2, y0 + 2); c.lineTo((x0+x1)/2 + 10, (y0+y1)/2 - 4); c.lineTo(x1 + 2, y1 + 2); c.stroke();
+    /* 6 : Roche stylisée (grain minéral peint doux, SANS grosses fissures noires répétitives, réf 16) */
+    makeLayer(6, (c, r) => {
+      c.fillStyle = "#CBC8C2"; c.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 65; i++) {
+        const x = r() * 256, y = r() * 256, rad = 12 + r() * 34;
+        const g2 = c.createRadialGradient(x, y, 2, x, y, rad);
+        g2.addColorStop(0, r() > 0.5 ? "rgba(255,252,245,0.20)" : "rgba(110,106,100,0.18)");
+        g2.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = g2; c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
       }
     });
 
-    /* (3,1) Écorce d'arbre striée verticale */
-    tile(3, 1, (c, r) => {
-      c.fillStyle = "#C6B8A8"; c.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 28; i++) {
-        const x = i * 9.5 + (r()-0.5)*4;
-        c.strokeStyle = i % 2 ? "rgba(65,45,32,0.42)" : "rgba(255,244,230,0.22)";
-        c.lineWidth = 3 + r()*3;
+    /* 7 : Écorce d'arbre striée verticale (avec anneaux subtils) */
+    makeLayer(7, (c, r) => {
+      c.fillStyle = "#BAA896"; c.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 24; i++) {
+        const x = i * 11 + (r() - 0.5) * 4;
+        c.strokeStyle = i % 2 ? "rgba(62,40,26,0.34)" : "rgba(246,232,214,0.24)";
+        c.lineWidth = 3 + r() * 3;
         c.beginPath(); c.moveTo(x, 0);
-        c.bezierCurveTo(x + (r()-0.5)*14, 85, x + (r()-0.5)*14, 170, x, 256);
+        c.bezierCurveTo(x + (r()-0.5)*10, 85, x + (r()-0.5)*10, 170, x, 256);
         c.stroke();
       }
     });
 
-    /* Helper feuille peinte (ovale pointu avec nervure) */
-    const drawLeaf = (c, x, y, rx, ry, ang, col, vein) => {
-      c.save(); c.translate(x, y); c.rotate(ang);
-      c.fillStyle = col;
-      c.beginPath();
-      c.moveTo(0, -ry);
-      c.quadraticCurveTo(rx, -ry * 0.2, 0, ry);
-      c.quadraticCurveTo(-rx, -ry * 0.2, 0, -ry);
-      c.fill();
-      if (vein) {
-        c.strokeStyle = vein; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(0, -ry * 0.65); c.lineTo(0, ry * 0.75); c.stroke();
-      }
-      c.restore();
-    };
-
-    /* (0,2) FOLIAGE CARD CHÊNE / FEUILLU (grappe dense de feuilles lobées alpha-cutout, réf 14) */
-    tile(0, 2, (c, r) => {
-      const shades = ["#B8C4B0", "#D0DCC4", "#E6F0D8", "#9EB09A", "#F2F8E4"];
-      for (let i = 0; i < 58; i++) {
-        const a = r() * TAU, rad = Math.pow(r(), 0.65) * 86;
+    /* 8 : FOLIAGE CARD CHÊNE (grappe dense nuageuse de feuilles arrondies/lobées + AO interne, réf 14 !) */
+    makeLayer(8, (c, r) => {
+      /* Cœur ombré doux + feuilles lobées rondes vers l'extérieur */
+      for (let i = 0; i < 82; i++) {
+        const a = r() * TAU, rad = Math.pow(r(), 0.58) * 86;
         const x = 128 + Math.cos(a) * rad, y = 128 + Math.sin(a) * rad;
-        const col = rad > 55 ? shades[2 + (i % 3) % 3] : shades[i % 4];
-        drawLeaf(c, x, y, 16 + r()*12, 26 + r()*14, a + Math.PI/2 + (r()-0.5)*0.6, col, "rgba(255,255,255,0.22)");
+        const col = rad > 58 ? "#F2F9E4" : (rad > 32 ? "#D4E4C4" : "#9CB494");
+        drawLeaf(c, x, y, 18 + r()*10, 22 + r()*11, a + Math.PI/2 + (r()-0.5)*0.5, col, "rgba(255,255,255,0.20)");
       }
     });
 
-    /* (1,2) FOLIAGE CARD SAPIN (rameaux d'aiguilles dentelés alpha-cutout) */
-    tile(1, 2, (c, r) => {
-      for (let i = 0; i < 42; i++) {
-        const a = (i / 42) * TAU + (r()-0.5)*0.15;
-        const rad = 28 + r() * 76;
-        const x = 128 + Math.cos(a) * rad * 0.75, y = 128 + Math.sin(a) * rad * 0.75;
-        const col = rad > 62 ? "#E4F0E6" : (i % 2 ? "#C2D4C6" : "#A2B8A8");
-        drawLeaf(c, x, y, 8 + r()*5, 34 + r()*18, a + Math.PI/2, col, "rgba(255,255,255,0.2)");
+    /* 9 : FOLIAGE CARD SAPIN (rameaux d'aiguilles denses et épais anti-aliasing) */
+    makeLayer(9, (c, r) => {
+      for (let i = 0; i < 52; i++) {
+        const a = (i / 52) * TAU + (r()-0.5)*0.14;
+        const rad = 22 + r() * 76;
+        const x = 128 + Math.cos(a) * rad * 0.78, y = 128 + Math.sin(a) * rad * 0.78;
+        const col = rad > 58 ? "#E6F2E8" : (i % 2 ? "#BED4C4" : "#96B09E");
+        drawLeaf(c, x, y, 10 + r()*5, 32 + r()*16, a + Math.PI/2, col, "rgba(255,255,255,0.18)");
       }
-      /* Centre dense */
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 20; i++) {
         const a = r() * TAU;
-        drawLeaf(c, 128 + Math.cos(a)*20, 128 + Math.sin(a)*20, 14, 24, a, "#B4C6B8");
+        drawLeaf(c, 128 + Math.cos(a)*24, 128 + Math.sin(a)*24, 16, 26, a, "#A8BEA8");
       }
     });
 
-    /* (2,2) FOLIAGE CARD CERISIER SAKURA (grappe de fleurs & pétales 5 lobes alpha-cutout) */
-    tile(2, 2, (c, r) => {
-      for (let i = 0; i < 36; i++) {
-        const a = r() * TAU, rad = Math.pow(r(), 0.6) * 86;
+    /* 10 : FOLIAGE CARD CERISIER SAKURA (grappe dense de fleurs 5 pétales) */
+    makeLayer(10, (c, r) => {
+      for (let i = 0; i < 42; i++) {
+        const a = r() * TAU, rad = Math.pow(r(), 0.58) * 86;
         const fx = 128 + Math.cos(a)*rad, fy = 128 + Math.sin(a)*rad;
         const sz = 14 + r()*11;
-        const col = rad > 54 ? "#FFFFFF" : (i % 2 ? "#F2DCE4" : "#E0C0CE");
+        const col = rad > 54 ? "#FFFFFF" : (i % 2 ? "#F2DCE4" : "#DEC0CE");
         for (let p = 0; p < 5; p++) {
           const pa = (p / 5) * TAU + a;
-          drawLeaf(c, fx + Math.cos(pa)*sz*0.55, fy + Math.sin(pa)*sz*0.55, sz*0.42, sz*0.62, pa + Math.PI/2, col);
+          drawLeaf(c, fx + Math.cos(pa)*sz*0.55, fy + Math.sin(pa)*sz*0.55, sz*0.44, sz*0.64, pa + Math.PI/2, col);
         }
         c.fillStyle = "#FFE89A";
         c.beginPath(); c.arc(fx, fy, sz*0.24, 0, TAU); c.fill();
       }
     });
 
-    /* (3,2) FOLIAGE CARD PALME TROPICALE (longue palme découpée en folioles, du bas vers le haut) */
-    tile(3, 2, (c, r) => {
-      /* Nervure centrale */
-      c.strokeStyle = "#D4E4BC"; c.lineWidth = 7;
-      c.beginPath(); c.moveTo(128, 250); c.lineTo(128, 18); c.stroke();
-      for (let i = 0; i < 14; i++) {
-        const t = i / 13, y = 232 - t * 204;
-        const len = Math.sin(t * Math.PI * 0.88 + 0.12) * 102 + 18;
+    /* 11 : FOLIAGE CARD PALME TROPICALE (folioles plus charnues = zéro scintillement !) */
+    makeLayer(11, (c, r) => {
+      c.strokeStyle = "#D4E4BC"; c.lineWidth = 9;
+      c.beginPath(); c.moveTo(128, 252); c.lineTo(128, 16); c.stroke();
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11, y = 232 - t * 204;
+        const len = Math.sin(t * Math.PI * 0.88 + 0.12) * 104 + 22;
         for (const s of [-1, 1]) {
-          const col = t > 0.65 ? "#EEF6DC" : (i % 2 ? "#D4E4C4" : "#BDD2B0");
-          drawLeaf(c, 128 + s * len * 0.48, y - 10, 10, len * 0.56, s * (1.12 - t * 0.35), col, "rgba(255,255,255,0.22)");
+          const col = t > 0.62 ? "#EFF7DC" : (i % 2 ? "#D4E6C4" : "#B8D0AC");
+          drawLeaf(c, 128 + s * len * 0.48, y - 10, 14, len * 0.56, s * (1.08 - t * 0.34), col, "rgba(255,255,255,0.22)");
         }
       }
     });
 
-    /* (0,3) FOLIAGE CARD BUISSON (feuilles pointues serrées rayonnantes, façon réf 13 !) */
-    tile(0, 3, (c, r) => {
-      for (let i = 0; i < 64; i++) {
-        const a = (i / 64) * TAU + (r()-0.5)*0.25, rad = Math.pow(r(), 0.65) * 88;
+    /* 12 : FOLIAGE CARD BUISSON (90 petites feuilles ovales denses en rosette + AO interne, réf 13 !) */
+    makeLayer(12, (c, r) => {
+      for (let i = 0; i < 92; i++) {
+        const a = (i / 92) * TAU + (r()-0.5)*0.3, rad = Math.pow(r(), 0.62) * 86;
         const x = 128 + Math.cos(a)*rad, y = 128 + Math.sin(a)*rad;
-        const col = rad > 58 ? "#EDF4DA" : (i % 2 ? "#CBE0BC" : "#A6BE9C");
-        drawLeaf(c, x, y, 11 + r()*6, 26 + r()*12, a + Math.PI/2, col, "rgba(255,255,255,0.25)");
+        const col = rad > 58 ? "#F0F8DC" : (rad > 30 ? "#CBE0BC" : "#96B490");
+        drawLeaf(c, x, y, 13 + r()*5, 19 + r()*7, a + Math.PI/2, col, "rgba(255,255,255,0.22)");
       }
     });
 
-    /* (1,3) FOLIAGE CARD LIANES / SAULE / LIERRE (façon Slime Rancher 2 réf 15 !) */
-    tile(1, 3, (c, r) => {
+    /* 13 : FOLIAGE CARD LIANES / SAULE / LIERRE (façon Slime Rancher 2 réf 15) */
+    makeLayer(13, (c, r) => {
       for (let s = 0; s < 5; s++) {
         const x = 36 + s * 46 + (r()-0.5)*10;
-        const h = 165 + r() * 82;
-        c.strokeStyle = "#B8C8A8"; c.lineWidth = 4;
+        const h = 170 + r() * 78;
+        c.strokeStyle = "#B8C8A8"; c.lineWidth = 5;
         c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + (r()-0.5)*16, h*0.5, x + (r()-0.5)*12, h); c.stroke();
-        for (let y = 12; y < h; y += 16) {
-          const side = ((y / 16) | 0) % 2 ? 1 : -1;
-          const col = y > h * 0.65 ? "#EFF6DC" : (y % 32 ? "#D4E4C4" : "#B6CAAA");
-          drawLeaf(c, x + side * 12, y, 10 + r()*5, 16 + r()*6, side * 0.65, col);
+        for (let y = 10; y < h; y += 14) {
+          const side = ((y / 14) | 0) % 2 ? 1 : -1;
+          const col = y > h * 0.65 ? "#F2F8DE" : (y % 28 ? "#D4E6C4" : "#B2C8A6");
+          drawLeaf(c, x + side * 12, y, 11 + r()*5, 16 + r()*6, side * 0.65, col);
         }
       }
     });
 
-    /* (2,3) FOLIAGE CARD FOUGÈRE / ROSEAU / HERBE (du bas vers le haut, façon réf 12) */
-    tile(2, 3, (c, r) => {
-      for (let k = -2; k <= 2; k++) {
-        const bx = 128 + k * 24, tx = 128 + k * 48, ty = 18 + Math.abs(k) * 26;
-        c.fillStyle = k % 2 ? "#E4F0D2" : "#C4DAB8";
-        c.beginPath();
-        c.moveTo(bx - 12, 254);
-        c.quadraticCurveTo((bx+tx)/2 - 14, 130, tx, ty);
-        c.quadraticCurveTo((bx+tx)/2 + 14, 130, bx + 12, 254);
-        c.closePath(); c.fill();
-        c.strokeStyle = "rgba(255,255,255,0.28)"; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(bx, 250); c.lineTo(tx, ty + 14); c.stroke();
+    /* 14 : FOLIAGE CARD FOUGÈRE PENNÉE (vraie fronde de fougère avec axe + paires de folioles, réf 12 !) */
+    makeLayer(14, (c, r) => {
+      c.strokeStyle = "#C6DCAC"; c.lineWidth = 6;
+      c.beginPath(); c.moveTo(128, 254); c.quadraticCurveTo(132, 130, 128, 12); c.stroke();
+      for (let i = 0; i < 13; i++) {
+        const t = i / 12, y = 236 - t * 212;
+        const len = Math.sin(Math.pow(t, 0.72) * Math.PI * 0.92 + 0.14) * 98 + 14;
+        for (const s of [-1, 1]) {
+          const col = t > 0.65 ? "#EFF8DC" : (i % 2 ? "#D0E4BE" : "#B0CA9E");
+          drawLeaf(c, 128 + s * len * 0.48, y - 6, 11 - t*3, len * 0.54, s * (1.18 - t * 0.36), col, "rgba(255,255,255,0.22)");
+        }
       }
     });
 
-    /* (3,3) Blanc pur (pour surfaces unies teintées, vitres, or, cristaux) */
-    tile(3, 3, c => { c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, 256, 256); });
+    /* 15 : Blanc pur (surfaces unies teintées, vitres, or, cristaux) */
+    makeLayer(15, c => { c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, 256, 256); });
 
-    atlasCanvas = cv;
-    return cv;
+    /* 16 : FOLIAGE CARD FLEURS PEINTES (grappe de fleurs 5 pétales sans gros icosaèdres, réf 13 !) */
+    makeLayer(16, (c, r) => {
+      for (let i = 0; i < 18; i++) {
+        const a = r() * TAU, rad = Math.pow(r(), 0.65) * 82;
+        const fx = 128 + Math.cos(a)*rad, fy = 128 + Math.sin(a)*rad;
+        const sz = 16 + r()*10;
+        const col = i % 3 === 0 ? "#FFFFFF" : (i % 3 === 1 ? "#F4ECEE" : "#E8DCE2");
+        for (let p = 0; p < 5; p++) {
+          const pa = (p / 5) * TAU + a;
+          drawLeaf(c, fx + Math.cos(pa)*sz*0.58, fy + Math.sin(pa)*sz*0.58, sz*0.44, sz*0.60, pa + Math.PI/2, col);
+        }
+        c.fillStyle = "#FFD658";
+        c.beginPath(); c.arc(fx, fy, sz*0.28, 0, TAU); c.fill();
+      }
+    });
+
+    /* 17 : Herbe peinte stylisée pour le socle du Diorama (zéro tache de crépi !) */
+    makeLayer(17, (c, r) => {
+      c.fillStyle = "#CDE0B8"; c.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 60; i++) {
+        const x = r() * 256, y = r() * 256, rad = 14 + r() * 32;
+        const g2 = c.createRadialGradient(x, y, 2, x, y, rad);
+        g2.addColorStop(0, r() > 0.5 ? "rgba(242,250,214,0.22)" : "rgba(110,148,92,0.18)");
+        g2.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = g2; c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      }
+      for (let i = 0; i < 120; i++) {
+        const x = r() * 256, y = r() * 256;
+        c.strokeStyle = i % 2 ? "rgba(245,252,220,0.30)" : "rgba(92,130,78,0.24)";
+        c.lineWidth = 2;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r()-0.5)*8, y - 8 - r()*8); c.stroke();
+      }
+    });
+
+    return layerCanvases;
+  }
+
+  /* Génère une planche 4×5 exportable en PNG (pour Blender / Godot / UE5) */
+  function getAtlasDataURL() {
+    const layers = getLayers();
+    const cv = document.createElement("canvas");
+    cv.width = 1024; cv.height = 1280;
+    const g = cv.getContext("2d");
+    layers.forEach((l, i) => g.drawImage(l, (i % 4) * 256, Math.floor(i / 4) * 256));
+    return cv.toDataURL("image/png");
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
-     BUILDER GÉOMÉTRIQUE AVEC UVs ATLAS + NORMALES DOUCES OU FACETTÉES
+     BUILDER GÉOMÉTRIQUE V4 (UVs world-scale, aLayer, aEdge, bentCard, sculptRock)
      ═══════════════════════════════════════════════════════════════════════ */
   class Builder {
     constructor(lod = 0) {
-      this.lod = lod | 0; /* 0 = Haute (100%), 1 = Moyenne (~50%), 2 = Légère (~25%) */
-      this.pos = []; this.col = []; this.uv = []; this.norm = []; this.flag = [];
+      this.lod = lod | 0;
+      this.pos = []; this.col = []; this.uv = []; this.norm = [];
+      this.flag = []; this.layer = []; this.edge = [];
     }
     static xform(p, M) {
       return [
@@ -381,63 +424,62 @@ window.MondeMoteur = (() => {
 
     tri(a, b, c, colorHex, o = {}) {
       const mat = MATS[o.mat || "flat"] || MATS.flat;
-      const [tx, ty, fl] = mat;
+      const [layerIdx, fl] = mat;
       const flag = o.flag ?? fl;
       const base = Array.isArray(colorHex) ? colorHex : hexToRgb(colorHex);
       const cx = (a[0]+b[0]+c[0])/3, cy = (a[1]+b[1]+c[1])/3, cz = (a[2]+b[2]+c[2])/3;
-      const jitter = o.jitter ?? (flag === 1 ? 0.025 : 0.022);
+      const jitter = o.jitter ?? (flag === 1 ? 0.025 : 0.018);
       const h = (hash3(Math.round(cx*24), Math.round(cy*24), Math.round(cz*24)) - 0.5) * 2 * jitter;
-      const ao = o.ao ? o.ao(cx, cy, cz) : 0;
-      const r = clamp(base[0]+h+ao, 0, 1), g = clamp(base[1]+h*0.95+ao, 0, 1), bl = clamp(base[2]+h*0.9+ao*0.8, 0, 1);
+      const r = clamp(base[0]+h, 0, 1), g = clamp(base[1]+h*0.95, 0, 1), bl = clamp(base[2]+h*0.9, 0, 1);
 
       const fn = o.norm || Builder.faceNormal(a, b, c);
       const u = o.uv || [[0,0],[1,0],[1,1]];
-      const pad = 0.018;
-      const mapUv = ([uu, vv]) => [
-        (tx + clamp(uu, 0, 1) * (1 - pad*2) + pad) * 0.25,
-        (ty + clamp(vv, 0, 1) * (1 - pad*2) + pad) * 0.25
-      ];
+      const ed = o.edge || [0, 0, 0];
       const pts = [a, b, c];
       for (let i = 0; i < 3; i++) {
-        const p = pts[i], n = Array.isArray(fn[0]) ? fn[i] : fn, [mu, mv] = mapUv(u[i]);
+        const p = pts[i], n = Array.isArray(fn[0]) ? fn[i] : fn;
         const ci = o.vCol ? o.vCol[i] : [r, g, bl];
         this.pos.push(p[0], p[1], p[2]);
         this.col.push(ci[0], ci[1], ci[2]);
-        this.uv.push(mu, mv);
+        this.uv.push(u[i][0], u[i][1]);
         this.norm.push(n[0], n[1], n[2]);
         this.flag.push(flag);
+        this.layer.push(layerIdx);
+        this.edge.push(ed[i]);
       }
     }
 
     quad(a, b, c, d, colorHex, o = {}) {
       const u = o.uv || [[0,1],[1,1],[1,0],[0,0]];
-      const vc = o.vCol;
-      const n = o.norm;
-      this.tri(a, b, c, colorHex, { ...o, uv: [u[0], u[1], u[2]], vCol: vc ? [vc[0], vc[1], vc[2]] : undefined, norm: Array.isArray(n && n[0]) ? [n[0], n[1], n[2]] : n });
-      this.tri(a, c, d, colorHex, { ...o, uv: [u[0], u[2], u[3]], vCol: vc ? [vc[0], vc[2], vc[3]] : undefined, norm: Array.isArray(n && n[0]) ? [n[0], n[2], n[3]] : n });
+      const vc = o.vCol, n = o.norm, ed = o.edge;
+      this.tri(a, b, c, colorHex, { ...o, uv: [u[0], u[1], u[2]], vCol: vc ? [vc[0], vc[1], vc[2]] : undefined, norm: Array.isArray(n && n[0]) ? [n[0], n[1], n[2]] : n, edge: ed ? [ed[0], ed[1], ed[2]] : undefined });
+      this.tri(a, c, d, colorHex, { ...o, uv: [u[0], u[2], u[3]], vCol: vc ? [vc[0], vc[2], vc[3]] : undefined, norm: Array.isArray(n && n[0]) ? [n[0], n[2], n[3]] : n, edge: ed ? [ed[0], ed[2], ed[3]] : undefined });
     }
 
+    /* Boîte avec UVs WORLD-SCALE automatiques (fini les briques géantes ou microscopiques !) */
     box(M, sx, sy, sz, colorHex, o = {}) {
       const x = sx/2, y = sy/2, z = sz/2;
       const v = [[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z],[-x,-y,-z],[-x,y,-z],[x,y,-z],[x,-y,-z]].map(p => Builder.xform(p, M));
-      this.quad(v[0],v[1],v[2],v[3],colorHex,o);
-      this.quad(v[4],v[5],v[6],v[7],colorHex,o);
-      this.quad(v[3],v[2],v[6],v[5],colorHex,o);
-      if (!o.noBottom) this.quad(v[0],v[4],v[7],v[1],colorHex,o);
-      this.quad(v[1],v[7],v[6],v[2],colorHex,o);
-      this.quad(v[4],v[0],v[3],v[5],colorHex,o);
+      const ts = o.tileScale || 1.45;
+      const uv = (w, h) => o.fitUv ? [[0,1],[1,1],[1,0],[0,0]] : [[0, h/ts], [w/ts, h/ts], [w/ts, 0], [0, 0]];
+      this.quad(v[0],v[1],v[2],v[3],colorHex,{ ...o, uv: uv(sx, sy) });
+      this.quad(v[4],v[5],v[6],v[7],colorHex,{ ...o, uv: uv(sx, sy) });
+      this.quad(v[3],v[2],v[6],v[5],colorHex,{ ...o, uv: uv(sx, sz) });
+      if (!o.noBottom) this.quad(v[0],v[4],v[7],v[1],colorHex,{ ...o, uv: uv(sx, sz) });
+      this.quad(v[1],v[7],v[6],v[2],colorHex,{ ...o, uv: uv(sz, sy) });
+      this.quad(v[4],v[0],v[3],v[5],colorHex,{ ...o, uv: uv(sz, sy) });
     }
 
     prism(M, w, h, d, colorHex, o = {}) {
-      const x = w/2, z = d/2;
+      const x = w/2, z = d/2, ts = o.tileScale || 1.45;
       const f0 = Builder.xform([-x,0,z],M), f1 = Builder.xform([x,0,z],M), f2 = Builder.xform([0,h,z],M);
       const b0 = Builder.xform([-x,0,-z],M), b1 = Builder.xform([x,0,-z],M), b2 = Builder.xform([0,h,-z],M);
-      const sideMat = o.sideMat || o.mat;
-      this.tri(f0,f1,f2, o.sideCol || colorHex, { ...o, mat: sideMat, uv: [[0,1],[1,1],[0.5,0]] });
-      this.tri(b1,b0,b2, o.sideCol || colorHex, { ...o, mat: sideMat, uv: [[0,1],[1,1],[0.5,0]] });
-      this.quad(f1,b1,b2,f2,colorHex,o);
-      this.quad(b0,f0,f2,b2,colorHex,o);
-      if (!o.noBottom) this.quad(b0,b1,f1,f0,colorHex,o);
+      const sideMat = o.sideMat || o.mat, slope = Math.hypot(x, h);
+      this.tri(f0,f1,f2, o.sideCol || colorHex, { ...o, mat: sideMat, uv: [[0,h/ts],[w/ts,h/ts],[w*0.5/ts,0]] });
+      this.tri(b1,b0,b2, o.sideCol || colorHex, { ...o, mat: sideMat, uv: [[0,h/ts],[w/ts,h/ts],[w*0.5/ts,0]] });
+      this.quad(f1,b1,b2,f2,colorHex,{ ...o, uv: [[0,slope/ts],[d/ts,slope/ts],[d/ts,0],[0,0]] });
+      this.quad(b0,f0,f2,b2,colorHex,{ ...o, uv: [[0,slope/ts],[d/ts,slope/ts],[d/ts,0],[0,0]] });
+      if (!o.noBottom) this.quad(b0,b1,f1,f0,colorHex,{ ...o, uv: [[0,d/ts],[w/ts,d/ts],[w/ts,0],[0,0]] });
     }
 
     cyl(M, rTop, rBot, h, segs, colorHex, o = {}) {
@@ -450,12 +492,17 @@ window.MondeMoteur = (() => {
         r1.push(Builder.xform([Math.cos(a)*rTop, y1, Math.sin(a)*rTop], M));
       }
       const cBot = Builder.xform([0, y0, 0], M), cTop = Builder.xform([0, y1, 0], M);
+      const circ = Math.max(1, Math.round((TAU * Math.max(rBot, rTop)) / (o.tileScale || 1.45)));
+      const vRep = Math.max(0.5, h / (o.tileScale || 1.45));
+      const c0 = o.colBot ? hexToRgb(o.colBot) : null, c1 = o.colTop ? hexToRgb(o.colTop) : null;
       for (let i = 0; i < segs; i++) {
-        const ni = (i + 1) % segs, u0 = (i / segs), u1 = ((i+1) / segs);
-        if (rTop > 0.002) this.quad(r0[i], r0[ni], r1[ni], r1[i], colorHex, { ...o, uv: [[u0,1],[u1,1],[u1,0],[u0,0]] });
-        else this.tri(r0[i], r0[ni], cTop, colorHex, { ...o, uv: [[u0,1],[u1,1],[0.5,0]] });
-        if (rTop > 0.002 && o.capTop !== false) this.tri(cTop, r1[ni], r1[i], colorHex, o);
-        if (rBot > 0.002 && o.capBot !== false) this.tri(cBot, r0[i], r0[ni], colorHex, o);
+        const ni = (i + 1) % segs, u0 = (i / segs) * circ, u1 = ((i+1) / segs) * circ;
+        const vcQ = (c0 && c1) ? [c0, c0, c1, c1] : undefined;
+        const vcT = (c0 && c1) ? [c0, c0, c1] : undefined;
+        if (rTop > 0.002) this.quad(r0[i], r0[ni], r1[ni], r1[i], colorHex, { ...o, vCol: vcQ, uv: [[u0,vRep],[u1,vRep],[u1,0],[u0,0]] });
+        else this.tri(r0[i], r0[ni], cTop, colorHex, { ...o, vCol: vcT, uv: [[u0,vRep],[u1,vRep],[(u0+u1)*0.5,0]] });
+        if (rTop > 0.002 && o.capTop !== false) this.tri(cTop, r1[ni], r1[i], o.colTop || colorHex, o);
+        if (rBot > 0.002 && o.capBot !== false) this.tri(cBot, r0[i], r0[ni], o.colBot || colorHex, o);
       }
     }
 
@@ -479,7 +526,7 @@ window.MondeMoteur = (() => {
       }
     }
 
-    ico(M, r, colorHex, { subdiv = 1, scale = [1,1,1], noise = 0.10, seed = 1, o = {} } = {}) {
+    ico(M, r, colorHex, { subdiv = 1, scale = [1,1,1], noise = 0.10, seed = 1, smooth = false, o = {} } = {}) {
       if (this.lod === 1 && subdiv > 0) subdiv = Math.max(0, subdiv - 1);
       if (this.lod >= 2) subdiv = 0;
       const t = (1 + Math.sqrt(5)) / 2;
@@ -502,12 +549,16 @@ window.MondeMoteur = (() => {
         const n = noise ? 1 + (hash3(v[0]*7 + seed, v[1]*7 + seed*1.7, v[2]*7) - 0.5) * 2 * noise : 1;
         return Builder.xform([v[0]*r*scale[0]*n, v[1]*r*scale[1]*n, v[2]*r*scale[2]*n], M);
       });
+      const ctr = Builder.xform([0, 0, 0], M);
+      const smN = p => { let dx=p[0]-ctr[0], dy=p[1]-ctr[1], dz=p[2]-ctr[2], l=Math.hypot(dx,dy,dz)||1; return [dx/l,dy/l,dz/l]; };
       for (const [a,b,c] of faces) {
-        this.tri(pts[a], pts[b], pts[c], colorHex, { ...o, uv: [[0.1,0.1],[0.9,0.2],[0.5,0.9]] });
+        const norm = smooth ? [smN(pts[a]), smN(pts[b]), smN(pts[c])] : undefined;
+        this.tri(pts[a], pts[b], pts[c], colorHex, { ...o, norm, uv: [[0.1,0.1],[0.9,0.2],[0.5,0.9]] });
       }
     }
 
     tube(M, pts, segs, colorHex, o = {}) {
+      if (this.lod >= 2 && segs > 5) segs = 5;
       const rings = pts.map((p, idx) => {
         const prev = pts[Math.max(0, idx-1)], next = pts[Math.min(pts.length-1, idx+1)];
         let tx = next[0]-prev[0], ty = next[1]-prev[1], tz = next[2]-prev[2], tl = Math.hypot(tx,ty,tz)||1;
@@ -533,31 +584,10 @@ window.MondeMoteur = (() => {
       for (let i = 0; i < segs; i++) this.tri(c, lr[i], lr[(i+1)%segs], colorHex, o);
     }
 
-    /* ── FOLIAGE CARD (quad alpha-cutout double-face avec normales douces sphériques !) ── */
-    card(M, w, h, mat, colBot, colTop = colBot, center = [0, 0, 0]) {
-      const hw = w / 2, hh = h / 2;
-      const p0 = Builder.xform([-hw, -hh, 0], M), p1 = Builder.xform([hw, -hh, 0], M);
-      const p2 = Builder.xform([hw, hh, 0], M),   p3 = Builder.xform([-hw, hh, 0], M);
-      const c0 = hexToRgb(colBot), c1 = hexToRgb(colTop);
-      /* Normale radiale depuis le centre du feuillage (donne un volume ultra-doux sans face noire !) */
-      const radN = p => {
-        let nx = p[0] - center[0], ny = (p[1] - center[1]) * 0.9 + 0.45, nz = p[2] - center[2];
-        const l = Math.hypot(nx, ny, nz) || 1;
-        return [nx/l, ny/l, nz/l];
-      };
-      this.quad(p0, p1, p2, p3, colTop, {
-        mat, flag: 1,
-        vCol: [c0, c0, c1, c1],
-        norm: [radN(p0), radN(p1), radN(p2), radN(p3)],
-        uv: [[0,1],[1,1],[1,0],[0,0]]
-      });
-    }
-
-    /* ── ROCHER SCULPTÉ PAR PLANS DE COUPE (arêtes franches type Dual Contouring / Voronoï, réf 16 !) ── */
+    /* ── ROCHER SCULPTÉ PAR PLANS + VRAI EDGE-HIGHLIGHT GÉOMÉTRIQUE + UVs PLANAIRES (réf 16 !) ── */
     sculptRock(M, rx, ry, rz, colorHex, seed = 1, nPlanes = 14) {
       const r = rng(seed);
       const count = this.lod === 0 ? nPlanes : (this.lod === 1 ? Math.max(8, Math.round(nPlanes * 0.7)) : 7);
-      /* On part d'un cube englobant [-1,1]^3 et on taille des plans orientés nets */
       let faces = [
         [[-1,-1, 1],[ 1,-1, 1],[ 1, 1, 1],[-1, 1, 1]],
         [[ 1,-1,-1],[-1,-1,-1],[-1, 1,-1],[ 1, 1,-1]],
@@ -583,7 +613,6 @@ window.MondeMoteur = (() => {
           }
           if (out.length >= 3) nextFaces.push(out);
         }
-        /* Reconstruire la nouvelle facette plane créée par la coupe */
         if (capPts.length >= 3) {
           const c = [0, 0, 0];
           for (const p of capPts) { c[0]+=p[0]; c[1]+=p[1]; c[2]+=p[2]; }
@@ -597,21 +626,17 @@ window.MondeMoteur = (() => {
             if (!unique.some(q => Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]) < 1e-4)) unique.push(p);
           }
           if (unique.length >= 3) {
-            unique.sort((p, q) => {
-              const ap = Math.atan2(dot([p[0]-c[0],p[1]-c[1],p[2]-c[2]], v), dot([p[0]-c[0],p[1]-c[1],p[2]-c[2]], u));
-              const aq = Math.atan2(dot([q[0]-c[0],q[1]-c[1],q[2]-c[2]], v), dot([q[0]-c[0],q[1]-c[1],q[2]-c[2]], u));
-              return ap - aq;
-            });
-            /* S'assurer que le winding pointe vers n */
-            const fn = Builder.faceNormal(unique[0], unique[1], unique[2]);
-            if (dot(fn, n) < 0) unique.reverse();
+            unique.sort((p, q) =>
+              Math.atan2(dot([p[0]-c[0],p[1]-c[1],p[2]-c[2]], v), dot([p[0]-c[0],p[1]-c[1],p[2]-c[2]], u)) -
+              Math.atan2(dot([q[0]-c[0],q[1]-c[1],q[2]-c[2]], v), dot([q[0]-c[0],q[1]-c[1],q[2]-c[2]], u))
+            );
+            if (dot(Builder.faceNormal(unique[0], unique[1], unique[2]), n) < 0) unique.reverse();
             nextFaces.push(unique);
           }
         }
         faces = nextFaces;
       };
 
-      /* Base plate pour ancrer le rocher au sol + plans de taille biseautés */
       clipByPlane([0, -1, 0], 0.72);
       for (let i = 0; i < count; i++) {
         const u = (i + 0.5) / count;
@@ -619,43 +644,100 @@ window.MondeMoteur = (() => {
         const th = i * 2.39996 + (r() - 0.5) * 0.45;
         let nx = Math.sin(phi) * Math.cos(th), ny = Math.cos(phi), nz = Math.sin(phi) * Math.sin(th);
         const l = Math.hypot(nx, ny, nz) || 1;
-        nx /= l; ny /= l; nz /= l;
-        const d = 0.66 + r() * 0.28;
-        clipByPlane([nx, ny, nz], d);
+        clipByPlane([nx/l, ny/l, nz/l], 0.66 + r() * 0.28);
       }
 
-      /* Triangulation propre de chaque facette plane avec UVs proportionnels */
+      /* Triangulation depuis le centroïde de chaque facette : aEdge=0 au centre, 1 sur toutes les arêtes réelles ! */
       for (const poly of faces) {
         const pts = poly.map(p => Builder.xform([p[0]*rx, (p[1] + 0.72)*ry*0.58, p[2]*rz], M));
-        for (let i = 1; i < pts.length - 1; i++) {
-          this.tri(pts[0], pts[i], pts[i+1], colorHex, { mat: "rock", uv: [[0.1,0.1],[0.9,0.2],[0.5,0.9]] });
+        const ctr = [0, 0, 0];
+        for (const p of pts) { ctr[0]+=p[0]; ctr[1]+=p[1]; ctr[2]+=p[2]; }
+        ctr[0]/=pts.length; ctr[1]/=pts.length; ctr[2]/=pts.length;
+        /* Repère tangent local de la facette pour UVs planaires continus (zéro couture de triangulation !) */
+        const n = Builder.faceNormal(pts[0], pts[1], pts[2]);
+        const ref = Math.abs(n[1]) < 0.9 ? [0,1,0] : [1,0,0];
+        let uAxis = [n[1]*ref[2]-n[2]*ref[1], n[2]*ref[0]-n[0]*ref[2], n[0]*ref[1]-n[1]*ref[0]];
+        const ul = Math.hypot(...uAxis) || 1; uAxis = [uAxis[0]/ul, uAxis[1]/ul, uAxis[2]/ul];
+        const vAxis = [n[1]*uAxis[2]-n[2]*uAxis[1], n[2]*uAxis[0]-n[0]*uAxis[2], n[0]*uAxis[1]-n[1]*uAxis[0]];
+        const proj = p => [dot([p[0]-ctr[0], p[1]-ctr[1], p[2]-ctr[2]], uAxis) * 0.65 + 0.5, dot([p[0]-ctr[0], p[1]-ctr[1], p[2]-ctr[2]], vAxis) * 0.65 + 0.5];
+        const uvC = [0.5, 0.5];
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length];
+          this.tri(ctr, a, b, colorHex, { mat: "rock", uv: [uvC, proj(a), proj(b)], edge: [0.0, 1.0, 1.0], norm: n });
         }
       }
     }
 
-    /* ── DÔME-PARAPLUIE DE FOLIAGE CARDS (exactement comme les wireframes réf 13 & 14 !) ── */
+    /* ── FOLIAGE CARD (quad alpha-cutout double-face + normales sphériques douces) ── */
+    card(M, w, h, mat, colBot, colTop = colBot, center = [0, 0, 0]) {
+      const hw = w / 2, hh = h / 2;
+      const p0 = Builder.xform([-hw, -hh, 0], M), p1 = Builder.xform([hw, -hh, 0], M);
+      const p2 = Builder.xform([hw, hh, 0], M),   p3 = Builder.xform([-hw, hh, 0], M);
+      const c0 = hexToRgb(colBot), c1 = hexToRgb(colTop);
+      const radN = p => {
+        let nx = p[0] - center[0], ny = (p[1] - center[1]) * 0.85 + 0.48, nz = p[2] - center[2];
+        const l = Math.hypot(nx, ny, nz) || 1;
+        return [nx/l, ny/l, nz/l];
+      };
+      this.quad(p0, p1, p2, p3, colTop, {
+        mat, flag: 1,
+        vCol: [c0, c0, c1, c1],
+        norm: [radN(p0), radN(p1), radN(p2), radN(p3)],
+        uv: [[0,1],[1,1],[1,0],[0,0]]
+      });
+    }
+
+    /* ── RUBAN COURBÉ CONTINU (palmes, fougères, lianes de saule : zéro coupure entre segments !) ── */
+    bentCard(M, w, pts, mat, colBot, colTop, center = [0, 0, 0]) {
+      const c0 = hexToRgb(colBot), c1 = hexToRgb(colTop);
+      const lerpC = t => [c0[0]+(c1[0]-c0[0])*t, c0[1]+(c1[1]-c0[1])*t, c0[2]+(c1[2]-c0[2])*t];
+      const radN = p => {
+        let nx = p[0] - center[0], ny = (p[1] - center[1]) * 0.8 + 0.55, nz = p[2] - center[2];
+        const l = Math.hypot(nx, ny, nz) || 1;
+        return [nx/l, ny/l, nz/l];
+      };
+      const rows = pts.map(([y, z, ws = 1]) => [
+        Builder.xform([-w * 0.5 * ws, y, z], M),
+        Builder.xform([ w * 0.5 * ws, y, z], M)
+      ]);
+      const segs = rows.length - 1;
+      for (let i = 0; i < segs; i++) {
+        const t0 = i / segs, t1 = (i + 1) / segs;
+        const [l0, r0] = rows[i], [l1, r1] = rows[i + 1];
+        const vc0 = lerpC(t0), vc1 = lerpC(t1);
+        this.quad(l0, r0, r1, l1, colTop, {
+          mat, flag: 1,
+          vCol: [vc0, vc0, vc1, vc1],
+          norm: [radN(l0), radN(r0), radN(r1), radN(l1)],
+          uv: [[0, 1 - t0], [1, 1 - t0], [1, 1 - t1], [0, 1 - t1]]
+        });
+      }
+    }
+
+    /* ── DÔME-PARAPLUIE DE FOLIAGE CARDS ORIENTÉES TANGENTES À LA SPHÈRE (réf 13 & 14 !) ── */
     foliageCluster(M, radius, mat, colBot, colTop, seed = 1, count = 14) {
       if (this.lod === 1) count = Math.max(5, Math.round(count * 0.62));
-      if (this.lod >= 2) count = Math.max(3, Math.round(count * 0.36));
+      if (this.lod >= 2) count = Math.max(3, Math.round(count * 0.38));
       const r = rng(seed);
       const ctr = Builder.xform([0, 0, 0], M);
       for (let i = 0; i < count; i++) {
-        /* Distribution Fibonacci sur sphère pour couvrir 360° sans trou */
         const u = (i + 0.5) / count;
-        const phi = Math.acos(1 - 1.72 * u);
-        const th = i * 2.39996 + r() * 0.4;
-        const d = radius * (0.42 + r() * 0.40);
+        const phi = Math.acos(1 - 1.65 * u);
+        const th = i * 2.39996 + (r() - 0.5) * 0.32;
+        const d = radius * (0.48 + r() * 0.34);
         const ox = Math.sin(phi) * Math.cos(th) * d;
         const oy = Math.cos(phi) * d * 0.78;
         const oz = Math.sin(phi) * Math.sin(th) * d;
-        const sz = radius * (1.05 + r() * 0.42) * (this.lod >= 2 ? 1.18 : 1.0);
-        const Mc = mat4.mul(M, mat4.trs([ox, oy, oz], (r()-0.5)*1.1, th + Math.PI/2, (r()-0.5)*0.9));
-        const cB = oy < 0 ? colBot : colTop;
+        const sz = radius * (1.12 + r() * 0.35) * (this.lod >= 2 ? 1.18 : 1.0);
+        /* Orientation tangente à la sphère (face vers l'extérieur = zéro tranche plate coupante !) */
+        const yaw = Math.atan2(ox, oz);
+        const pitch = -(Math.PI / 2 - phi) * 0.78 + (r() - 0.5) * 0.25;
+        const Mc = mat4.mul(M, mat4.trs([ox, oy, oz], pitch, yaw, (r() - 0.5) * 0.55));
+        const cB = oy < 0.05 * radius ? colBot : colTop;
         this.card(Mc, sz, sz, mat, cB, colTop, ctr);
       }
     }
 
-    /* ── AUDIT TOPOLOGIQUE & BUDGET LOW-POLY (Section 2 & 4 du rapport) ── */
     audit(cat = "batiments") {
       const tris = (this.pos.length / 9) | 0;
       let degen = 0, nans = 0;
@@ -669,25 +751,28 @@ window.MondeMoteur = (() => {
         minY = Math.min(minY, ay, by, cy); maxY = Math.max(maxY, ay, by, cy);
         minZ = Math.min(minZ, az, bz, cz); maxZ = Math.max(maxZ, az, bz, cz);
         const ux = bx-ax, uy = by-ay, uz = bz-az, vx = cx-ax, vy = cy-ay, vz = cz-az;
-        const area2 = Math.hypot(uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx);
-        if (area2 < 1e-6) degen++;
+        if (Math.hypot(uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx) < 1e-6) degen++;
       }
       const budgets = { batiments: 4000, arbres: 1500, buissons: 600, pierres: 500, diorama: 8000 };
       const budget = budgets[cat] || 2000;
       return {
         tris, budget, okBudget: tris <= budget, drawCalls: 1, degen, nans,
+        bounds: { minX, maxX, minY, maxY, minZ, maxZ },
         size: tris ? [+(maxX-minX).toFixed(2), +(maxY-minY).toFixed(2), +(maxZ-minZ).toFixed(2)] : [0,0,0]
       };
     }
 
-    /* ── EXPORT .OBJ COMPLET (Positions + Couleurs + UVs Atlas + Normales) ── */
     toOBJ(name = "synapse_asset") {
-      const lines = [`# Synapse Monde Procedural V3 - ${name}`, `o ${name}`];
+      const lines = [`# Synapse Monde Procedural V4 - ${name}`, `o ${name}`];
       const n = this.pos.length / 3;
       for (let i = 0; i < n; i++)
         lines.push(`v ${this.pos[i*3].toFixed(4)} ${this.pos[i*3+1].toFixed(4)} ${this.pos[i*3+2].toFixed(4)} ${this.col[i*3].toFixed(3)} ${this.col[i*3+1].toFixed(3)} ${this.col[i*3+2].toFixed(3)}`);
-      for (let i = 0; i < n; i++)
-        lines.push(`vt ${this.uv[i*2].toFixed(4)} ${(1 - this.uv[i*2+1]).toFixed(4)}`);
+      for (let i = 0; i < n; i++) {
+        const l = this.layer[i], tx = l % 4, ty = Math.floor(l / 4);
+        const u = (tx + (this.uv[i*2] % 1 + 1) % 1) * 0.25;
+        const v = 1 - (ty + (this.uv[i*2+1] % 1 + 1) % 1) * 0.20;
+        lines.push(`vt ${u.toFixed(4)} ${v.toFixed(4)}`);
+      }
       for (let i = 0; i < n; i++)
         lines.push(`vn ${this.norm[i*3].toFixed(4)} ${this.norm[i*3+1].toFixed(4)} ${this.norm[i*3+2].toFixed(4)}`);
       for (let i = 0; i < n; i += 3)
@@ -696,19 +781,21 @@ window.MondeMoteur = (() => {
     }
   }
 
-  /* ── Shaders WebGL2 (avec alpha-cutout dans la Shadow Map + rendu principal !) ── */
+  /* ── Shaders WebGL2 avec sampler2DArray + Edge-Highlight géométrique + AO + SSS + Cristal ── */
   const SH_DV = `#version 300 es
   layout(location=0) in vec3 aPos;
   layout(location=2) in vec2 aUv;
   layout(location=4) in float aFlag;
+  layout(location=5) in float aLayer;
   uniform mat4 uLightVP;
-  out vec2 vUv; out float vFlag;
-  void main(){ vUv = aUv; vFlag = aFlag; gl_Position = uLightVP * vec4(aPos, 1.0); }`;
+  out vec2 vUv; out float vFlag; out float vLayer;
+  void main(){ vUv = aUv; vFlag = aFlag; vLayer = aLayer; gl_Position = uLightVP * vec4(aPos, 1.0); }`;
   const SH_DF = `#version 300 es
   precision mediump float;
-  in vec2 vUv; in float vFlag;
-  uniform sampler2D uAtlas;
-  void main(){ if (vFlag > 0.5 && vFlag < 1.5 && texture(uAtlas, vUv).a < 0.42) discard; }`;
+  precision mediump sampler2DArray;
+  in vec2 vUv; in float vFlag; in float vLayer;
+  uniform sampler2DArray uTex;
+  void main(){ if (vFlag > 0.5 && vFlag < 1.5 && texture(uTex, vec3(vUv, vLayer)).a < 0.40) discard; }`;
 
   const SH_MV = `#version 300 es
   layout(location=0) in vec3 aPos;
@@ -716,18 +803,21 @@ window.MondeMoteur = (() => {
   layout(location=2) in vec2 aUv;
   layout(location=3) in vec3 aNorm;
   layout(location=4) in float aFlag;
+  layout(location=5) in float aLayer;
+  layout(location=6) in float aEdge;
   uniform mat4 uVP; uniform mat4 uLightVP;
-  out vec3 vPos; out vec3 vCol; out vec2 vUv; out vec3 vNorm; out float vFlag; out vec4 vLP;
+  out vec3 vPos; out vec3 vCol; out vec2 vUv; out vec3 vNorm; out float vFlag; out float vLayer; out float vEdge; out vec4 vLP;
   void main(){
-    vPos = aPos; vCol = aCol; vUv = aUv; vNorm = aNorm; vFlag = aFlag;
+    vPos = aPos; vCol = aCol; vUv = aUv; vNorm = aNorm; vFlag = aFlag; vLayer = aLayer; vEdge = aEdge;
     vLP = uLightVP * vec4(aPos, 1.0);
     gl_Position = uVP * vec4(aPos, 1.0);
   }`;
 
   const SH_MF = `#version 300 es
   precision highp float;
-  in vec3 vPos; in vec3 vCol; in vec2 vUv; in vec3 vNorm; in float vFlag; in vec4 vLP;
-  uniform sampler2D uAtlas;
+  precision highp sampler2DArray;
+  in vec3 vPos; in vec3 vCol; in vec2 vUv; in vec3 vNorm; in float vFlag; in float vLayer; in float vEdge; in vec4 vLP;
+  uniform sampler2DArray uTex;
   uniform sampler2D uShadow;
   uniform vec3 uLightDir;
   uniform vec3 uKeyCol;
@@ -738,74 +828,102 @@ window.MondeMoteur = (() => {
   float shadow(vec4 lp){
     vec3 p = lp.xyz / lp.w * 0.5 + 0.5;
     if (p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.) return 1.0;
-    float s = 0.0, ts = 1.0/1024.0;
-    for (int x=-1;x<=1;x++) for (int y=-1;y<=1;y++)
-      s += (p.z - 0.004 > texture(uShadow, p.xy + vec2(x,y)*ts).r) ? 0.0 : 1.0;
+    float s = 0.0, px = 1.0 / 1024.0;
+    for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){
+      s += (p.z - 0.0028 > texture(uShadow, p.xy + vec2(x,y)*px).r) ? 0.44 : 1.0;
+    }
     return s / 9.0;
   }
 
   void main(){
-    vec4 tex = texture(uAtlas, vUv);
-    if (vFlag > 0.5 && vFlag < 1.5 && tex.a < 0.42) discard;
+    vec4 tex = texture(uTex, vec3(vUv, vLayer));
+    if (vFlag > 0.5 && vFlag < 1.5 && tex.a < 0.38) discard;
 
-    vec3 base = vCol * tex.rgb;
-    if (vFlag > 2.5) { /* Emissif doux (fenêtres, runes, cristaux) */
-      outCol = vec4(clamp(base * 1.15, 0.0, 1.0), 1.0);
+    /* Fenêtres & flammes lumineuses (emissive) */
+    if (vFlag > 2.5 && vFlag < 3.5) {
+      outCol = vec4(vCol * 1.18, 1.0);
       return;
     }
 
     vec3 L = normalize(uLightDir);
     vec3 V = normalize(uCamPos - vPos);
-    /* Normales douces sphériques sur les foliage cards, flat net sur l'architecture */
-    vec3 N = (vFlag > 0.5 && vFlag < 1.5) ? normalize(vNorm) : normalize(cross(dFdx(vPos), dFdy(vPos)));
-
-    float ndl = dot(N, L);
-    float diff = (vFlag > 0.5 && vFlag < 1.5) ? smoothstep(-0.55, 0.85, ndl) : smoothstep(-0.32, 0.82, ndl);
+    vec3 N = normalize(vNorm);
     float sh = shadow(vLP);
-    float lit = diff * mix(vFlag > 0.5 && vFlag < 1.5 ? 0.72 : 0.62, 1.0, sh);
+    vec3 albedo = vCol * tex.rgb;
 
-    vec3 hemi = mix(vec3(0.86, 0.86, 0.93), vec3(1.04, 1.03, 1.02), N.y*0.5 + 0.5);
-    vec3 col = base * mix(uShdCol, uKeyCol, lit) * hemi;
+    /* AO de contact douce près du sol (y = 0 -> 0.72) */
+    float groundAO = mix(0.76, 1.0, smoothstep(-0.05, 0.72, vPos.y));
 
-    /* Edge-highlight stylisé sur les rochers (flag == 2, façon réf 16) */
-    if (vFlag > 1.5 && vFlag < 2.5) {
-      float edge = pow(1.0 - max(0.0, abs(dot(N, V))), 2.6);
-      col += vec3(0.96, 0.95, 0.92) * edge * 0.24 * max(0.3, N.y + 0.5);
-    } else {
-      float rim = pow(1.0 - max(0.0, abs(dot(N, V))), 3.4) * max(0.0, N.y*0.5 + 0.5);
-      col += uKeyCol * rim * 0.09;
+    if (vFlag > 0.5 && vFlag < 1.5) {
+      /* Feuillage doux + SSS backlit chaud façon Ghibli/Zelda ! */
+      float ndl = dot(N, L) * 0.5 + 0.5;
+      float band = smoothstep(0.24, 0.78, ndl);
+      float sss = pow(max(0.0, dot(-V, L)), 2.5) * 0.24 * sh;
+      vec3 light = mix(uShdCol * 1.05, uKeyCol, band * (0.42 + 0.58 * sh));
+      vec3 c = albedo * light * mix(0.86, 1.0, groundAO) + vec3(0.42, 0.50, 0.16) * sss;
+      outCol = vec4(pow(clamp(c, 0.0, 1.0), vec3(0.95)), 1.0);
+      return;
     }
 
-    outCol = vec4(clamp(col, 0.0, 1.0), 1.0);
+    if (vFlag > 3.5) {
+      /* Cristal facetté lumineux avec spéculaire + rim translucide (zéro texture roche !) */
+      float ndl = max(dot(N, L), 0.0);
+      vec3 H = normalize(L + V);
+      float spec = pow(max(dot(N, H), 0.0), 28.0) * 0.55;
+      float rim = pow(1.0 - abs(dot(N, V)), 2.2) * 0.36;
+      vec3 light = mix(uShdCol * 0.92, uKeyCol * 1.12, smoothstep(0.10, 0.72, ndl) * (0.5 + 0.5 * sh));
+      vec3 c = vCol * light + vec3(0.85, 0.98, 1.0) * (spec + rim);
+      outCol = vec4(pow(clamp(c, 0.0, 1.0), vec3(0.93)), 1.0);
+      return;
+    }
+
+    /* Solides & Rochers */
+    float ndl = max(dot(N, L), 0.0);
+    float band = smoothstep(0.08, 0.62, ndl);
+    float hemi = mix(0.80, 1.05, N.y * 0.5 + 0.5);
+    vec3 light = mix(uShdCol, uKeyCol, band * (0.34 + 0.66 * sh)) * hemi * groundAO;
+
+    if (vFlag > 1.5 && vFlag < 2.5) {
+      /* Vrai Edge-Highlight géométrique le long des arêtes physiques entre facettes (réf 16 !) */
+      float ridge = smoothstep(0.80, 0.99, vEdge) * (0.20 + 0.14 * max(0.0, N.y + 0.35));
+      albedo = mix(albedo, min(vec3(1.0), albedo * 1.38 + vec3(0.10, 0.09, 0.08)), ridge);
+    }
+
+    float rim = pow(1.0 - max(dot(N, V), 0.0), 3.4) * 0.12;
+    vec3 c = albedo * light + uKeyCol * rim;
+    outCol = vec4(pow(clamp(c, 0.0, 1.0), vec3(0.95)), 1.0);
   }`;
 
   const SH_FV = `#version 300 es
   layout(location=0) in vec3 aPos;
   uniform mat4 uVP; uniform mat4 uLightVP;
-  out vec3 vPos; out vec4 vLP;
-  void main(){ vPos = aPos; vLP = uLightVP * vec4(aPos, 1.0); gl_Position = uVP * vec4(aPos, 1.0); }`;
+  out vec3 vW; out vec4 vLP;
+  void main(){ vW = aPos; vLP = uLightVP * vec4(aPos, 1.0); gl_Position = uVP * vec4(aPos, 1.0); }`;
   const SH_FF = `#version 300 es
   precision highp float;
-  in vec3 vPos; in vec4 vLP;
+  in vec3 vW; in vec4 vLP;
   uniform sampler2D uShadow; uniform vec3 uFloorCol;
   out vec4 outCol;
   void main(){
+    float d = length(vW.xz);
+    float a = smoothstep(14.0, 3.2, d);
     vec3 p = vLP.xyz / vLP.w * 0.5 + 0.5;
-    float s = 1.0;
-    if (p.x>=0.&&p.x<=1.&&p.y>=0.&&p.y<=1.&&p.z<=1.) {
-      float acc = 0.0, ts = 1.0/1024.0;
-      for (int x=-2;x<=2;x++) for (int y=-2;y<=2;y++)
-        acc += (p.z - 0.003 > texture(uShadow, p.xy + vec2(x,y)*ts).r) ? 0.0 : 1.0;
-      s = acc / 25.0;
+    float sh = 1.0;
+    if (p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.&&p.z<1.){
+      float s = 0.0, px = 1.0/1024.0;
+      for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++)
+        s += (p.z - 0.0022 > texture(uShadow, p.xy + vec2(x,y)*px).r) ? 0.0 : 1.0;
+      sh = s / 9.0;
     }
-    float fade = smoothstep(14.0, 4.0, length(vPos.xz));
-    outCol = vec4(uFloorCol, (1.0 - s) * 0.34 * fade);
+    vec3 shCol = vec3(0.76, 0.78, 0.87);
+    vec3 c = mix(shCol, uFloorCol, 0.20 + 0.80 * sh);
+    outCol = vec4(c, a * (0.28 + 0.72 * (1.0 - sh)));
   }`;
 
   const AMBIANCES = {
-    jour:   { bg: [0.962, 0.954, 0.936], key: [1.08, 1.04, 0.97], shd: [0.76, 0.78, 0.89], flr: [0.46, 0.48, 0.65], dir: [-0.55, 1.0, 0.50] },
-    golden: { bg: [0.978, 0.932, 0.882], key: [1.16, 0.96, 0.76], shd: [0.68, 0.64, 0.82], flr: [0.54, 0.42, 0.58], dir: [-0.85, 0.58, 0.42] },
-    nuit:   { bg: [0.105, 0.120, 0.190], key: [0.82, 0.90, 1.14], shd: [0.34, 0.38, 0.56], flr: [0.05, 0.06, 0.14], dir: [ 0.62, 0.95, 0.45] }
+    jour:   { bg: [0.96, 0.955, 0.935], flr: [0.95, 0.945, 0.925], key: [1.14, 1.06, 0.95], shd: [0.60, 0.64, 0.79], dir: [0.58, 0.80, 0.44] },
+    golden: { bg: [0.98, 0.92, 0.86],   flr: [0.96, 0.89, 0.82],   key: [1.22, 0.95, 0.72], shd: [0.58, 0.52, 0.74], dir: [0.85, 0.42, 0.34] },
+    nuit:   { bg: [0.14, 0.16, 0.24],   flr: [0.18, 0.21, 0.30],   key: [0.76, 0.88, 1.18], shd: [0.24, 0.28, 0.44], dir: [-0.46, 0.76, 0.48] }
   };
 
   function compile(gl, type, src) {
@@ -827,14 +945,19 @@ window.MondeMoteur = (() => {
     if (!gl) return null;
     const pDepth = link(gl, SH_DV, SH_DF), pMain = link(gl, SH_MV, SH_MF), pFloor = link(gl, SH_FV, SH_FF);
 
-    /* Upload de l'atlas hand-painted 1024×1024 */
-    const atlasTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, getAtlas());
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    /* Upload des 18 couches 256×256 en TEXTURE_2D_ARRAY avec REPEAT + Mipmaps propres ! */
+    const layers = getLayers();
+    const texArr = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texArr);
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, 256, 256, NUM_LAYERS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (let i = 0; i < NUM_LAYERS; i++) {
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 256, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, layers[i]);
+    }
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
 
     const shTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, shTex);
@@ -855,7 +978,8 @@ window.MondeMoteur = (() => {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    const bPos = gl.createBuffer(), bCol = gl.createBuffer(), bUv = gl.createBuffer(), bNorm = gl.createBuffer(), bFlag = gl.createBuffer();
+    const bPos = gl.createBuffer(), bCol = gl.createBuffer(), bUv = gl.createBuffer(), bNorm = gl.createBuffer();
+    const bFlag = gl.createBuffer(), bLayer = gl.createBuffer(), bEdge = gl.createBuffer();
 
     let count = 0, curBuilder = null, amb = opts.ambiance || "jour";
     let yaw = opts.yaw ?? 0.62, pitch = opts.pitch ?? 0.34, dist = opts.dist ?? 10.5, targetY = opts.targetY ?? 1.8;
@@ -872,12 +996,12 @@ window.MondeMoteur = (() => {
       });
       canvas.addEventListener("pointerup", () => { dragging = false; });
       canvas.addEventListener("wheel", e => {
-        e.preventDefault(); dist = clamp(dist * (1 + Math.sign(e.deltaY) * 0.08), 2.5, 28);
+        e.preventDefault(); dist = clamp(dist * (1 + Math.sign(e.deltaY) * 0.08), 2.2, 34);
         if (opts.static) draw();
       }, { passive: false });
     }
 
-    function setMesh(builder, cam) {
+    function setMesh(builder) {
       curBuilder = builder;
       count = builder.pos.length / 3;
       gl.bindVertexArray(vao);
@@ -887,14 +1011,24 @@ window.MondeMoteur = (() => {
         gl.enableVertexAttribArray(idx);
         gl.vertexAttribPointer(idx, size, gl.FLOAT, false, 0, 0);
       };
-      bind(bPos, 0, builder.pos, 3);
-      bind(bCol, 1, builder.col, 3);
-      bind(bUv,  2, builder.uv,  2);
-      bind(bNorm,3, builder.norm,3);
-      bind(bFlag,4, builder.flag,1);
-      if (cam) {
-        dist = cam.dist ?? dist;
-        targetY = cam.targetY ?? (cam.target ? cam.target[1] : targetY);
+      bind(bPos,   0, builder.pos,   3);
+      bind(bCol,   1, builder.col,   3);
+      bind(bUv,    2, builder.uv,    2);
+      bind(bNorm,  3, builder.norm,  3);
+      bind(bFlag,  4, builder.flag,  1);
+      bind(bLayer, 5, builder.layer, 1);
+      bind(bEdge,  6, builder.edge,  1);
+
+      /* Auto-framing caméra exact basé sur la Bounding Box réelle (zéro modèle coupé !) */
+      const { bounds } = builder.audit();
+      if (Number.isFinite(bounds.minY)) {
+        const cy = (bounds.minY + bounds.maxY) * 0.5;
+        const rx = (bounds.maxX - bounds.minX) * 0.5;
+        const ry = (bounds.maxY - bounds.minY) * 0.5;
+        const rz = (bounds.maxZ - bounds.minZ) * 0.5;
+        const rad = Math.max(0.6, Math.hypot(rx, ry, rz));
+        targetY = cy;
+        dist = (rad / Math.sin(0.54 * 0.5)) * 1.12;
       }
       draw();
     }
@@ -903,19 +1037,19 @@ window.MondeMoteur = (() => {
       const A = AMBIANCES[amb] || AMBIANCES.jour;
       const ext = Math.max(4.5, dist * 0.58);
       const lvp = mat4.mul(
-        mat4.ortho(-ext, ext, -ext, ext, 0.5, 42),
-        mat4.lookAt([A.dir[0]*16, A.dir[1]*16, A.dir[2]*16], [0, targetY*0.6, 0], [0, 1, 0])
+        mat4.ortho(-ext, ext, -ext, ext, 0.5, 48),
+        mat4.lookAt([A.dir[0]*18, A.dir[1]*18, A.dir[2]*18], [0, targetY*0.6, 0], [0, 1, 0])
       );
 
-      /* Passe 1 : Shadow Map avec alpha-cutout ! */
+      /* Passe 1 : Shadow Map avec alpha-cutout */
       gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo);
       gl.viewport(0, 0, 1024, 1024);
       gl.enable(gl.DEPTH_TEST);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(pDepth);
       gl.uniformMatrix4fv(gl.getUniformLocation(pDepth, "uLightVP"), false, lvp);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-      gl.uniform1i(gl.getUniformLocation(pDepth, "uAtlas"), 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texArr);
+      gl.uniform1i(gl.getUniformLocation(pDepth, "uTex"), 0);
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, count);
 
@@ -927,7 +1061,7 @@ window.MondeMoteur = (() => {
 
       const asp = canvas.width / canvas.height;
       const camPos = [Math.sin(yaw)*Math.cos(pitch)*dist, targetY + Math.sin(pitch)*dist, Math.cos(yaw)*Math.cos(pitch)*dist];
-      const vp = mat4.mul(mat4.persp(0.54, asp, 0.2, 90), mat4.lookAt(camPos, [0, targetY, 0], [0, 1, 0]));
+      const vp = mat4.mul(mat4.persp(0.54, asp, 0.2, 110), mat4.lookAt(camPos, [0, targetY, 0], [0, 1, 0]));
 
       /* Sol + ombre portée */
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -948,8 +1082,8 @@ window.MondeMoteur = (() => {
       gl.uniform3fv(gl.getUniformLocation(pMain, "uKeyCol"), A.key);
       gl.uniform3fv(gl.getUniformLocation(pMain, "uShdCol"), A.shd);
       gl.uniform3fv(gl.getUniformLocation(pMain, "uCamPos"), camPos);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-      gl.uniform1i(gl.getUniformLocation(pMain, "uAtlas"), 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texArr);
+      gl.uniform1i(gl.getUniformLocation(pMain, "uTex"), 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shTex);
       gl.uniform1i(gl.getUniformLocation(pMain, "uShadow"), 1);
       gl.bindVertexArray(vao);
@@ -968,5 +1102,5 @@ window.MondeMoteur = (() => {
     };
   }
 
-  return { Builder, mat4, rng, mount, MATS, getAtlasDataURL: () => getAtlas().toDataURL("image/png") };
+  return { Builder, mat4, rng, mount, MATS, getAtlasDataURL };
 })();
