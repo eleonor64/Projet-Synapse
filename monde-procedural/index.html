@@ -117,8 +117,8 @@
 
 <main id="view-grid"></main>
 
-<script src="moteur.js"></script>
-<script src="generateurs.js"></script>
+<script src="moteur.js?v=4"></script>
+<script src="generateurs.js?v=4"></script>
 <script>
 (() => {
   const { CATALOG, generate } = MondeGenerateurs;
@@ -126,6 +126,13 @@
   let curCat = params.get("cat") || "batiments";
   if (!CATALOG[curCat]) curCat = "batiments";
   let curItem = CATALOG[curCat].items[0];
+  const reqItem = params.get("item");
+  if (reqItem) {
+    for (const [ck, cv] of Object.entries(CATALOG)) {
+      const f = cv.items.find(x => x.id === reqItem);
+      if (f) { curCat = ck; curItem = f; break; }
+    }
+  }
   let seed = +(params.get("seed") || 42);
   let amb = "jour";
   let mode = params.get("view") === "grid" ? "grid" : "studio";
