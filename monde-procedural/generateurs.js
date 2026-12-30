@@ -610,6 +610,47 @@ window.MondeGenerateurs = (() => {
     m.peint("#6E4E3E", "bois").boite(-.28, -.02, .52, .30, .58, .08);
   }
 
+  /* 1I. Moulin à vent (tour tronconique pierre/crépi, calotte bois orientée, 4 grandes ailes entoilées & sacs de blé) */
+  function moulin(m, seed) {
+    const r = DS.hasard(seed);
+    const mur = pick(r, ["#EFE6D6", "#E6DDD0", "#F2E4CE"]);
+    const toitC = pick(r, ["#785444", "#5E6A92", "#B85C4C"]);
+    const toile = pick(r, ["#FAF6EE", "#F4E2C6", "#E8EEF4"]);
+    const spin = rng(r, 0, TAU);
+
+    motte(m, 1.42, 1.38, { c: "#B4D286", herbes: 7 });
+    fondation(m, 1.65, 1.65, "#9A9288");
+    /* Soubassement en pierre + fût tronconique */
+    m.peint("#BFB6AA", "blocs", { e: 2.2 }).loft([[-.04, .76, .76], [.48, .72, .72]], 14, { tours: 3 });
+    m.peint(mur, "blocs", { e: 1.8 }).loft([[.46, .71, .71], [1.45, .58, .58], [2.22, .48, .48]], 14, { tours: 5 });
+    /* Passerelle bois circulaire à mi-hauteur */
+    m.peint("#7C5844", "bois").loft([[.92, .88, .88], [.98, .88, .88]], 14);
+    tourne(8, (s, k) => m.peint("#684838", "bois").boite(s * .82, .98, k * .82, .05, .24, .05));
+    m.peint("#7C5844", "bois").loft([[1.19, .86, .86], [1.23, .86, .86]], 14, { ferme: 0 });
+    /* Calotte supérieure coiffée en bardeaux */
+    m.peint(toitC, "tuile", { e: 1.8 }).loft([[2.20, .54, .54], [2.56, .42, .42], [2.88, .16, .16], [2.98, 0, 0]], 14, { tours: 4 });
+    /* Arbre moteur + 4 grandes ailes en bois & voiles */
+    m.peint("#5A3E30", "bois").dans({ x: 0, y: 2.34, z: .54, rx: Math.PI / 2 }, q => q.tour([[.09, -.25], [.08, .26]], 8));
+    m.dans({ x: 0, y: 2.34, z: .76, rz: spin }, q => {
+      for (let i = 0; i < 4; i++) {
+        q.dans({ rz: i * Math.PI / 2 }, a => {
+          a.peint("#684838", "bois").boite(0, .82, 0, .07, 1.56, .06);
+          for (let b = 0; b < 5; b++) a.boite(.14, .36 + b * .27, 0, .30, .035, .035);
+          a.peint(toile, "papier").boite(.16, .90, -.015, .26, 1.12, .02);
+        });
+      }
+      q.peint(K.or, "metal").boule(0, 0, .05, .08);
+    });
+    /* Porte, lucarnes & sacs de farine au pied */
+    m.peint("#684838", "bois").boite(0, -.02, .73, .34, .54, .06);
+    fenetre(m, 0, 1.58, .61, 0, .22, .26, "#684838");
+    [[-.56, .56], [-.40, .66]].forEach(([sx, sz], i) => {
+      m.peint("#E6DAC4", "papier").boule(sx, .13, sz, .14, .16, .12, 8);
+      m.peint("#A6644C", "uni").boule(sx, .27, sz, .06, .035, .06, 6);
+    });
+    tonneau(m, .64, -.01, .42, .85);
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════
      2. ARBRES (6 essences — tronc membre + houppes DS cœur sombre + cartes 64×64)
      ═══════════════════════════════════════════════════════════════════════ */
@@ -744,6 +785,41 @@ window.MondeGenerateurs = (() => {
       .houppe(.04, h + .72, .02, .42, .34, .40, { ...O, n: 30, g: seed + 4 });
   }
 
+  /* 2G. Pin parasol méditerranéen (fût élancé ramifié + large couronne plate étagée) */
+  function arbre_pin_parasol(m, seed) {
+    const r = DS.hasard(seed);
+    const h = rng(r, 1.75, 2.05);
+    motte(m, 1.08, 1.08, { c: "#B2CC80", herbes: 5 });
+    m.peint("#8E624E", "ecorce", { e: 1.25 })
+      .membre([[0, -.06, 0, .24], [rng(r, -.06, .06), .58, 0, .16], [rng(r, -.08, .08), 1.28, .04, .13], [0, h, 0, .10]], 8)
+      .membre([[0, h * .76, 0, .09], [.58, h + .14, .18, .05]], 6)
+      .membre([[0, h * .78, 0, .09], [-.56, h + .12, -.14, .05]], 6)
+      .membre([[0, h * .80, 0, .08], [.12, h + .16, -.52, .05]], 6);
+    const O = { c: "#3B7A58", haut: "#A8D67E", f: "aiguilles", t: .72 };
+    m.houppe(0, h + .34, 0, 1.06, .34, .98, { ...O, n: 58, g: seed })
+      .houppe(-.58, h + .22, .16, .58, .24, .54, { ...O, n: 30, g: seed + 2 })
+      .houppe(.60, h + .24, -.12, .58, .24, .54, { ...O, n: 30, g: seed + 3 })
+      .houppe(.04, h + .54, -.04, .68, .24, .64, { ...O, n: 34, g: seed + 4 });
+    caillou(m, -.52, .44, .10);
+  }
+
+  /* 2H. Olivier centenaire (tronc noueux torsadé + feuillage vert-argenté + muret de pierres sèches) */
+  function arbre_olivier(m, seed) {
+    const r = DS.hasard(seed);
+    const h = rng(r, 1.05, 1.28);
+    motte(m, 1.10, 1.06, { c: "#BDD086", herbes: 5 });
+    m.peint("#7C6C60", "ecorce", { e: 1.35 })
+      .membre([[-.08, -.05, 0, .30], [.10, .28, .05, .21], [-.06, .64, -.04, .16], [.04, h, 0, .12]], 8)
+      .membre([[.06, .58, .02, .11], [.52, h + .05, .16, .06]], 6)
+      .membre([[-.04, .62, -.02, .10], [-.48, h + .02, -.12, .06]], 6);
+    const O = { c: "#5E8E6E", haut: "#D8E8B4", f: "olivier", t: .76 };
+    m.houppe(0, h + .34, 0, .66, .42, .62, { ...O, n: 46, g: seed })
+      .houppe(.52, h + .18, .16, .44, .30, .42, { ...O, n: 28, g: seed + 2 })
+      .houppe(-.50, h + .16, -.12, .44, .30, .42, { ...O, n: 28, g: seed + 3 });
+    /* Petit muret bas en pierres sèches */
+    for (let i = 0; i < 4; i++) caillou(m, -.42 + i * .22, .62 - (i % 2) * .05, .11, "#CFC8BC");
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════
      3. BUISSONS & PLANTES (5 types — style Buisson DS : houppes + fleurs/baies/roseaux)
      ═══════════════════════════════════════════════════════════════════════ */
@@ -823,6 +899,23 @@ window.MondeGenerateurs = (() => {
     fleur(m, -.26, .09, .30, "#FFC2D8", 1.8);
   }
 
+  /* 3F. Lavande de Provence (touffes aromatiques violettes en épis + pierres calcaires) */
+  function buisson_lavande(m, seed) {
+    const r = DS.hasard(seed);
+    const col = pick(r, [["#7A5EC8", "#C8B4FF"], ["#8E58C2", "#E0B8FF"], ["#6468C8", "#B6C2FF"]]);
+    motte(m, .96, .92, { c: "#B8CE84", herbes: 5 });
+    const O = { c: "#56886C", haut: "#A8CCA8", f: "olivier", t: .85, vent: .2 };
+    [[-.24, .10], [.26, .06], [0, -.20]].forEach(([bx, bz], k) => {
+      m.houppe(bx, .20, bz, .32, .20, .30, { ...O, n: 22, g: seed + k * 5 });
+      tourne(7, (s, c, a, i) => {
+        const rad = .10 + (i % 3) * .07, eh = .46 + (i % 2) * .12;
+        m.peint("#5E8E68", "uni").membre([[bx + s * .05, .12, bz + c * .05, .016], [bx + s * rad, eh, bz + c * rad, .012]], 5);
+        m.peint(col[0], "poil", { haut: col[1] }).boule(bx + s * rad, eh + .04, bz + c * rad, .042, .11, .042, 6);
+      }, k * .4);
+    });
+    caillou(m, .52, .38, .10, "#E2DAD0");
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════
      4. PIERRES & ROCHERS (5 types — VRAIES formes anguleuses facettées stylisées, zéro patate ronde !)
      ═══════════════════════════════════════════════════════════════════════ */
@@ -843,6 +936,7 @@ window.MondeGenerateurs = (() => {
   /* 4A. Rochers facettés & mousse (3 blocs anguleux imbriqués + gradins mousse + lierre + champignons) */
   function pierre_mousse(m, seed) {
     const r = DS.hasard(seed);
+    motte(m, 1.08, .98, { herbes: 5 });
     const base = pick(r, ["#8C909A", "#9A9692", "#7E8694"]);
     const clair = pick(r, ["#D8D6D0", "#E2DCD2", "#CED2D8"]);
     /* 3 masses rocheuses anguleuses imbriquées à angles vifs */
@@ -857,11 +951,11 @@ window.MondeGenerateurs = (() => {
     [[-.36, .64, .36, .34], [.06, .56, .48, .38], [.44, .46, .46, .30]].forEach(([x, y, z, s], i) =>
       m.carte([x, y, z], [x * .8, .3, z], s * 1.2, { spin: i * 1.1, o: [x * .4, y - .2, z * .4] })
     );
-    /* Petits champignons rouges au pied */
-    [[.24, .58, 1], [.34, .64, .75]].forEach(([x, z, s]) => {
-      m.peint("#EFE8DC", "uni").tour([[.03 * s, 0], [.022 * s, .11 * s]], 6);
-      m.peint("#D4544C", "uni").tour([[.08 * s, .10 * s], [.06 * s, .16 * s], [0, .18 * s]], 7);
-    });
+    /* Petits champignons rouges bien placés au pied */
+    [[.24, .58, 1], [.38, .66, .75]].forEach(([x, z, s]) => m.dans({ x, y: .02, z }, q => {
+      q.peint("#EFE8DC", "uni").tour([[.03 * s, 0], [.022 * s, .11 * s]], 6);
+      q.peint("#D4544C", "uni").tour([[.08 * s, .10 * s], [.06 * s, .16 * s], [0, .18 * s]], 7);
+    }));
     brins(m, -.48, .66, .75); brins(m, .72, .06, .7);
   }
 
@@ -908,6 +1002,7 @@ window.MondeGenerateurs = (() => {
   /* 4D. Géode & Cristaux Prismatiques sur Basalte (colonnes hexagonales sombres + 9 cristaux acérés) */
   function pierre_cristal(m, seed) {
     const r = DS.hasard(seed);
+    motte(m, 1.02, .96, { c: "#6A7282", t: "pierre", sol: "#444654", herbes: 2 });
     const pal = pick(r, [["#2CA4CC", "#B8FAFF"], ["#784CC8", "#ECD0FF"], ["#2CB47E", "#C2FFE4"], ["#CC4478", "#FFC8DE"]]);
     /* Socle en colonnes basaltiques hexagonales sombres */
     blocRoche(m, 0, 0, 0, .72, 0, .64, .42, "#4A4C5C", "#7C8094", 6, .1);
@@ -943,6 +1038,154 @@ window.MondeGenerateurs = (() => {
     m.peint("#629E5E", "lierre", { net: 1 }).carte([-.18, .92, .42], [0, .2, 1], .44, { o: [0, .6, 0] });
   }
 
+  /* 4F. Arche rocheuse naturelle (pont géologique facetté + crête herbeuse & lierre suspendu) */
+  function pierre_arche(m, seed) {
+    const r = DS.hasard(seed);
+    const cols = pick(r, [["#8E8880", "#D8D2C6"], ["#7E8896", "#CFD6E0"], ["#B08064", "#E6BE9E"]]);
+    motte(m, 1.38, .96, { herbes: 5 });
+    [-1, 1].forEach(s => {
+      blocRoche(m, s * .76, 0, 0, .44, 0, .38, 1.28, cols[0], cols[1], 5, s * .6);
+      blocRoche(m, s * .46, .78, 0, .38, 0, .34, .66, cols[0], cols[1], 5, s * 1.1);
+    });
+    m.dans({ x: 0, y: 1.14, z: 0, rz: rng(r, -.05, .05) }, q => {
+      q.peint(cols[0], "falaise", { haut: cols[1] }).boite(0, 0, 0, 1.18, .34, .56, { r: .08 });
+      q.peint("#6FAE5E", "herbe", { haut: "#BCE088" }).boite(0, .32, 0, 1.06, .08, .48, { r: .04 });
+    });
+    m.peint("#629E5E", "lierre", { net: 1 }).carte([-.16, 1.02, .30], [0, -.2, 1], .46, { o: [0, 1.2, 0] });
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     5. MOBILIER & PROPS DE VILLAGE (inspirés des planches ref objet !)
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  /* 5A. Bibliothèque sylvestre courbe & Grimoires (inspirée de la réf low-poly bookshelf !) */
+  function prop_bibliotheque(m, seed) {
+    const r = DS.hasard(seed);
+    const bois = pick(r, ["#7C5238", "#684430", "#8A5E40"]);
+    const fond = "#4E3222";
+    motte(m, .98, .86, { c: "#CFC4B0", t: "pierre", sol: "#8E8276", herbes: 0 });
+    /* Montants courbes organiques en S + fond + corniche */
+    const wave = [[-.52, 0], [-.58, .48], [-.48, .98], [-.56, 1.48], [-.50, 1.88]];
+    [-1, 1].forEach(s => {
+      for (let i = 0; i < 4; i++) {
+        const y0 = wave[i][1], y1 = wave[i + 1][1];
+        const x0 = s * Math.abs(wave[i][0]), x1 = s * Math.abs(wave[i + 1][0]);
+        m.peint(bois, "bois", { e: 1.4 }).loft([[y0, .07, .24, x0, 0], [y1, .07, .24, x1, 0]], 4, { ph: Math.PI / 4, vif: 1 });
+      }
+      /* Pieds sculptés */
+      m.peint(bois, "bois").boite(s * .48, -.02, .16, .12, .12, .12).boite(s * .48, -.02, -.16, .12, .12, .12);
+    });
+    m.peint(fond, "bois", { e: 1.6 }).boite(0, .08, -.18, 1.02, 1.78, .06);
+    m.peint(bois, "bois", { e: 1.4 }).boite(0, 1.84, 0, 1.14, .10, .52, { r: .03 });
+    [0.08, 0.54, 1.02, 1.46].forEach(sy => m.peint(bois, "bois").boite(0, sy, 0, 1.02, .06, .46));
+    /* Grimoires colorés droits & penchés + parchemin scellé */
+    const bookCols = ["#B83E44", "#36689E", "#468858", "#784898", "#C88A38", "#388884"];
+    [0.60, 1.08, 1.52].forEach((sy, row) => {
+      let bx = -.40;
+      for (let b = 0; b < 6; b++) {
+        if (r() < .22) { bx += .12; continue; }
+        const bw = rng(r, .065, .095), bh = rng(r, .26, .35), tilt = (b === 5 && row !== 1) ? -.28 : 0;
+        const bc = pick(r, bookCols);
+        m.dans({ x: bx + bw / 2, y: sy + bh / 2, z: .02, rz: tilt }, q => {
+          q.peint(bc, "papier").boite(0, -bh / 2, 0, bw, bh, .28);
+          q.peint(K.or, "metal").boite(0, 0, .142, bw * .8, .03, .01);
+        });
+        bx += bw + .018;
+        if (bx > .36) break;
+      }
+    });
+    /* Parchemin roulé à sceau rouge sur l'étagère basse + grimoire au sol */
+    m.dans({ x: .04, y: .18, z: .06, rz: Math.PI / 2 }, q => {
+      q.peint("#F2E6CE", "papier").tour([[.05, -.18], [.05, .18]], 8);
+      q.peint("#C83838", "uni").tour([[.058, -.03], [.058, .03]], 8);
+    });
+    m.dans({ x: .42, y: .03, z: .42, ry: .45 }, q => {
+      q.peint("#3A785E", "papier").boite(0, 0, 0, .26, .07, .32);
+      q.peint(K.or, "metal").boite(0, .038, 0, .14, .015, .18);
+    });
+  }
+
+  /* 5B. Étal de marché (auvent rayé, comptoir bois, caisses de fruits & lanterne chaude) */
+  function prop_etal(m, seed) {
+    const r = DS.hasard(seed);
+    const toile = pick(r, ["#C84C48", "#3E789E", "#528E64", "#84589E"]);
+    motte(m, 1.25, 1.05, { herbes: 4 });
+    /* Comptoir bois & 4 poteaux */
+    m.peint("#8A5E42", "bois", { e: 1.8 }).boite(0, -.02, 0, 1.62, .72, .76);
+    m.peint("#A67856", "bois").boite(0, .70, .04, 1.74, .08, .88);
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => m.peint("#6E4A34", "bois").boite(sx * .76, .70, sz * .34, .08, 1.06, .08)));
+    /* Auvent incliné rayé + lambrequin avant */
+    m.dans({ x: 0, y: 1.72, z: .04, rx: .22 }, q => {
+      q.peint(toile, "rayures", { e: 2.2 }).boite(0, 0, 0, 1.88, .07, 1.12);
+      q.peint("#FAF4E8", "papier").boite(0, -.09, .54, 1.86, .12, .04);
+    });
+    /* Paniers de fruits colorés sur l'étal + lanterne suspendue */
+    [[-.48, "#D84840"], [0, "#EE9A38"], [.48, "#82B848"]].forEach(([px, fc]) => {
+      m.peint("#B8885C", "bois").boite(px, .78, .06, .42, .12, .48);
+      for (let i = 0; i < 5; i++) m.peint(fc, "uni").boule(px + ((i % 3) - 1) * .10, .92, .06 + (i > 2 ? .09 : -.07), .065, .06, .065, 6);
+    });
+    m.peint("#FFE28A", "lueur").boite(.72, 1.38, .38, .12, .16, .12);
+    tonneau(m, -.98, -.01, .16, .82);
+  }
+
+  /* 5C. Fontaine & Puits de village (bassin octogonal pierre, eau vive, colonne à vasque ou toit de puits) */
+  function prop_fontaine(m, seed) {
+    const r = DS.hasard(seed);
+    const isWell = Math.abs(seed) % 2 === 1;
+    motte(m, 1.28, 1.28, { c: "#CFC8BC", t: "blocs", sol: "#8E8880", herbes: 4 });
+    m.peint("#D6CFC4", "blocs", { e: 2.0 }).tour([[1.02, -.02], [1.02, .42], [.86, .42], [.86, .08]], 10, { vif: 1 });
+    m.peint("#48A8C8", "eau", { haut: "#B8F2FF" }).tour([[.88, .32], [0, .34]], 10, { plan: 1 });
+    if (isWell) {
+      [-1, 1].forEach(s => m.peint("#6E4A36", "bois").boite(s * .82, .40, 0, .10, 1.08, .10));
+      m.peint("#5A3C2C", "bois").dans({ x: 0, y: 1.18, z: 0, rz: Math.PI / 2 }, q => q.tour([[.07, -.82], [.07, .82]], 8));
+      toit2Pans(m, 1.44, 1.92, .62, 1.06, pick(r, ["#C66852", "#5E6A92"]), "tuile", "#EFE6D8", "bois", "#6E4A36");
+      m.peint("#8A5E42", "bois").tour([[.14, .68], [.16, .92]], 8);
+    } else {
+      m.peint("#EAE4DA", "cannelure").tour([[.26, .30], [.18, .98], [.48, 1.08], [.48, 1.16]], 10);
+      m.peint("#58B8D8", "eau").tour([[.44, 1.14], [.08, 1.46], [0, 1.54]], 10);
+    }
+    fleur(m, .98, .05, .44, K.rose, 1.1);
+  }
+
+  /* 5D. Coffre au trésor bardé de fer & Butin */
+  function prop_coffre(m, seed) {
+    const r = DS.hasard(seed);
+    const bois = pick(r, ["#885436", "#6E422C", "#9A623E"]);
+    const gem = pick(r, ["#48E2FF", "#FF5E98", "#6EFFA8"]);
+    motte(m, 1.05, .95, { herbes: 4 });
+    /* Corps du coffre + couvercle bombé + cerclages fer & serrure or */
+    m.peint(bois, "bois", { e: 1.8 }).boite(-.06, -.02, 0, 1.08, .54, .72);
+    m.dans({ x: -.06, y: .52, z: 0, rz: Math.PI / 2 }, q => {
+      q.peint(bois, "bois", { e: 1.8 }).tour([[.36, -.54], [.36, .54]], 10);
+      [-.42, 0, .42].forEach(bx => q.peint("#3E404C", "metal").tour([[.38, bx - .04], [.38, bx + .04]], 10, { ferme: 0 }));
+    });
+    [-.48, -.06, .36].forEach(bx => m.peint("#3E404C", "metal").boite(bx, -.02, 0, .08, .55, .76));
+    m.peint(K.or, "metal").boite(-.06, .40, .38, .18, .22, .06);
+    /* Bourse, lingots & cristal lumineux à côté */
+    m.peint(K.or, "metal").boite(.62, -.01, .22, .22, .08, .12).boite(.60, .07, .22, .20, .08, .11);
+    m.peint(gem, "lueur").loft([[0, .10, .10, .58, -.16], [.34, .08, .08, .58, -.16], [.48, 0, 0, .58, -.16]], 6, { vif: 1 });
+  }
+
+  /* 5E. Réverbère en fer forgé & Banc de square */
+  function prop_lampadaire(m, seed) {
+    const r = DS.hasard(seed);
+    const banc = pick(r, ["#527E66", "#8A563E", "#4E6886"]);
+    motte(m, 1.15, 1.0, { herbes: 5 });
+    /* Lampadaire à crosse & lanterne chaude */
+    m.peint("#383A46", "metal")
+      .tour([[.16, -.02], [.13, .24], [.07, .36], [.055, 2.05]], 8)
+      .membre([[-.52, 2.02, 0, .045], [-.26, 2.28, 0, .038], [.02, 2.22, 0, .032]], 6);
+    m.peint("#FFE494", "lueur").boite(.02, 1.94, 0, .20, .26, .20);
+    m.peint("#383A46", "metal").loft([[2.20, .16, .16, .02, 0], [2.36, 0, 0, .02, 0]], 4, { ph: Math.PI / 4, vif: 1 });
+    /* Banc en bois & fonte au pied */
+    m.dans({ x: .14, y: 0, z: .10 }, q => {
+      [-1, 1].forEach(s => q.peint("#383A46", "metal").boite(s * .48, -.02, 0, .07, .36, .42).boite(s * .48, .32, -.17, .07, .42, .07));
+      q.peint(banc, "bois").boite(0, .32, .02, 1.14, .06, .38).boite(0, .54, -.16, 1.14, .26, .06);
+    });
+    m.houppe(-.72, .22, -.24, .28, .24, .26, { c: "#4C8A62", haut: "#C6E294", n: 22, t: .85 });
+    fleur(m, -.64, .42, -.08, K.rose, 1.1);
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════
      5. DIORAMA COMPLET (îlot village combinant maison + arbres + buissons + pierres DS)
      ═══════════════════════════════════════════════════════════════════════ */
@@ -962,6 +1205,17 @@ window.MondeGenerateurs = (() => {
     /* Buissons & rochers */
     m.dans({ x: 1.48, y: .03, z: 1.24, s: .76, ry: r() * TAU }, q => buisson_fleurs(q, seed + 44));
     m.dans({ x: 2.05, y: .03, z: 1.55, s: .68, ry: r() * TAU }, q => pierre_mousse(q, seed + 55));
+  }
+
+  /* 6B. Diorama Sanctuaire & Sakura (tholos/ruines + cerisier en fleurs + cristaux + fontaine) */
+  function diorama_sanctuaire(m, seed) {
+    const r = DS.hasard(seed);
+    motte(m, 3.35, 3.15, { c: "#A4CE88", herbes: 12 });
+    m.dans({ x: -.25, y: .03, z: -.45, s: .82 }, q => { q._sansMotte = true; temple(q, (seed | 0) * 3 + 1); });
+    m.dans({ x: 1.95, y: .03, z: -.55, s: .84, ry: r() * TAU }, q => { q._sansMotte = true; arbre_cerisier(q, seed + 7); });
+    m.dans({ x: -2.02, y: .03, z: .85, s: .76, ry: r() * TAU }, q => { q._sansMotte = true; pierre_menhir(q, seed + 13); });
+    m.dans({ x: 1.55, y: .03, z: 1.45, s: .72, ry: r() * TAU }, q => { q._sansMotte = true; pierre_cristal(q, seed + 19); });
+    m.dans({ x: -.42, y: .03, z: 1.72, s: .78, ry: r() * TAU }, q => { q._sansMotte = true; buisson_lavande(q, seed + 29); });
   }
 
   /* Export .OBJ propre depuis DS.Mod */
@@ -989,25 +1243,28 @@ window.MondeGenerateurs = (() => {
     batiments: {
       nom: "Bâtiments",
       items: [
-        { id: "maison_bois",   nom: "Maison en bois",   fn: maison_bois },
-        { id: "maison_pierre", nom: "Maison en pierre", fn: maison_pierre },
-        { id: "maison_marbre", nom: "Villa en marbre",  fn: maison_marbre },
-        { id: "chateau",       nom: "Château fort",     fn: chateau },
-        { id: "palais",        nom: "Palais royal",     fn: palais },
-        { id: "temple",        nom: "Temple antique",   fn: temple },
+        { id: "maison_bois",   nom: "Maison en bois",      fn: maison_bois },
+        { id: "maison_pierre", nom: "Maison en pierre",    fn: maison_pierre },
+        { id: "maison_marbre", nom: "Villa en marbre",     fn: maison_marbre },
+        { id: "moulin",        nom: "Moulin à vent",       fn: moulin },
+        { id: "chateau",       nom: "Château fort",        fn: chateau },
+        { id: "palais",        nom: "Palais royal",        fn: palais },
+        { id: "temple",        nom: "Temple antique",      fn: temple },
         { id: "cathedrale",    nom: "Cathédrale gothique", fn: cathedrale },
-        { id: "phare",         nom: "Phare portuaire",  fn: phare }
+        { id: "phare",         nom: "Phare portuaire",     fn: phare }
       ]
     },
     arbres: {
       nom: "Arbres",
       items: [
-        { id: "arbre_chene",    nom: "Chêne feuillu",    fn: arbre_chene },
-        { id: "arbre_sapin",    nom: "Sapin conifère",   fn: arbre_sapin },
-        { id: "arbre_cerisier", nom: "Cerisier Sakura",  fn: arbre_cerisier },
-        { id: "arbre_palmier",  nom: "Palmier tropical", fn: arbre_palmier },
-        { id: "arbre_saule",    nom: "Saule pleureur",   fn: arbre_saule },
-        { id: "arbre_bouleau",  nom: "Bouleau doré",     fn: arbre_bouleau }
+        { id: "arbre_chene",       nom: "Chêne feuillu",    fn: arbre_chene },
+        { id: "arbre_sapin",       nom: "Sapin conifère",   fn: arbre_sapin },
+        { id: "arbre_cerisier",    nom: "Cerisier Sakura",  fn: arbre_cerisier },
+        { id: "arbre_pin_parasol", nom: "Pin parasol",      fn: arbre_pin_parasol },
+        { id: "arbre_olivier",     nom: "Olivier noueux",   fn: arbre_olivier },
+        { id: "arbre_palmier",     nom: "Palmier tropical", fn: arbre_palmier },
+        { id: "arbre_saule",       nom: "Saule pleureur",   fn: arbre_saule },
+        { id: "arbre_bouleau",     nom: "Bouleau doré",     fn: arbre_bouleau }
       ]
     },
     buissons: {
@@ -1016,6 +1273,7 @@ window.MondeGenerateurs = (() => {
         { id: "buisson_rond",    nom: "Buisson sauvage",  fn: buisson_rond },
         { id: "buisson_baies",   nom: "Buisson à baies",  fn: buisson_baies },
         { id: "buisson_fleurs",  nom: "Buisson fleuri",   fn: buisson_fleurs },
+        { id: "buisson_lavande", nom: "Lavande de Provence", fn: buisson_lavande },
         { id: "buisson_haie",    nom: "Haie taillée",     fn: buisson_haie },
         { id: "buisson_fougere", nom: "Fougère & Roseau", fn: buisson_fougere }
       ]
@@ -1025,15 +1283,27 @@ window.MondeGenerateurs = (() => {
       items: [
         { id: "pierre_mousse",  nom: "Rocher moussu",     fn: pierre_mousse },
         { id: "pierre_galets",  nom: "Galets de rivière", fn: pierre_galets },
+        { id: "pierre_arche",   nom: "Arche rocheuse",    fn: pierre_arche },
         { id: "pierre_menhir",  nom: "Menhir runique",    fn: pierre_menhir },
         { id: "pierre_cristal", nom: "Amas de cristaux",  fn: pierre_cristal },
         { id: "pierre_falaise", nom: "Falaise stratifiée",fn: pierre_falaise }
       ]
     },
-    diorama: {
-      nom: "Diorama",
+    mobilier: {
+      nom: "Mobilier & Props",
       items: [
-        { id: "diorama_village", nom: "Îlot Village Complet", fn: diorama_village }
+        { id: "prop_bibliotheque", nom: "Bibliothèque & Grimoires", fn: prop_bibliotheque },
+        { id: "prop_etal",         nom: "Étal de marché",           fn: prop_etal },
+        { id: "prop_fontaine",     nom: "Fontaine & Puits",         fn: prop_fontaine },
+        { id: "prop_coffre",       nom: "Coffre au trésor",         fn: prop_coffre },
+        { id: "prop_lampadaire",   nom: "Réverbère & Banc",         fn: prop_lampadaire }
+      ]
+    },
+    diorama: {
+      nom: "Dioramas",
+      items: [
+        { id: "diorama_village",    nom: "Îlot Village Complet",  fn: diorama_village },
+        { id: "diorama_sanctuaire", nom: "Sanctuaire & Sakura",   fn: diorama_sanctuaire }
       ]
     }
   };
