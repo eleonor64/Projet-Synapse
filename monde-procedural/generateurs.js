@@ -242,58 +242,80 @@ window.MondeGenerateurs = (() => {
     caillou(m, -s * w * .45, d / 2 + .32, .09);
   }
 
-  /* 1C. Villa en marbre méditerranéenne (podium à balustrade, colonnade cannelée, belvédère, auvent rayé, amphores, bougainvillier) */
+  /* 1C. Villa méditerranéenne (textures pierre/crépi authentiques, 3 plans par graine, colonnade, belvédère, auvent, amphores) */
   function maison_marbre(m, seed) {
     const r = DS.hasard(seed);
-    const w = rng(r, 1.88, 2.18), d = rng(r, 1.48, 1.72), h = rng(r, 1.22, 1.42);
-    const marbre = K.marbre, creme = "#E4D8C6", tuile = pick(r, ["#D86E52", "#CC6046", "#E27C5A"]);
-    const volet = pick(r, ["#4E8B9E", "#5A9472", "#6A82A4"]);
+    const plan = Math.abs(seed) % 3;
+    const w = rng(r, 1.85, 2.25), d = rng(r, 1.45, 1.75), h = rng(r, 1.18, 1.44);
+    const mur = pick(r, ["#EFE5D4", "#EAD7BE", "#E8DFCE", "#F0DFC8"]);
+    const murTex = pick(r, ["taille", "blocs"]);
+    const pierre = pick(r, ["#D8CCB8", "#CFC4B2", "#DED3C0"]);
+    const tuile = pick(r, ["#D4684C", "#C45B42", "#DE7A54", "#B85644"]);
+    const volet = pick(r, ["#488496", "#548C6C", "#667DA0", "#9E5A4C"]);
 
-    motte(m, w * .95, d * 1.04, { c: "#B8D48C", herbes: 6 });
-    fondation(m, w + .32, d + .46, "#C4B8A8");
-    /* Podium 2 degrés + petit escalier d'entrée */
-    m.peint(creme, "blocs", { e: 2 }).boite(0, -.02, 0, w + .32, .16, d + .46);
-    m.peint(marbre, "marbre").boite(0, .14, 0, w + .18, .10, d + .30);
-    m.peint(marbre, "marbre").boite(0, -.02, d / 2 + .32, .74, .12, .22);
-    m.peint(marbre, "marbre").boite(0, .24, -.08, w, h, d - .18);
-    m.peint(creme, "marbre").boite(0, .24 + h, -.08, w + .16, .10, d - .02);
-    toit2Pans(m, .24 + h + .10, w + .10, .66, d - .02, tuile, "tuile", marbre, "marbre", "#C6B6A0");
-    /* Tour belvédère avec balustrade & toit 4 pans */
+    motte(m, w * .98, d * 1.06, { c: "#B8D48C", herbes: 6 });
+    fondation(m, w + .36, d + .48, "#B8AE9E");
+    /* Podium en pierre taillée (blocs texturés, jamais plastique) */
+    m.peint(pierre, "blocs", { e: 2.0 }).boite(0, -.02, 0, w + .34, .18, d + .46);
+    m.peint("#E4DACE", "blocs", { e: 2.2 }).boite(0, .16, 0, w + .18, .10, d + .30);
+    m.peint(pierre, "blocs", { e: 2.2 }).boite(0, -.02, d / 2 + .32, .78, .12, .24);
+    /* Corps principal en pierre/crépi chaud + chaînages d'angle */
+    m.peint(mur, murTex, { e: 1.8 }).boite(0, .26, -.08, w, h, d - .18);
+    m.peint(pierre, "blocs", { e: 2.2 });
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => m.boite(sx * (w / 2 - .04), .26, -.08 + sz * ((d - .18) / 2 - .04), .16, h, .16)));
+    m.peint(pierre, "blocs", { e: 2.0 }).boite(0, .26 + h, -.08, w + .16, .10, d - .02);
+    toit2Pans(m, .26 + h + .10, w + .10, rng(r, .58, .74), d - .02, tuile, "tuile", mur, murTex, "#9A7A60");
+
     const ts = r() > .5 ? 1 : -1;
-    m.peint(marbre, "marbre").boite(ts * w * .28, .24 + h, -.20, .80, .78, .80);
-    m.peint(creme, "marbre").boite(ts * w * .28, .24 + h + .76, -.20, .88, .08, .88);
-    m.peint(tuile, "tuile", { e: 1.6 }).loft([[.24 + h + .84, .68, .68, ts * w * .28, -.20], [.24 + h + 1.28, 0, 0, ts * w * .28, -.20]], 4, { ph: Math.PI / 4, vif: 1 });
-    m.peint(K.or, "metal").boule(ts * w * .28, .24 + h + 1.32, -.20, .05);
-    fenetre(m, ts * w * .28, .24 + h + .42, -.20 + .41, 0, .26, .30, "#8A6A52", { volet });
-    /* Colonnade dorique en façade + frise ocre + auvent rayé latéral */
-    for (let i = 0; i < 4; i++) dorique(m, -w / 2 + .14 + (i / 3) * (w - .28), d / 2 + .06, h, .078, .24, 10, 2);
-    m.peint(creme, "marbre").boite(0, .24 + h, d / 2 + .06, w + .16, .10, .22);
+    if (plan === 0) {
+      /* Plan 0 : Tour belvédère latérale + pergola bougainvillier */
+      m.peint(mur, "blocs", { e: 2.0 }).boite(ts * w * .30, .26 + h, -.20, .82, .80, .82);
+      m.peint(pierre, "pierre").boite(ts * w * .30, .26 + h + .78, -.20, .90, .08, .90);
+      m.peint(tuile, "tuile", { e: 1.6 }).loft([[.26 + h + .86, .70, .70, ts * w * .30, -.20], [.26 + h + 1.32, 0, 0, ts * w * .30, -.20]], 4, { ph: Math.PI / 4, vif: 1 });
+      fenetre(m, ts * w * .30, .26 + h + .42, -.20 + .42, 0, .26, .30, "#7C5E48", { volet });
+    } else if (plan === 1) {
+      /* Plan 1 : Aile latérale en L avec toit perpendiculaire + terrasse */
+      m.dans({ x: ts * (w / 2 + .36), y: 0, z: -.08, ry: Math.PI / 2 }, q => {
+        q.peint(pierre, "blocs", { e: 2.0 }).boite(0, -.02, 0, d * .74, .28, .78);
+        q.peint(mur, murTex, { e: 1.8 }).boite(0, .26, 0, d * .70, h * .76, .74);
+        toit2Pans(q, .26 + h * .76, d * .72, .44, .76, tuile, "tuile", mur, murTex, "#9A7A60");
+      });
+    } else {
+      /* Plan 2 : Étage attique en retrait à colonnade haute (loggia panoramique) */
+      m.peint(mur, "blocs", { e: 2.0 }).boite(0, .26 + h + .10, -.16, w * .62, .56, d * .54);
+      toit2Pans(m, .26 + h + .66, w * .66, .38, d * .58, tuile, "tuile", mur, "blocs", "#9A7A60");
+      fenetre(m, 0, .26 + h + .38, -.16 + d * .27 + .02, 0, .34, .28, "#7C5E48", { volet });
+    }
+    /* Colonnade dorique en façade + auvent rayé + amphores + bougainvillier */
+    for (let i = 0; i < 4; i++) dorique(m, -w / 2 + .14 + (i / 3) * (w - .28), d / 2 + .06, h, .078, .26, 10, 2);
+    m.peint(pierre, "blocs", { e: 2.0 }).boite(0, .26 + h, d / 2 + .06, w + .16, .10, .22);
     m.dans({ x: -ts * (w / 2 + .24), y: .98, z: -.06, rz: ts * .36 }, q => q.peint(volet, "rayures", { e: 2.2 }).boite(0, 0, 0, .54, .05, .86));
-    m.peint("#7A5238", "bois").boite(0, .24, d / 2 - .16, .48, .80, .06);
-    [-1, 1].forEach(sx => fenetre(m, sx * w * .32, .82, d / 2 - .16, 0, .26, .34, "#8A6A52", { volet, fleurs: K.rose }));
-    /* Amphores en terre cuite sur les marches + bougainvillier fleuri */
-    [-1, 1].forEach(sx => m.peint("#C66A4A", "uni").dans({ x: sx * .48, y: .24, z: d / 2 + .14 }, q => q.tour([[.05, 0], [.10, .12], [.08, .24], [.04, .30], [.06, .34]], 8)));
-    m.houppe(-ts * (w / 2 - .06), .24 + h - .04, d / 2 + .08, .34, .28, .30, { c: "#C44678", haut: "#FFA8CA", f: "lierre", n: 28, t: .85 });
+    m.peint("#7A5238", "bois").boite(0, .26, d / 2 - .16, .48, .80, .06);
+    [-1, 1].forEach(sx => fenetre(m, sx * w * .32, .84, d / 2 - .16, 0, .26, .34, "#7C5E48", { volet, fleurs: K.rose }));
+    [-1, 1].forEach(sx => m.peint("#C66A4A", "taille").dans({ x: sx * .48, y: .26, z: d / 2 + .14 }, q => q.tour([[.05, 0], [.10, .12], [.08, .24], [.04, .30], [.06, .34]], 8)));
+    m.houppe(-ts * (w / 2 - .06), .26 + h - .04, d / 2 + .08, .34, .28, .30, { c: "#C44678", haut: "#FFA8CA", f: "lierre", n: 28, t: .85 });
     m.peint("#5E9A6E", "lierre", { net: 1 }).carte([-ts * (w / 2 - .06), .75, d / 2 + .14], [0, .1, 1], .38, { h: .74 });
   }
 
-  /* 1D. Château fort (sans douve flottante sur carte ! Fondation rocheuse profonde + 4 tours machicoulis + donjon à 4 échauguettes) */
+  /* 1D. Château fort (3 archétypes par graine : Forteresse carrée / Citadelle à donjon cylindrique / Château Renaissance) */
   function chateau(m, seed) {
     const r = DS.hasard(seed);
-    const P = pick(r, ["#E4DED4", "#DCD8D0", "#E8E0D4"]), C = "#CFC8C4";
-    const toitC = pick(r, ["#5E6A92", "#4E6892", "#6872A0"]);
-    const drapeau = pick(r, [K.jaune, K.rouge, "#5A90D6"]);
+    const arch = Math.abs(seed) % 3;
+    const P = pick(r, ["#DFD8CC", "#D2D0CE", "#E4D9C6", "#CCC8C4"]), C = "#B4AEA8";
+    const toitC = pick(r, ["#526088", "#465E84", "#685878", "#9E5244"]);
+    const drapeau = pick(r, [K.jaune, K.rouge, "#4E88D4", "#54A478"]);
+    const W = rng(r, 2.25, 2.68), D = rng(r, 1.95, 2.35), wallH = rng(r, .96, 1.24);
 
     if (m._sansMotte) {
-      fondation(m, 2.75, 2.45, "#9A9490");
+      fondation(m, W + .32, D + .32, "#928C86");
     } else {
       m.peint("#A58C8C", "pierre").loft([[-.52, 1.45, 1.35], [-.18, 2.25, 2.10]], 16, { tours: 6 });
       m.peint(K.ciel, "eau").loft([[-.20, 2.30, 2.15], [-.08, 2.32, 2.17], [-.07, 0, 0]], 16, { plan: 1 });
     }
-    const W = 2.45, D = 2.15, wallH = 1.08;
+    /* Remparts & créneaux */
     m.peint(P, "blocs", { e: 2.2 }).boite(0, -.10, 0, W, wallH, D);
     m.peint(C, "blocs", { e: 2.2 }).boite(0, wallH - .10, 0, W + .12, .08, D + .12);
-    m.peint(P);
+    m.peint(P, "pierre");
     for (let x = -W / 2 + .22; x <= W / 2 - .22; x += .28) {
       if (Math.abs(x) > .34) m.boite(x, wallH - .02, D / 2 + .02, .14, .14, .10);
       m.boite(x, wallH - .02, -D / 2 - .02, .14, .14, .10);
@@ -301,66 +323,118 @@ window.MondeGenerateurs = (() => {
     for (let z = -D / 2 + .22; z <= D / 2 - .22; z += .28) {
       m.boite(W / 2 + .02, wallH - .02, z, .10, .14, .14).boite(-W / 2 - .02, wallH - .02, z, .10, .14, .14);
     }
-    m.peint(P, "blocs", { e: 2.2 }).boite(0, .20, .06, W - .44, .95, .82);
-    m.dans({ x: 0, y: 0, z: .06, ry: Math.PI / 2 }, q => toit2Pans(q, 1.15, .86, .52, W - .36, toitC, "tuile", P, "blocs", "#4A5474"));
-    m.peint(P, "blocs", { e: 2.2 }).boite(0, .26, .24, .82, 1.04, 1.08);
-    toit2Pans(m, 1.30, .86, .48, 1.12, toitC, "tuile", P, "blocs", "#4A5474");
 
-    [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
-      const tx = sx * (W / 2 + .05), tz = sz * (D / 2 + .05), tr = .36, th = wallH + .44 + (sz < 0 ? .22 : 0);
-      m.peint(P, "blocs", { e: 2.4 }).loft([[-.12, tr * 1.16, tr * 1.16, tx, tz], [.20, tr, tr, tx, tz], [th, tr, tr, tx, tz]], 14, { tours: 4 });
-      m.peint(C).loft([[th - .02, tr, tr, tx, tz], [th + .10, tr * 1.16, tr * 1.16, tx, tz]], 14, { ferme: 0 });
-      tourne(12, (s, k) => m.peint(P).boite(tx + s * tr * 1.06, th + .02, tz + k * tr * 1.06, .06, .10, .06));
-      m.peint(P, "blocs", { e: 2.4 }).loft([[th + .10, tr * 1.18, tr * 1.18, tx, tz], [th + .24, tr * 1.18, tr * 1.18, tx, tz]], 14, { tours: 4 });
-      tourne(10, (s, k, a) => m.peint(P).dans({ x: tx + s * tr * 1.1, y: th + .24, z: tz + k * tr * 1.1, ry: a }, q => q.boite(0, 0, 0, .12, .12, .08)));
-      m.peint(toitC, "tuile", { e: 1.8 }).loft([[th + .24, tr * .98, tr * .98, tx, tz], [th + .66, tr * .48, tr * .48, tx, tz], [th + 1.06, 0, 0, tx, tz]], 12, { tours: 4 });
+    const addTower = (tx, tz, tr, th, conical = true, seg = 12) => {
+      m.peint(P, "blocs", { e: 2.4 }).loft([[-.12, tr * 1.16, tr * 1.16, tx, tz], [.20, tr, tr, tx, tz], [th, tr, tr, tx, tz]], seg, { tours: 4 });
+      m.peint(C, "pierre").loft([[th - .02, tr, tr, tx, tz], [th + .10, tr * 1.16, tr * 1.16, tx, tz]], seg, { ferme: 0 });
+      m.peint(P, "blocs", { e: 2.4 }).loft([[th + .10, tr * 1.18, tr * 1.18, tx, tz], [th + .24, tr * 1.18, tr * 1.18, tx, tz]], seg, { tours: 4 });
+      tourne(10, (s, k, a) => m.peint(P, "pierre").dans({ x: tx + s * tr * 1.1, y: th + .24, z: tz + k * tr * 1.1, ry: a }, q => q.boite(0, 0, 0, .12, .12, .08)));
+      if (conical) {
+        m.peint(toitC, "tuile", { e: 1.8 }).loft([[th + .24, tr * 1.02, tr * 1.02, tx, tz], [th + .68, tr * .48, tr * .48, tx, tz], [th + 1.10, 0, 0, tx, tz]], seg, { tours: 4 });
+        m.peint(K.bois).membre([[tx, th + 1.06, tz, .018], [tx, th + 1.44, tz, .014]], 5);
+        m.peint(drapeau, "uni", { vent: .35 }).plaque([[tx + .01, th + 1.20], [tx + .34, th + 1.25], [tx + .26, th + 1.32], [tx + .34, th + 1.39], [tx + .01, th + 1.42]], tz - .01, tz + .01);
+      } else {
+        m.peint(K.bois).membre([[tx, th + .24, tz, .02], [tx, th + .92, tz, .015]], 5);
+        m.peint(drapeau, "uni", { vent: .35 }).plaque([[tx + .01, th + .62], [tx + .36, th + .68], [tx + .28, th + .76], [tx + .36, th + .84], [tx + .01, th + .88]], tz - .01, tz + .01);
+      }
       m.peint(K.nuit); [[-.4, .75], [.35, .95]].forEach(([a, y]) => m.dans({ x: tx, y, z: tz, ry: a }, q => q.boite(0, 0, tr + .01, .06, .22, .03)));
-      m.peint(K.bois).membre([[tx, th + 1.02, tz, .018], [tx, th + 1.40, tz, .014]], 5);
-      m.peint(drapeau, "uni", { vent: .35 }).plaque([[tx + .01, th + 1.16], [tx + .32, th + 1.21], [tx + .25, th + 1.28], [tx + .32, th + 1.35], [tx + .01, th + 1.38]], tz - .01, tz + .01);
-    }));
+    };
 
-    const kW = 1.08, kH = 2.18, kz = -.48;
-    m.peint(P, "blocs", { e: 2.2 }).boite(0, .10, kz, kW, kH, kW);
-    m.peint(C, "blocs", { e: 2.2 }).boite(0, .10 + kH, kz, kW + .16, .14, kW + .16);
-    m.peint(toitC, "tuile", { e: 1.6 }).loft([[.24 + kH, .84, .84, 0, kz], [.24 + kH + .96, 0, 0, 0, kz]], 4, { ph: Math.PI / 4, vif: 1, tours: 4 });
-    [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
-      const ex = sx * (kW / 2 + .04), ez = kz + sz * (kW / 2 + .04);
-      m.peint(P, "blocs", { e: 2.6 }).loft([[kH - .12, .11, .11, ex, ez], [kH + .28, .15, .15, ex, ez]], 8, { tours: 2 });
-      m.peint(toitC, "tuile", { e: 2 }).loft([[kH + .28, .19, .19, ex, ez], [kH + .66, 0, 0, ex, ez]], 8);
-    }));
-    fenetre(m, 0, kH - .24, kz + kW / 2 + .02, 0, .20, .28, "#4A4448");
+    if (arch === 0) {
+      /* Archétype 0 : Forteresse carrée classique à 4 tours + Donjon carré à 4 échauguettes */
+      [-1, 1].forEach(sx => [-1, 1].forEach(sz => addTower(sx * (W / 2 + .05), sz * (D / 2 + .05), .36, wallH + .42 + (sz < 0 ? .24 : 0), true, 12)));
+      m.peint(P, "blocs", { e: 2.2 }).boite(0, .20, .06, W - .44, .95, .82);
+      m.dans({ x: 0, y: 0, z: .06, ry: Math.PI / 2 }, q => toit2Pans(q, 1.15, .86, .52, W - .36, toitC, "tuile", P, "blocs", "#4A5474"));
+      const kW = rng(r, 1.0, 1.22), kH = rng(r, 2.05, 2.45), kz = -.48;
+      m.peint(P, "blocs", { e: 2.2 }).boite(0, .10, kz, kW, kH, kW);
+      m.peint(C, "blocs", { e: 2.2 }).boite(0, .10 + kH, kz, kW + .16, .14, kW + .16);
+      m.peint(toitC, "tuile", { e: 1.6 }).loft([[.24 + kH, kW * .78, kW * .78, 0, kz], [.24 + kH + .98, 0, 0, 0, kz]], 4, { ph: Math.PI / 4, vif: 1, tours: 4 });
+      [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
+        const ex = sx * (kW / 2 + .04), ez = kz + sz * (kW / 2 + .04);
+        m.peint(P, "blocs", { e: 2.6 }).loft([[kH - .12, .11, .11, ex, ez], [kH + .28, .15, .15, ex, ez]], 8, { tours: 2 });
+        m.peint(toitC, "tuile", { e: 2 }).loft([[kH + .28, .19, .19, ex, ez], [kH + .66, 0, 0, ex, ez]], 8);
+      }));
+      fenetre(m, 0, kH - .24, kz + kW / 2 + .02, 0, .20, .28, "#4A4448");
+    } else if (arch === 1) {
+      /* Archétype 1 : Citadelle asymétrique (énorme donjon cylindrique crénelé + barbacane jumelle devant) */
+      const side = r() > .5 ? 1 : -1;
+      addTower(side * .48, -.42, .64, wallH + 1.55, false, 14);
+      addTower(-side * (W / 2 + .04), -D / 2, .38, wallH + .68, true, 10);
+      [-1, 1].forEach(sx => addTower(sx * .56, D / 2 + .18, .28, wallH + .45, true, 10));
+      m.peint(P, "blocs", { e: 2.2 }).boite(-side * .42, .15, -.15, 1.15, 1.25, 1.15);
+      toit2Pans(m, 1.40, 1.18, .62, 1.18, toitC, "tuile", P, "blocs", "#4A5474", { lucarne: 1 });
+    } else {
+      /* Archétype 2 : Château-Palais Renaissance (haut logis central à lucarnes + 2 tours octogonales) */
+      [-1, 1].forEach(sx => addTower(sx * (W / 2 + .08), D / 2 - .12, .42, wallH + .78, true, 8));
+      m.peint(P, "blocs", { e: 2.0 }).boite(0, .12, -.24, W - .20, 1.58, 1.12);
+      toit2Pans(m, 1.70, W - .14, .88, 1.16, toitC, "tuile", P, "blocs", "#4A5474", { lucarne: 1 });
+      [-.68, 0, .68].forEach(fx => {
+        fenetre(m, fx, .72, .34, 0, .24, .32, "#544844");
+        fenetre(m, fx, 1.28, .34, 0, .24, .32, "#544844");
+      });
+    }
 
-    m.peint(C).plaque([[-.28, -.08], [.28, -.08], [.28, .44], [.14, .64], [0, .72], [-.14, .64], [-.28, .44]], D / 2, D / 2 + .06);
+    /* Porte voûtée + pont-levis bois & chaînes */
+    m.peint(C, "pierre").plaque([[-.28, -.08], [.28, -.08], [.28, .44], [.14, .64], [0, .72], [-.14, .64], [-.28, .44]], D / 2, D / 2 + .06);
     m.peint(K.nuit).plaque([[-.20, -.08], [.20, -.08], [.20, .42], [.10, .56], [0, .62], [-.10, .56], [-.20, .42]], D / 2 + .02, D / 2 + .08);
     m.peint(K.bois, "bois", { e: 2 }).boite(0, -.08, D / 2 + .56, .42, .06, 1.05);
     m.peint(K.nuit);
     [-1, 1].forEach(s => m.membre([[s * .18, -.02, D / 2 + 1.02, .013], [s * .19, .50, D / 2 + .08, .013]], 4));
   }
 
-  /* 1E. Palais royal (fondation profonde, façade marbre, coupoles turquoise nervurées or, grand escalier, topiaires) */
+  /* 1E. Palais royal (textures pierre taillée/blocs riches + 3 archétypes par graine : 3 Coupoles / Renaissance Pavillons / Palais à Campaniles) */
   function palais(m, seed) {
     const r = DS.hasard(seed);
-    const W = 2.9, D = 1.6, H = 1.35;
-    const coupole = pick(r, ["#488EA0", "#547AA8", "#7C64A4"]);
+    const arch = Math.abs(seed) % 3;
+    const W = rng(r, 2.75, 3.25), D = rng(r, 1.50, 1.82), H = rng(r, 1.25, 1.52);
+    const mur = pick(r, ["#EFE6D8", "#EAE0CE", "#F2E4D4", "#E6DFD6"]);
+    const trim = pick(r, ["#DCD0BC", "#D4C6B0", "#E0D4C2"]);
+    const coupole = pick(r, ["#3E869A", "#4C72A4", "#765C9E", "#528E76", "#B85C4C"]);
 
-    motte(m, 2.15, 1.55, { c: "#B2D28A", herbes: 6 });
-    fondation(m, W + .34, D + .34, "#C6BEB2");
-    m.peint("#E6DAC6", "blocs", { e: 2 }).boite(0, -.02, 0, W + .32, .26, D + .32);
-    for (let s = 0; s < 3; s++) m.peint(K.marbre, "marbre").boite(0, -.02 + s * .08, D / 2 + .18 + (2 - s) * .13, 1.25 - s * .08, .08, .16);
-    m.peint(K.marbre, "marbre").boite(0, .24, 0, W, H, D);
-    [-1, 1].forEach(sx => {
-      const ax = sx * (W / 2 - .36);
-      m.peint(K.marbre, "marbre").boite(ax, .24, .12, .76, H + .14, D + .18);
-      m.peint("#E6DAC6", "marbre").boite(ax, .24 + H + .14, .12, .84, .09, D + .26);
-      m.peint(coupole, "tuile", { e: 1.6 }).loft([[.24 + H + .23, .36, .36, ax, .12], [.24 + H + .42, .34, .34, ax, .12], [.24 + H + .62, .22, .22, ax, .12], [.24 + H + .74, 0, 0, ax, .12]], 14, { tours: 4 });
-      m.peint(K.or, "metal").tour([[.03, .24 + H + .72], [.01, .24 + H + .96]], 6);
-    });
+    motte(m, 2.20, 1.60, { c: "#B2D28A", herbes: 6 });
+    fondation(m, W + .36, D + .36, "#B6AEA2");
+    m.peint(trim, "blocs", { e: 2.0 }).boite(0, -.02, 0, W + .32, .26, D + .32);
+    for (let s = 0; s < 3; s++) m.peint(mur, "blocs", { e: 2.2 }).boite(0, -.02 + s * .08, D / 2 + .18 + (2 - s) * .13, 1.30 - s * .08, .08, .16);
+    /* Corps principal en pierre taillée (blocs, zéro plastique plat !) */
+    m.peint(mur, "blocs", { e: 2.0 }).boite(0, .24, 0, W, H, D);
     m.peint(K.or, "metal").boite(0, .24 + H, 0, W + .14, .09, D + .14);
-    m.peint(K.marbre, "cannelure").tour([[.62, .24 + H + .09], [.60, .24 + H + .48]], 16, { tours: 5 });
-    m.peint(coupole, "tuile", { e: 1.5 }).tour([[.62, .24 + H + .48], [.60, .24 + H + .72], [.46, .24 + H + .98], [.22, .24 + H + 1.20], [0, .24 + H + 1.32]], 16, { tours: 5 });
-    m.peint(K.or, "metal").tour([[.11, .24 + H + 1.30], [.10, .24 + H + 1.46], [.03, .24 + H + 1.50], [.01, .24 + H + 1.78]], 8);
-    for (let i = 0; i < 4; i++) dorique(m, -.50 + i * .333, D / 2 + .18, H - .04, .065, .24, 10, 2);
-    m.peint("#B8505E", "uni").plaque([[-.66, .24 + H + .04], [.66, .24 + H + .04], [0, .24 + H + .42]], D / 2 - .06, D / 2 + .26);
+
+    if (arch === 0) {
+      /* Archétype 0 : Palais à 3 Coupoles nervurées */
+      [-1, 1].forEach(sx => {
+        const ax = sx * (W / 2 - .36);
+        m.peint(mur, "blocs", { e: 2.0 }).boite(ax, .24, .12, .78, H + .14, D + .18);
+        m.peint(trim, "pierre").boite(ax, .24 + H + .14, .12, .86, .09, D + .26);
+        m.peint(coupole, "tuile", { e: 1.6 }).loft([[.24 + H + .23, .38, .38, ax, .12], [.24 + H + .44, .36, .36, ax, .12], [.24 + H + .66, .22, .22, ax, .12], [.24 + H + .78, 0, 0, ax, .12]], 14, { tours: 4 });
+        m.peint(K.or, "metal").tour([[.03, .24 + H + .76], [.01, .24 + H + 1.02]], 6);
+      });
+      m.peint(mur, "cannelure").tour([[.64, .24 + H + .09], [.62, .24 + H + .50]], 16, { tours: 5 });
+      m.peint(coupole, "tuile", { e: 1.5 }).tour([[.64, .24 + H + .50], [.62, .24 + H + .76], [.46, .24 + H + 1.04], [.22, .24 + H + 1.24], [0, .24 + H + 1.38]], 16, { tours: 5 });
+      m.peint(K.or, "metal").tour([[.11, .24 + H + 1.36], [.10, .24 + H + 1.52], [.03, .24 + H + 1.56], [.01, .24 + H + 1.84]], 8);
+    } else if (arch === 1) {
+      /* Archétype 1 : Palais Renaissance à 2 Hauts Pavillons Mansardés */
+      [-1, 1].forEach(sx => {
+        const ax = sx * (W / 2 - .34);
+        m.peint(mur, "blocs", { e: 2.0 }).boite(ax, .24, .18, .86, H + .32, D + .28);
+        m.peint(coupole, "tuile", { e: 1.8 }).loft([[.24 + H + .32, .74, .78, ax, .18], [.24 + H + .96, .34, .38, ax, .18], [.24 + H + 1.12, 0, 0, ax, .18]], 4, { ph: Math.PI / 4, vif: 1, tours: 4 });
+        m.peint(K.or, "metal").boite(ax, .24 + H + 1.10, .18, .08, .28, .08);
+      });
+      toit2Pans(m, .24 + H + .09, W - 1.2, .56, D + .08, coupole, "tuile", mur, "blocs", trim, { lucarne: 1 });
+    } else {
+      /* Archétype 2 : Palais Vénitien / Oriental (coupole bulbeuse dorée + 2 hauts campaniles d'angle) */
+      [-1, 1].forEach(sx => {
+        const ax = sx * (W / 2 + .06), az = -.22;
+        m.peint(mur, "blocs", { e: 2.2 }).boite(ax, .24, az, .44, H + 1.15, .44);
+        m.peint(trim, "pierre").boite(ax, .24 + H + 1.14, az, .54, .09, .54);
+        m.peint(coupole, "tuile", { e: 1.8 }).loft([[.24 + H + 1.23, .30, .30, ax, az], [.24 + H + 1.82, 0, 0, ax, az]], 8, { vif: 1 });
+        m.peint(K.or, "metal").boule(ax, .24 + H + 1.86, az, .05);
+      });
+      m.peint(K.or, "metal").tour([[.58, .24 + H + .10], [.74, .24 + H + .46], [.64, .24 + H + .86], [.28, .24 + H + 1.22], [0, .24 + H + 1.56]], 16);
+    }
+
+    /* Portique 4 colonnes cannelées + fronton carmin + fenêtres + topiaires */
+    for (let i = 0; i < 4; i++) dorique(m, -.52 + i * .346, D / 2 + .18, H - .04, .068, .24, 10, 2);
+    m.peint("#B8505E", "taille").plaque([[-.68, .24 + H + .04], [.68, .24 + H + .04], [0, .24 + H + .42]], D / 2 - .06, D / 2 + .26);
     m.peint(K.or, "metal").boule(0, .24 + H + .48, D / 2 + .26, .07, .09, .05, 8);
     [-1.12, -.68, .68, 1.12].forEach(fx => {
       const zf = Math.abs(fx) > .9 ? D / 2 + .22 : D / 2 + .02;
@@ -369,51 +443,90 @@ window.MondeGenerateurs = (() => {
     });
     m.peint("#6E4A36", "bois").boite(0, .24, D / 2 + .02, .48, .82, .06);
     [-1, 1].forEach(sx => {
-      m.peint("#E6DAC6", "blocs", { e: 2.4 }).boite(sx * .82, -.02, D / 2 + .46, .24, .26, .24);
+      m.peint(trim, "blocs", { e: 2.4 }).boite(sx * .82, -.02, D / 2 + .46, .24, .26, .24);
       m.houppe(sx * .82, .42, D / 2 + .46, .22, .22, .22, { c: "#4C8A62", haut: "#C6E294", n: 20, t: .8 });
     });
   }
 
-  /* 1F. Temple antique polychrome (niveau Galerie Claude : fondation profonde, péristyle 4×6, triglyphes bleus, 5 statues au fronton, acrotères or, 2 braseros) */
+  /* 1F. Temple antique (3 archétypes par graine : Périptère classique / Tholos circulaire / Sanctuaire en ruines !) */
   function temple(m, seed) {
     const r = DS.hasard(seed);
-    const frise = pick(r, ["#6E93C4", "#A44C52", "#4E8A78"]);
-    const toitC = pick(r, ["#C66852", "#8C7DB4", "#D07450"]);
+    const arch = Math.abs(seed) % 3;
+    const frise = pick(r, ["#5E86BA", "#A44C52", "#4A8876", "#8A6AA4"]);
+    const toitC = pick(r, ["#C66852", "#8474AC", "#D07450", "#5A7696"]);
+    const pierre = pick(r, ["#E6DFD2", "#DDD6C8", "#EAE2D4"]);
 
-    motte(m, 1.95, 2.55, { herbes: 6 });
-    fondation(m, 2.65, 3.75, "#C8C0B4");
-    m.peint("#E6E0D5", "blocs", { e: 1.8 });
-    [[2.55, 3.65, -.02], [2.40, 3.50, .08], [2.25, 3.35, .18]].forEach(([l, p, y]) => m.boite(0, y, 0, l, .10, p));
-    m.peint("#D8D0C8", "blocs", { e: 1.8 }).boite(0, .28, 0, 1.28, 1.12, 2.28);
-    m.peint(K.nuit).boite(0, .28, 1.15, .42, .80, .04);
-    m.peint(K.or, "metal").boite(0, .28, 1.17, .34, .72, .03);
-    for (let i = 0; i < 4; i++) [-1.52, 1.52].forEach(z => dorique(m, -.94 + i * .626, z, 1.14, .11, .28, 12, 3));
-    for (let i = 1; i < 6; i++) [-.94, .94].forEach(x => dorique(m, x, -1.52 + i * .506, 1.14, .11, .28, 12, 3));
-    m.peint(K.marbre, "marbre").boite(0, 1.42, 0, 2.22, .13, 3.34);
-    m.peint("#F4EFE6").boite(0, 1.55, 0, 2.18, .15, 3.30);
-    m.peint(frise);
-    for (let i = 0; i < 9; i++) [-1, 1].forEach(s => m.boite(-.96 + i * .24, 1.55, s * 1.66, .09, .15, .04));
-    for (let i = 0; i < 13; i++) [-1, 1].forEach(s => m.boite(s * 1.10, 1.55, -1.50 + i * .25, .04, .15, .09));
-    m.peint(K.marbre, "marbre").boite(0, 1.70, 0, 2.42, .06, 3.58);
-    toit2Pans(m, 1.76, 2.26, .58, 3.44, toitC, "tuile", "#B8505E", "uni", K.marbre);
-    /* 5 statues sculptées en relief dans les 2 frontons (comme le Temple DS de Claude !) */
-    m.peint(K.marbre);
-    [[0, .28, .16], [-.30, .19, .10], [.30, .19, .10], [-.56, .12, .08], [.56, .12, .08]].forEach(([x, h, w]) => [1, -1].forEach(s => {
-      m.loft([[1.76, w * .5, .04, x, s * 1.73], [1.76 + h * .7, w * .4, .04, x, s * 1.73], [1.76 + h * .8, w * .2, .03, x, s * 1.73]], 6)
-       .boule(x, 1.76 + h, s * 1.73, w * .26, w * .30, .04, 6);
-    }));
-    /* 3 Acrotères dorés sur chaque pignon + 2 braseros enflammés */
-    m.peint(K.or, "metal");
-    [-1, 1].forEach(s => {
-      m.boule(0, 2.48, s * 1.88, .09, .12, .06, 8);
-      [-1, 1].forEach(e => m.boule(e * 1.24, 1.86, s * 1.88, .06, .08, .05, 6));
-    });
-    [-1, 1].forEach(sx => {
-      m.dans({ x: sx * .74, y: 0, z: 2.02 }, q => {
+    if (arch === 1) {
+      /* Archétype 1 : THOLOS CIRCULAIRE (sanctuaire rond à 12 colonnes doriques + toit conique tuiles + fleuron or) */
+      motte(m, 1.95, 1.95, { herbes: 6 });
+      fondation(m, 3.10, 3.10, "#BEB6AA");
+      m.peint(pierre, "blocs", { e: 1.8 });
+      [[1.55, -.02], [1.42, .08], [1.30, .18]].forEach(([rad, y]) => m.tour([[rad, y], [rad, y + .11]], 20, { vif: 1, tours: 6 }));
+      m.peint("#D6CEC4", "blocs", { e: 1.8 }).tour([[.78, .28], [.78, 1.56]], 16, { tours: 4 });
+      m.peint(K.nuit).boite(0, .28, .76, .36, .84, .06);
+      m.peint(K.or, "metal").boite(0, .28, .79, .28, .76, .03);
+      tourne(12, (s, k) => dorique(m, s * 1.12, k * 1.12, 1.32, .10, .28, 10, 3), .5);
+      m.peint(pierre, "taille").tour([[.96, 1.60], [1.24, 1.60], [1.24, 1.74]], 20, { vif: 1 });
+      m.peint("#F4EFE6", "blocs").tour([[1.22, 1.74], [1.22, 1.88]], 20, { vif: 1 });
+      m.peint(frise); tourne(20, (s, k, a) => m.dans({ x: s * 1.22, y: 1.74, z: k * 1.22, ry: a }, q => q.boite(0, 0, .01, .08, .14, .03)));
+      m.peint(pierre, "taille").tour([[1.24, 1.88], [1.38, 1.92], [1.38, 1.98]], 20, { vif: 1 });
+      m.peint(toitC, "tuile", { e: 1.4 }).tour([[1.42, 1.98], [.76, 2.38], [.10, 2.72]], 20, { tours: 6 });
+      m.peint(K.or, "metal").tour([[.10, 2.70], [.14, 2.78], [.06, 2.86], [.10, 2.96], [0, 3.12]], 10);
+      [-1, 1].forEach(sx => m.dans({ x: sx * .82, y: 0, z: 1.56 }, q => {
         q.peint("#7E7874", "pierre").tour([[.12, -.02], [.08, .38], [.15, .48]], 8);
         q.peint("#FFAC42", "lueur").boule(0, .58, 0, .09, .15, .09, 6);
-      });
+      }));
+      return;
+    }
+
+    /* Archétype 0 (Périptère complet) & Archétype 2 (Sanctuaire antique partiellement en ruines avec lierre !) */
+    const ruine = arch === 2;
+    const colsX = r() > .5 ? 4 : 5, colsZ = r() > .5 ? 6 : 7;
+    const tw = colsX === 5 ? 2.85 : 2.55, td = colsZ === 7 ? 4.05 : 3.65;
+    motte(m, tw * .78, td * .70, { herbes: 6 });
+    fondation(m, tw + .14, td + .14, "#C0B8AC");
+    m.peint(pierre, "blocs", { e: 1.8 });
+    [[tw, td, -.02], [tw - .16, td - .16, .08], [tw - .32, td - .32, .18]].forEach(([l, p, y]) => m.boite(0, y, 0, l, .10, p));
+    m.peint("#D6CEC4", "blocs", { e: 1.8 }).boite(0, .28, 0, tw * .50, ruine ? .82 : 1.12, td * .62);
+    m.peint(K.nuit).boite(0, .28, td * .31 + .01, .42, .76, .04);
+    m.peint(K.or, "metal").boite(0, .28, td * .31 + .03, .34, .68, .03);
+
+    const hx = tw * .38, hz = td * .42;
+    for (let i = 0; i < colsX; i++) [-hz, hz].forEach(z => {
+      const ch = (ruine && z < 0 && i % 2 === 1) ? rng(r, .48, .85) : 1.14;
+      dorique(m, -hx + (i / (colsX - 1)) * (hx * 2), z, ch, .105, .28, 12, 3);
     });
+    for (let i = 1; i < colsZ - 1; i++) [-hx, hx].forEach(x => {
+      const z = -hz + (i / (colsZ - 1)) * (hz * 2);
+      const ch = (ruine && z < 0 && i > 2) ? rng(r, .45, .88) : 1.14;
+      dorique(m, x, z, ch, .105, .28, 12, 3);
+    });
+
+    const roofLen = ruine ? td * .56 : td * .94;
+    const roofZ = ruine ? td * .18 : 0;
+    m.dans({ x: 0, y: 0, z: roofZ }, q => {
+      q.peint(pierre, "blocs", { e: 2.0 }).boite(0, 1.42, 0, tw * .88, .13, roofLen);
+      q.peint("#F2ECE2", "taille").boite(0, 1.55, 0, tw * .85, .15, roofLen - .04);
+      q.peint(frise);
+      for (let i = 0; i < 9; i++) [-1, 1].forEach(s => q.boite(-tw * .38 + (i / 8) * tw * .76, 1.55, s * (roofLen / 2), .09, .15, .04));
+      q.peint(pierre, "taille").boite(0, 1.70, 0, tw * .96, .06, roofLen + .16);
+      toit2Pans(q, 1.76, tw * .90, .58, roofLen + .06, toitC, "tuile", "#B8505E", "taille", pierre);
+      q.peint(pierre, "taille");
+      [[0, .28, .16], [-.30, .19, .10], [.30, .19, .10], [-.56, .12, .08], [.56, .12, .08]].forEach(([x, h, w]) => {
+        q.loft([[1.76, w * .5, .04, x, roofLen / 2 + .04], [1.76 + h * .7, w * .4, .04, x, roofLen / 2 + .04], [1.76 + h * .8, w * .2, .03, x, roofLen / 2 + .04]], 6)
+         .boule(x, 1.76 + h, roofLen / 2 + .04, w * .26, w * .30, .04, 6);
+      });
+      q.peint(K.or, "metal").boule(0, 2.48, roofLen / 2 + .18, .09, .12, .06, 8);
+    });
+    if (ruine) {
+      /* Lierre grimpant sur les colonnes brisées */
+      m.peint("#5E9A6E", "lierre", { net: 1 });
+      [[-hx, .78, -hz * .5], [hx, .64, -hz * .7], [0, .62, -hz]].forEach(([x, y, z], i) => m.carte([x, y, z], [0, .2, 1], .54, { spin: i * 1.2, o: [x * .5, y - .3, z * .5] }));
+    }
+    [-1, 1].forEach(sx => m.dans({ x: sx * .76, y: 0, z: td / 2 + .18 }, q => {
+      q.peint("#7E7874", "pierre").tour([[.12, -.02], [.08, .38], [.15, .48]], 8);
+      q.peint("#FFAC42", "lueur").boule(0, .58, 0, .09, .15, .09, 6);
+    }));
   }
 
   /* 1G. Cathédrale Gothique (inspirée de gothic-world : rosace lumineuse, 2 flèches, arcs-boutants, 3 portails ogivaux) */
