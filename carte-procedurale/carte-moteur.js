@@ -897,7 +897,7 @@ window.CarteMoteur = (() => {
     vec2 cuv = vec2(vUv.x * 3.8 + uYaw * 0.75 + uTime * 0.010, (vUv.y - 0.65) * 6.5);
     float n1 = fbmC(cuv);
     float n2 = fbmC(cuv * 2.1 + vec2(3.7, 1.9));
-    float cMask = smoothstep(0.45, 0.57, n1 * 0.72 + n2 * 0.28) * cloudBand;
+    float cMask = smoothstep(0.45, 0.57, n1 * 0.72 + n2 * 0.28) * cloudBand * step(0.01, uSkyTop.b + uSkyHor.b);
     float shade = smoothstep(0.40, 0.66, n1 + (vUv.y - 0.72) * 0.8);
     vec3 cloudCol = mix(uCloudBase, vec3(0.99, 0.98, 0.95), shade);
     sky = mix(sky, cloudCol, cMask * 0.92);
@@ -1375,6 +1375,62 @@ window.CarteMoteur = (() => {
     fragColor = vec4(uPartCol, smoothstep(0.48, 0.14, d) * uPartAlpha * vFade);
   }`;
 
+  /* ── Post-Process CRT Phosphor Dot-Matrix + Soft Bloom (style crt-ui-reference.mp4, fond noir) ── */
+  const CRT_VS = `#version 300 es
+  const vec2 P[3] = vec2[3](vec2(-1.,-1.), vec2(3.,-1.), vec2(-1.,3.));
+  out vec2 vUv;
+  void main() { gl_Position = vec4(P[gl_VertexID], 0.0, 1.0); vUv = P[gl_VertexID] * 0.5 + 0.5; }`;
+
+  const CRT_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform sampler2D uScreen;
+  uniform vec2 uRes;
+  out vec4 fragColor;
+
+  void main() {
+    float cell = 5.0; // Taille d'un point phosphore CRT (grille nette + halo)
+    vec2 px = vUv * uRes;
+    vec2 cellIdx = floor(px / cell);
+    vec2 cellCenter = (cellIdx + 0.5) * cell / uRes;
+    vec2 local = fract(px / cell) - 0.5; // [-0.5 .. +0.5]
+
+    // Échantillon de la cellule + léger boost saturation phosphore
+    vec3 col = texture(uScreen, cellCenter).rgb;
+    float lum = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(lum), col, 1.28) * 1.12;
+
+    // Masque phosphore en point arrondi + micro-grille subpixel RGB (comme la ref CRT)
+    float r = length(local * vec2(1.05, 1.05));
+    float dotMask = smoothstep(0.49, 0.24, r);
+    // Subtile séparation triade RGB à l'intérieur du point phosphore
+    vec3 triad = vec3(
+      0.86 + 0.22 * smoothstep(0.32, 0.0, abs(local.x + 0.16)),
+      0.88 + 0.20 * smoothstep(0.32, 0.0, abs(local.x)),
+      0.86 + 0.22 * smoothstep(0.32, 0.0, abs(local.x - 0.16))
+    );
+    vec3 phosphor = col * triad * dotMask;
+
+    // Bloom doux lumineux (9 taps autour de la cellule, recrée le halo néon sur fond noir)
+    vec2 stepUv = (cell * 1.45) / uRes;
+    vec3 bloom = vec3(0.0);
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) {
+        vec3 s = texture(uScreen, cellCenter + vec2(float(x), float(y)) * stepUv).rgb;
+        float w = (x == 0 && y == 0) ? 0.26 : (abs(x) + abs(y) == 1 ? 0.12 : 0.065);
+        bloom += s * w;
+      }
+    }
+    float bLum = dot(bloom, vec3(0.299, 0.587, 0.114));
+    bloom = mix(vec3(bLum), bloom, 1.35) * smoothstep(0.04, 0.55, bLum);
+
+    // Léger vignettage CRT sur fond noir pur
+    vec2 vc = vUv - 0.5;
+    float vig = 1.0 - dot(vc, vc) * 0.55;
+    vec3 outCol = (phosphor * 1.08 + bloom * 0.42) * vig;
+    fragColor = vec4(clamp(outCol, 0.0, 1.0), 1.0);
+  }`;
+
   /* ═══════════════════════════════════════════════════════════════════════════
      Renderer WebGL2 V2.2
      ═══════════════════════════════════════════════════════════════════════════ */
@@ -1403,6 +1459,14 @@ window.CarteMoteur = (() => {
     const progWater = link(WATER_VS, WATER_FS);
     const progGrass = link(GRASS_VS, GRASS_FS);
     const progPart = link(PART_VS, PART_FS);
+    const progCrt = link(CRT_VS, CRT_FS);
+
+    const screenTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, screenTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
     const bakeTile = mode => {
       const S = 256;
@@ -1549,7 +1613,10 @@ window.CarteMoteur = (() => {
       if (!terrainVao || !sdfTex) return;
       const B = world.biome;
       const A = AMBIANCES[opts.ambiance] || AMBIANCES.jour;
-      const fogColor = [B.fog[0] * A.fogTint[0], B.fog[1] * A.fogTint[1], B.fog[2] * A.fogTint[2]];
+      const isCrt = !!opts.crt;
+      // En mode CRT fond noir : le brouillard fond doucement vers le noir pur (#000) !
+      const fogColor = isCrt ? [0.0, 0.0, 0.0] : [B.fog[0] * A.fogTint[0], B.fog[1] * A.fogTint[1], B.fog[2] * A.fogTint[2]];
+      const fogDist = isCrt ? 46.0 : A.fogDist;
 
       // 0. Passe Shadow Map 2048² (Assets DS + Terrain auto-ombré !)
       const sunPos = [cam.sun[0] * 38, cam.sun[1] * 38, cam.sun[2] * 38];
@@ -1617,7 +1684,7 @@ window.CarteMoteur = (() => {
       gl.uniform3fv(progTerrain.u("uRoadEdge"), B.roadEdge);
       gl.uniform3fv(progTerrain.u("uRoadMortar"), B.roadMortar);
       gl.uniform1f(progTerrain.u("uTime"), cam.t);
-      gl.uniform1f(progTerrain.u("uFogDist"), A.fogDist);
+      gl.uniform1f(progTerrain.u("uFogDist"), fogDist);
       gl.uniform1f(progTerrain.u("uDither"), opts.dither ? 0.35 : 0.0);
       gl.bindVertexArray(terrainVao);
       gl.drawElements(gl.TRIANGLES, terrainIdxCount, gl.UNSIGNED_INT, 0);
@@ -1645,22 +1712,31 @@ window.CarteMoteur = (() => {
         gl.uniform3fv(progGrass.u("uFlowerB"), B.flowerB);
         gl.uniform1f(progGrass.u("uTime"), cam.t);
         gl.uniform1f(progGrass.u("uHalf"), HALF);
-        gl.uniform1f(progGrass.u("uFogDist"), A.fogDist);
+        gl.uniform1f(progGrass.u("uFogDist"), fogDist);
         gl.bindVertexArray(grassVao);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, tuftVertCount, grassCount);
       }
 
-      // 3. Ciel procédural Ghibli avec nuages cumulus (remplit uniquement les pixels de ciel à z=1.0 !)
+      // 3. Ciel procédural Ghibli (en mode CRT : fond noir pur #000000 !)
       gl.disable(gl.CULL_FACE);
       gl.disable(gl.BLEND);
       gl.depthMask(false);
       gl.useProgram(progSky.p);
-      gl.uniform3f(progSky.u("uSkyTop"), B.skyTop[0] * A.skyMul[0], B.skyTop[1] * A.skyMul[1], B.skyTop[2] * A.skyMul[2]);
-      gl.uniform3f(progSky.u("uSkyHor"), B.skyHor[0] * A.skyMul[0], B.skyHor[1] * A.skyMul[1], B.skyHor[2] * A.skyMul[2]);
-      gl.uniform3f(progSky.u("uCloudBase"), B.cloudBase[0] * A.skyMul[0], B.cloudBase[1] * A.skyMul[1], B.cloudBase[2] * A.skyMul[2]);
-      gl.uniform1f(progSky.u("uYaw"), cam.yaw || 0);
-      gl.uniform1f(progSky.u("uPitch"), cam.pitch || 0.5);
-      gl.uniform1f(progSky.u("uTime"), cam.t);
+      if (isCrt) {
+        gl.uniform3f(progSky.u("uSkyTop"), 0.0, 0.0, 0.0);
+        gl.uniform3f(progSky.u("uSkyHor"), 0.0, 0.0, 0.0);
+        gl.uniform3f(progSky.u("uCloudBase"), 0.0, 0.0, 0.0);
+        gl.uniform1f(progSky.u("uYaw"), 0.0);
+        gl.uniform1f(progSky.u("uPitch"), 0.0);
+        gl.uniform1f(progSky.u("uTime"), 0.0);
+      } else {
+        gl.uniform3f(progSky.u("uSkyTop"), B.skyTop[0] * A.skyMul[0], B.skyTop[1] * A.skyMul[1], B.skyTop[2] * A.skyMul[2]);
+        gl.uniform3f(progSky.u("uSkyHor"), B.skyHor[0] * A.skyMul[0], B.skyHor[1] * A.skyMul[1], B.skyHor[2] * A.skyMul[2]);
+        gl.uniform3f(progSky.u("uCloudBase"), B.cloudBase[0] * A.skyMul[0], B.cloudBase[1] * A.skyMul[1], B.cloudBase[2] * A.skyMul[2]);
+        gl.uniform1f(progSky.u("uYaw"), cam.yaw || 0);
+        gl.uniform1f(progSky.u("uPitch"), cam.pitch || 0.5);
+        gl.uniform1f(progSky.u("uTime"), cam.t);
+      }
       gl.bindVertexArray(null);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -1681,7 +1757,7 @@ window.CarteMoteur = (() => {
       gl.uniform3fv(progWater.u("uCoast"), B.waterCoast);
       gl.uniform1f(progWater.u("uTime"), cam.t);
       gl.uniform1f(progWater.u("uHalf"), HALF);
-      gl.uniform1f(progWater.u("uFogDist"), A.fogDist);
+      gl.uniform1f(progWater.u("uFogDist"), fogDist);
       gl.uniform1f(progWater.u("uDither"), opts.dither ? 0.35 : 0.0);
       gl.bindVertexArray(waterVao);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -1698,6 +1774,24 @@ window.CarteMoteur = (() => {
         gl.uniform1f(progPart.u("uTime"), cam.t);
         gl.bindVertexArray(partVao);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, partCount);
+      }
+
+      // 6. Passe Post-Process CRT Phosphor Dot-Matrix + Bloom (mode CRT fond noir)
+      if (isCrt) {
+        const vp = gl.getParameter(gl.VIEWPORT);
+        const w = vp[2], h = vp[3];
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.BLEND);
+        gl.disable(gl.CULL_FACE);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, screenTex);
+        gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0);
+        gl.useProgram(progCrt.p);
+        gl.uniform1i(progCrt.u("uScreen"), 0);
+        gl.uniform2f(progCrt.u("uRes"), w, h);
+        gl.bindVertexArray(null);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.enable(gl.DEPTH_TEST);
       }
 
       gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);

@@ -3,82 +3,192 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Projet Synapse — Modèles 3D &amp; Customisateur</title>
+<title>Projet Synapse</title>
 <style>
-  :root { --bg:#FAF8F4; --card:#FFFFFF; --ink:#1B1D26; --muted:#5D6170; --accent:#6667AB; --border:#E5E1D8; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
-  main { max-width:920px; margin:0 auto; padding:48px 20px 64px; }
-  h1 { font-size:clamp(2rem,4vw,2.8rem); margin:0 0 8px; letter-spacing:-.02em; }
-  .lead { color:var(--muted); font-size:1.05rem; margin:0 0 36px; max-width:640px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
-  a.card { display:flex; flex-direction:column; gap:10px; padding:22px; background:var(--card); border:1px solid var(--border); border-radius:14px; text-decoration:none; color:inherit; transition:transform .15s,border-color .15s,box-shadow .15s; }
-  a.card:hover { transform:translateY(-2px); border-color:var(--accent); box-shadow:0 8px 24px rgba(27,29,38,.06); }
-  .tag { display:inline-block; align-self:flex-start; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:3px 9px; border-radius:999px; background:#EFEEFA; color:var(--accent); }
-  .card h2 { margin:0; font-size:1.25rem; }
-  .card p { margin:0; color:var(--muted); font-size:.94rem; }
-  .note { margin-top:36px; padding:16px 20px; border-radius:12px; background:#F1EFE9; font-size:.9rem; color:var(--muted); }
-  code { background:rgba(0,0,0,.06); padding:2px 6px; border-radius:5px; font-size:.88em; color:var(--ink); }
+  :root {
+    --bg: #FAF9F6;
+    --surface: #FFFFFF;
+    --ink: #16181F;
+    --muted: #666B7A;
+    --border: rgba(22, 24, 31, 0.10);
+    --border-hover: rgba(22, 24, 31, 0.35);
+    --pill-bg: #16181F;
+    --pill-fg: #FFFFFF;
+  }
+  body.crt {
+    --bg: #000000;
+    --surface: #0A0A0C;
+    --ink: #F2F4F8;
+    --muted: #848A9C;
+    --border: rgba(255, 255, 255, 0.13);
+    --border-hover: rgba(255, 255, 255, 0.48);
+    --pill-bg: #FFFFFF;
+    --pill-fg: #000000;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased; line-height: 1.5;
+    transition: background .2s, color .2s;
+  }
+  /* Subtile trame CRT en fond noir */
+  body.crt::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 99;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 5px 5px;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 24px 72px; }
+
+  header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    margin-bottom: 44px;
+  }
+  h1 { margin: 0 0 6px; font-size: clamp(1.9rem, 3.5vw, 2.4rem); font-weight: 700; letter-spacing: -0.03em; }
+  .lead { margin: 0; color: var(--muted); font-size: 0.98rem; max-width: 520px; }
+
+  .mode-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    height: 36px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .mode-btn:hover { border-color: var(--border-hover); }
+  body.crt .mode-btn {
+    background: #FFFFFF; color: #000000; border-color: #FFFFFF;
+    box-shadow: 0 0 18px rgba(130, 220, 255, 0.28);
+  }
+
+  .section { margin-bottom: 40px; }
+  .sec-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.10em;
+    color: var(--muted); margin: 0 0 14px;
+  }
+
+  /* Carte principale (Hero) */
+  a.hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    padding: 26px 28px; border-radius: 18px; background: var(--surface);
+    border: 1px solid var(--border); text-decoration: none; color: inherit;
+    margin-bottom: 14px; transition: border-color .15s, transform .15s;
+  }
+  a.hero:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+  .hero h2 { margin: 0 0 6px; font-size: 1.35rem; letter-spacing: -0.02em; }
+  .hero p { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 560px; }
+  .arrow {
+    font-size: 1.2rem; color: var(--muted); transition: transform .15s, color .15s;
+    flex-shrink: 0;
+  }
+  a.hero:hover .arrow, a.item:hover .arrow { transform: translateX(3px); color: var(--ink); }
+
+  /* Liste propre en grille 2 colonnes sans surcharge */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+  a.item {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 18px 20px; border-radius: 14px; background: var(--surface);
+    border: 1px solid var(--border); text-decoration: none; color: inherit;
+    transition: border-color .15s, transform .15s;
+  }
+  a.item:hover { border-color: var(--border-hover); transform: translateY(-1px); }
+  .item h3 { margin: 0 0 3px; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+  .item p { margin: 0; color: var(--muted); font-size: 0.86rem; }
+
+  footer {
+    margin-top: 52px; padding-top: 20px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--ink); }
 </style>
 </head>
 <body>
 <main>
-  <h1>Projet Synapse</h1>
-  <p class="lead">Bibliothèque 3D autonome extraite d'Agora : customisateur de personnage 3D (« Encre »), collection complète des 243 modèles 3D style Nintendo DS, et moteurs WebGL2 sans aucune dépendance externe.</p>
+  <header>
+    <div>
+      <h1>Projet Synapse</h1>
+      <p class="lead">Atelier 3D procédural WebGL2 — mondes stylisés, assets DS et personnages en code pur.</p>
+    </div>
+    <button class="mode-btn" id="btn-crt">Mode CRT</button>
+  </header>
 
-  <div class="grid">
-    <a class="card" href="customisateur/index.html">
-      <span class="tag">Moteur Encre · WebGL2</span>
-      <h2>Customisateur de personnage 3D</h2>
-      <p>Éditeur interactif complet avec toutes les pièces débloquées (visages, coiffures, habits, accessoires, familiers, auras, poses, gestes, palettes) et export JSON de la tenue.</p>
+  <section class="section">
+    <div class="sec-title">Mondes &amp; Décors 3D</div>
+    <a class="hero" href="carte-procedurale/index.html">
+      <div>
+        <h2>Carte 3D Procédurale</h2>
+        <p>Îles générées en WebGL2 : terrain gouache Hex-Tiled, eau SDF, ponts A*, herbe GPU et mode CRT phosphore.</p>
+      </div>
+      <span class="arrow">→</span>
     </a>
+    <div class="grid">
+      <a class="item" href="monde-procedural/index.html">
+        <div>
+          <h3>Studio Assets 3D</h3>
+          <p>22 générateurs par graine (bâtiments, arbres, buissons, pierres) + export .OBJ.</p>
+        </div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="item" href="modeles-3d/index.html">
+        <div>
+          <h3>Galerie 243 Modèles DS</h3>
+          <p>Inspection 360° de toute la bibliothèque 3D style console portable.</p>
+        </div>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+  </section>
 
-    <a class="card" href="customisateur/mannequin.html">
-      <span class="tag">Base 3D · Sans habits</span>
-      <h2>Modèle corps nu (tronc, jambes, bras)</h2>
-      <p>Mannequin 3D de base sans aucun vêtement ni accessoire : tronc, jambes et bras nus, choix de carrure, teinte argile/peau, poses et mouvements.</p>
-    </a>
+  <section class="section">
+    <div class="sec-title">Personnages 3D</div>
+    <div class="grid">
+      <a class="item" href="customisateur/index.html">
+        <div>
+          <h3>Customisateur Encre</h3>
+          <p>Éditeur complet de tenues, visages, coiffures, poses et palettes.</p>
+        </div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="item" href="chibi-toy/index.html">
+        <div>
+          <h3>Chibi-Toy Procédural</h3>
+          <p>Figurines low-poly facettées 100 % code avec presets et aléatoire.</p>
+        </div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="item" href="customisateur/studio-lumiere.html">
+        <div>
+          <h3>Studio Lumière</h3>
+          <p>Cel-shading temps réel et ambiances lumineuses.</p>
+        </div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="item" href="customisateur/mannequin.html">
+        <div>
+          <h3>Mannequin nu</h3>
+          <p>Base anatomique 3D sans habits (carrure, proportions, poses).</p>
+        </div>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+  </section>
 
-    <a class="card" href="customisateur/studio-lumiere.html">
-      <span class="tag">WebGL2 · Temps réel</span>
-      <h2>Studio Lumière 3D</h2>
-      <p>Moteur de rendu Cel-Shading temps réel (Golden Hour, Jour d'atelier, Clair de lune, Néon Cyberpunk, Feu de camp, Clair-obscur), contre-jour Fresnel et spéculaire harmonieux.</p>
-    </a>
-
-    <a class="card" href="chibi-toy/index.html">
-      <span class="tag">Nouveau · Flat-Shaded 100 % Code</span>
-      <h2>Chibi-Toy 3D Procédural</h2>
-      <p>Figurines low-poly facettées sans contour noir, ombres portées lavande, 6 presets chunky (lapin, chat, béret, ours, pompon, champignon) et customiseur aléatoire infini.</p>
-    </a>
-
-    <a class="card" href="monde-procedural/index.html">
-      <span class="tag">Moteur DS · 22 Générateurs + .OBJ</span>
-      <h2>Monde Procédural 3D</h2>
-      <p>Générateur par graine (seed) de bâtiments (maisons bois/pierre/marbre, château, palais, temple), 6 types d'arbres, 5 buissons, 5 pierres & cristaux + diorama complet.</p>
-    </a>
-
-    <a class="card" href="carte-procedurale/index.html">
-      <span class="tag">Nouveau · Carte 3D complète</span>
-      <h2>Carte 3D Procédurale</h2>
-      <p>Générateur d'îles 3D complètes (relief, rivière, plages, 4 biomes) peuplées automatiquement avec nos assets DS : monument, village, forêt, buissons et rochers.</p>
-    </a>
-
-    <a class="card" href="modeles-3d/index.html">
-      <span class="tag">Moteur DS · 243 modèles</span>
-      <h2>Galerie des modèles 3D</h2>
-      <p>Parcours, recherche et inspecte à 360° tous les modèles 3D créés (animaux, reliques, statues, schémas, tableaux, décors, arbres, architecture).</p>
-    </a>
-
-    <a class="card" href="modeles-3d/ds/planche.html">
-      <span class="tag">Atelier DS</span>
-      <h2>Planche d'atelier complète</h2>
-      <p>Rendu en grille de tous les modèles bruts depuis les sources <code>modeles-3d/ds/</code> (nécessite un petit serveur local, ex. <code>python3 -m http.server</code>).</p>
-    </a>
-  </div>
-
-  <div class="note">
-    <strong>Astuce :</strong> pour ouvrir toutes les pages (y compris la planche d'atelier qui utilise <code>fetch</code>), lance simplement <code>python3 -m http.server 8000</code> dans le dossier Synapse puis ouvre <code>http://localhost:8000</code>.
-  </div>
+  <footer>
+    <span>WebGL2 natif · Zéro dépendance</span>
+    <a href="modeles-3d/ds/planche.html">Planche d'atelier brute</a>
+  </footer>
 </main>
+<script>
+(() => {
+  const btn = document.getElementById("btn-crt");
+  const params = new URLSearchParams(location.search);
+  let crt = params.has("crt") ? params.get("crt") === "1" : localStorage.getItem("synapse-crt") === "1";
+  const apply = () => {
+    document.body.classList.toggle("crt", crt);
+    btn.textContent = crt ? "Mode CRT · Actif" : "Mode CRT";
+  };
+  btn.onclick = () => { crt = !crt; localStorage.setItem("synapse-crt", crt ? "1" : "0"); apply(); };
+  apply();
+})();
+</script>
 </body>
 </html>

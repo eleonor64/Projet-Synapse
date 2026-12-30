@@ -3,125 +3,190 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Synapse — Carte 3D Procédurale WebGL2 V2</title>
+<title>Synapse — Carte 3D</title>
 <style>
   :root {
-    --bg: #FAF8F4; --panel: rgba(255,255,255,0.95); --line: #E5E1D8;
-    --ink: #22202B; --muted: #706C7C; --acc: #5F61A8;
+    --bg: #E8F2F8;
+    --surface: rgba(255, 255, 255, 0.80);
+    --surface-solid: #FFFFFF;
+    --border: rgba(24, 26, 36, 0.10);
+    --ink: #181A24;
+    --muted: #646878;
+    --accent: #181A24;
+    --accent-fg: #FFFFFF;
+    --shadow: 0 8px 30px rgba(15, 20, 35, 0.08);
+  }
+  body.crt {
+    --bg: #000000;
+    --surface: rgba(12, 12, 14, 0.82);
+    --surface-solid: #0C0C0E;
+    --border: rgba(255, 255, 255, 0.14);
+    --ink: #F2F4F8;
+    --muted: #8C92A4;
+    --accent: #FFFFFF;
+    --accent-fg: #000000;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  header {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--panel); z-index: 2;
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
-  header h1 { margin: 0; font-size: 16px; font-weight: 700; }
-  header h1 span { color: var(--acc); font-size: 12.5px; margin-left: 8px; font-weight: 600; }
-  .nav { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
-  button, a.btn {
-    border: 1px solid var(--line); background: #fff; color: var(--ink);
-    padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-    cursor: pointer; text-decoration: none; transition: all .15s;
-  }
-  button:hover, a.btn:hover { border-color: var(--acc); color: var(--acc); }
-  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
-  button.primary:hover { background: var(--acc); border-color: var(--acc); color: #fff; }
-  button.on { background: var(--acc); color: #fff; border-color: var(--acc); }
 
-  .main { flex: 1; display: grid; grid-template-columns: 1fr 310px; min-height: 0; }
-  .stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; min-height: 0; }
+  /* Canvas 100% plein écran */
   #map-cv {
-    width: 100%; height: 100%; border-radius: 20px; border: 1px solid var(--line);
-    background: linear-gradient(180deg, #B5DEF2 0%, #D9EFF8 58%, #EBF5F8 100%);
-    cursor: grab; display: block;
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab; background: var(--bg);
   }
-  #map-cv.pixel { image-rendering: pixelated; }
   #map-cv:active { cursor: grabbing; }
-  #map-cv.golden { background: linear-gradient(180deg, #F4B98A 0%, #FCDCB5 58%, #F6E6D4 100%) !important; }
-  #map-cv.nuit { background: linear-gradient(180deg, #161A2E 0%, #242A48 65%, #2E3454 100%) !important; }
-  .hud {
-    position: absolute; bottom: 26px; left: 28px; padding: 7px 14px; border-radius: 999px;
-    background: rgba(255,255,255,0.88); border: 1px solid var(--line); font-size: 12px; color: var(--ink);
-    backdrop-filter: blur(6px); display: flex; gap: 12px;
+
+  /* Barres flottantes ultra-épurées */
+  .bar-tl, .bar-tr, .bar-bc {
+    position: fixed; z-index: 10; display: flex; align-items: center; gap: 6px;
   }
-  aside { border-left: 1px solid var(--line); background: var(--panel); padding: 16px; overflow-y: auto; }
-  .sec { margin-bottom: 15px; }
-  .sec h2 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { border: 1px solid var(--line); background: #fff; padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .seed-row { display: flex; gap: 6px; align-items: center; }
-  .seed-row input { width: 88px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; font-weight: 600; }
-  .stats { font-size: 12px; line-height: 1.65; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  .minimap { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; margin-top: 6px; image-rendering: pixelated; }
-  .legend { display: flex; gap: 10px; font-size: 11px; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
-  .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; border: 1px solid #444; }
-  .legend .l-mon::before { background: #F5D24D; }
-  .legend .l-vil::before { background: #E46A52; }
-  .legend .l-br::before { background: #FFFFFF; }
-  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } aside { display: none; } }
+  .bar-tl { top: 18px; left: 18px; }
+  .bar-tr { top: 18px; right: 18px; }
+  .bar-bc { bottom: 20px; left: 50%; transform: translateX(-50%); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px;
+    border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow); color: var(--ink); font-size: 13px; font-weight: 500;
+    text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s, transform .12s;
+    user-select: none;
+  }
+  .pill:hover { border-color: var(--ink); }
+  .pill.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .pill.quiet { cursor: default; }
+  .pill.quiet:hover { border-color: var(--border); }
+  .sep { opacity: 0.28; }
+  .seed-tag { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+  body.crt .pill.crt-on {
+    background: #FFFFFF; color: #000000; border-color: #FFFFFF;
+    box-shadow: 0 0 18px rgba(120, 220, 255, 0.35);
+  }
+
+  /* Sélecteur de caméra minimaliste en bas */
+  .seg {
+    display: inline-flex; padding: 3px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow); gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--muted);
+    height: 32px; padding: 0 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .15s;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button.on { background: var(--accent); color: var(--accent-fg); }
+
+  /* Tiroir Réglages flottant (fermé par défaut !) */
+  .drawer {
+    position: fixed; top: 66px; right: 18px; width: 276px; max-height: calc(100vh - 90px);
+    overflow-y: auto; z-index: 12; padding: 16px; border-radius: 18px;
+    background: var(--surface); border: 1px solid var(--border);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none; transform: translateY(-6px) scale(0.98);
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .drawer.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+  .group { margin-bottom: 14px; }
+  .group:last-child { margin-bottom: 0; }
+  .label {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); margin-bottom: 7px;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .opt {
+    border: 1px solid var(--border); background: transparent; color: var(--ink);
+    padding: 7px 8px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all .14s; text-align: center;
+  }
+  .opt:hover { border-color: var(--ink); }
+  .opt.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .seed-row { display: flex; gap: 6px; }
+  .seed-row input {
+    flex: 1; min-width: 0; padding: 7px 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface-solid); color: var(--ink);
+    font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .minimap-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  #minimap-cv { width: 100%; display: block; image-rendering: pixelated; }
+  .meta-line { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+
+  @media (max-width: 640px) {
+    .bar-tl .hide-sm { display: none; }
+    .drawer { width: calc(100vw - 36px); }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Carte 3D Procédurale <span>WebGL2 V2 · Gouache Hex-Tiled × Eau SDF × Assets DS</span></h1>
-  <div class="nav">
-    <button id="btn-rnd" class="primary">Nouvelle carte</button>
-    <button id="btn-island">Vue Île</button>
-    <button id="btn-village">Vue Village</button>
-    <button id="btn-bridge">Vue Pont</button>
-    <button id="btn-spin">Rotation auto</button>
-    <a class="btn" href="../monde-procedural/index.html">Studio Assets</a>
-    <a class="btn" href="../index.html">← Synapse</a>
-  </div>
-</header>
 
-<div class="main">
-  <div class="stage">
-    <canvas id="map-cv"></canvas>
-    <div class="hud">
-      <span id="hud-info">Initialisation WebGL2...</span>
-      <span>Glisser : tourner · Molette : zoomer · ZQSD/Flèches : déplacer</span>
+<canvas id="map-cv"></canvas>
+
+<!-- Coin haut-gauche : retour + titre discret -->
+<div class="bar-tl">
+  <a class="pill" href="../index.html">← Synapse</a>
+  <div class="pill quiet hide-sm">
+    <span id="hud-biome">Méditerranéen</span>
+    <span class="sep">·</span>
+    <span class="seed-tag" id="hud-seed">#42</span>
+  </div>
+</div>
+
+<!-- Coin haut-droit : 3 actions essentielles uniquement -->
+<div class="bar-tr">
+  <button class="pill" id="btn-crt" title="Mode CRT phosphore sur fond noir">CRT</button>
+  <button class="pill" id="btn-rnd">Nouvelle île</button>
+  <button class="pill" id="btn-drawer">Réglages</button>
+</div>
+
+<!-- Bas-centre : navigation caméra épurée -->
+<div class="bar-bc">
+  <div class="seg" id="cam-seg">
+    <button class="on" data-view="island">Île</button>
+    <button data-view="village">Village</button>
+    <button data-view="bridge">Pont</button>
+  </div>
+  <button class="pill" id="btn-spin" title="Rotation lente" style="padding:0 12px;">↻</button>
+</div>
+
+<!-- Tiroir Réglages (masqué par défaut pour laisser respirer la 3D) -->
+<div class="drawer" id="drawer">
+  <div class="group">
+    <div class="label">Biome</div>
+    <div class="grid2" id="biome-chips"></div>
+  </div>
+  <div class="group">
+    <div class="label">Lumière</div>
+    <div class="grid3" id="amb-chips"></div>
+  </div>
+  <div class="group">
+    <div class="label">Options</div>
+    <div class="grid2">
+      <button class="opt on" id="tog-grass">Herbe GPU</button>
+      <button class="opt on" id="tog-dither">Tramage DS</button>
     </div>
   </div>
-  <aside>
-    <div class="sec">
-      <h2>Biome de l'île</h2>
-      <div class="chips" id="biome-chips"></div>
+  <div class="group">
+    <div class="label">Graine</div>
+    <div class="seed-row">
+      <input id="seed-in" type="number" value="42" min="1" max="99999">
+      <button class="opt" id="btn-seed" style="padding:7px 14px;">OK</button>
     </div>
-    <div class="sec">
-      <h2>Ambiance lumineuse</h2>
-      <div class="chips" id="amb-chips"></div>
+  </div>
+  <div class="group">
+    <div class="label">Carte EDT · Route A*</div>
+    <div class="minimap-wrap">
+      <canvas id="minimap-cv" width="180" height="180"></canvas>
     </div>
-    <div class="sec">
-      <h2>Rendu WebGL2</h2>
-      <div class="chips">
-        <button class="chip on" id="tog-grass">Herbe GPU</button>
-        <button class="chip on" id="tog-dither">Tramage DS</button>
-        <button class="chip" id="tog-pixel">Pixel-art</button>
-      </div>
-    </div>
-    <div class="sec">
-      <h2>Graine (Seed)</h2>
-      <div class="seed-row">
-        <input id="seed-in" type="number" value="42" min="1" max="99999">
-        <button id="btn-seed">Générer</button>
-      </div>
-    </div>
-    <div class="sec">
-      <h2>Statistiques du monde</h2>
-      <div class="stats" id="stats-box">...</div>
-    </div>
-    <div class="sec">
-      <h2>Carte EDT · Route A* · Contact AO</h2>
-      <canvas id="minimap-cv" class="minimap" width="180" height="180"></canvas>
-      <div class="legend">
-        <span class="l-mon">Monument</span>
-        <span class="l-vil">Village</span>
-        <span class="l-br">Pont 3D</span>
-      </div>
-    </div>
-  </aside>
+    <div class="meta-line" id="stats-box">...</div>
+  </div>
 </div>
 
 <script src="../modeles-3d/ds/moteur.js"></script>
@@ -131,25 +196,28 @@
 (() => {
   const cv = document.getElementById("map-cv");
   const minimapCv = document.getElementById("minimap-cv");
-  const hudInfo = document.getElementById("hud-info");
+  const hudBiome = document.getElementById("hud-biome");
+  const hudSeed = document.getElementById("hud-seed");
   const statsBox = document.getElementById("stats-box");
   const seedIn = document.getElementById("seed-in");
+  const drawer = document.getElementById("drawer");
+  const btnDrawer = document.getElementById("btn-drawer");
+  const btnCrt = document.getElementById("btn-crt");
 
-  // Index des générateurs DS par id
   const ITEM_BY_ID = {};
   Object.values(MondeGenerateurs.CATALOG).forEach(cat =>
     cat.items.forEach(it => { ITEM_BY_ID[it.id] = it; })
   );
 
-  // Paramètres URL pour tests automatisés (?biome=med&seed=42&view=village&amb=jour)
   const params = new URLSearchParams(location.search);
+  const savedCrt = localStorage.getItem("synapse-crt") === "1";
   let state = {
     seed: parseInt(params.get("seed") || "42", 10) || 42,
     biome: CarteMoteur.BIOMES[params.get("biome")] ? params.get("biome") : "med",
     ambiance: CarteMoteur.AMBIANCES[params.get("amb")] ? params.get("amb") : "jour",
     grass: params.get("grass") !== "0",
     dither: params.get("dither") !== "0",
-    pixel: params.get("pixel") === "1",
+    crt: params.has("crt") ? params.get("crt") === "1" : savedCrt,
     spin: false
   };
   seedIn.value = state.seed;
@@ -158,11 +226,10 @@
   let worldRenderer = null;
   let animTime = 0;
 
-  // Création de la vue DS (partage WebGL2 context, depth buffer, caméra & assets DS)
   const FOV = 0.52;
   const view = DS.vue(cv, {
     fov: FOV,
-    grain: state.pixel ? 0.65 : 1.0,
+    grain: 1.0,
     trait: 0.72,
     etat: { yaw: 0.68, pitch: 0.52, dist: 38, cx: 0, cy: 1.0, cz: 0, rh: 18, rv: 5 },
     vie(t) { animTime = t; return true; },
@@ -187,33 +254,33 @@
       worldRenderer.render(currentWorld, { VP, eye, sun, right, up, yaw: e.yaw, pitch: e.pitch, t: animTime }, {
         ambiance: state.ambiance,
         grass: state.grass,
-        dither: state.dither
+        dither: state.dither,
+        crt: state.crt
       }, api.pieces());
     }
   });
 
-  function applyAmbiance() {
+  function applyThemeAndAmbiance() {
+    document.body.classList.toggle("crt", state.crt);
+    btnCrt.classList.toggle("crt-on", state.crt);
     const B = CarteMoteur.BIOMES[state.biome];
     const A = CarteMoteur.AMBIANCES[state.ambiance];
-    cv.className = (state.pixel ? "pixel " : "") + (state.ambiance === "jour" ? "" : state.ambiance);
-    const fogCol = [B.fog[0] * A.fogTint[0], B.fog[1] * A.fogTint[1], B.fog[2] * A.fogTint[2], 1.0];
+    const fogCol = state.crt
+      ? [0.0, 0.0, 0.0, 1.0]
+      : [B.fog[0] * A.fogTint[0], B.fog[1] * A.fogTint[1], B.fog[2] * A.fogTint[2], 1.0];
     view.regle({
       nuit: state.ambiance === "nuit",
-      grain: state.pixel ? 0.65 : 1.0,
-      jour: { clair: A.clair, sombre: A.sombre, air: fogCol, loin: A.fogDist * 0.82 }
+      jour: { clair: A.clair, sombre: A.sombre, air: fogCol, loin: (state.crt ? 46 : A.fogDist) * 0.85 }
     });
     view.demande();
   }
 
   function rebuildWorld(keepCam = false) {
-    const t0 = performance.now();
     currentWorld = CarteMoteur.generateWorld(state.seed, state.biome);
 
-    // Construit les pièces DS SANS MOTTE (plantées directement sur le terrain sculpté)
     const pieces = [];
     const cache = new Map();
     const getMod = (id, s) => {
-      // Réutilise 3 variantes par type d'arbre/buisson/rocher pour accélérer la génération
       const key = id + "_" + s;
       if (!cache.has(key)) {
         const it = ITEM_BY_ID[id];
@@ -232,12 +299,10 @@
       pieces.push({ m: mod, pose: () => ({ W }) });
     });
 
-    // Ajoute le Point Focal de la place (Fontaine / Puits de village)
     const focalMod = CarteMoteur.buildPlazaFocalMod(state.biome);
     const focalW = DS.V.pose({ x: currentWorld.plazaPos[0], y: currentWorld.plazaY - 0.04, z: currentWorld.plazaPos[1], s: 0.95 });
     pieces.push({ m: focalMod, pose: () => ({ W: focalW }) });
 
-    // Ajoute les Bancs autour de la fontaine/puits
     if (currentWorld.benches && currentWorld.benches.length) {
       const benchMod = CarteMoteur.buildBenchMod(state.biome);
       currentWorld.benches.forEach(bn => {
@@ -245,8 +310,6 @@
         pieces.push({ m: benchMod, pose: () => ({ W }) });
       });
     }
-
-    // Ajoute les grappes Caisses & Tonneaux près des maisons
     if (currentWorld.propClusters && currentWorld.propClusters.length) {
       const propMod = CarteMoteur.buildPropsClusterMod();
       currentWorld.propClusters.forEach(pr => {
@@ -254,16 +317,12 @@
         pieces.push({ m: propMod, pose: () => ({ W }) });
       });
     }
-
-    // Ajoute le Ponton & Barque amarrée sur la berge
     if (currentWorld.pier) {
       const pr = currentWorld.pier;
       const pierMod = CarteMoteur.buildPierBoatMod();
       const W = DS.V.pose({ x: pr.x, y: pr.y, z: pr.z, ry: pr.ry, s: 0.95 });
       pieces.push({ m: pierMod, pose: () => ({ W }) });
     }
-
-    // Ajoute les Lanternes / Lampadaires le long de la route A*
     if (currentWorld.lanterns && currentWorld.lanterns.length) {
       const lantMod = CarteMoteur.buildLanternMod(state.biome);
       currentWorld.lanterns.forEach(lt => {
@@ -271,8 +330,6 @@
         pieces.push({ m: lantMod, pose: () => ({ W }) });
       });
     }
-
-    // Ajoute le Pont 3D DS si la route A* traverse la rivière
     if (currentWorld.bridge) {
       const br = currentWorld.bridge;
       const brMod = CarteMoteur.buildBridgeMod(br.span, br.width, state.biome);
@@ -282,55 +339,46 @@
 
     if (worldRenderer) worldRenderer.uploadWorld(currentWorld);
     view.charge(pieces, true);
-    applyAmbiance();
+    applyThemeAndAmbiance();
 
     if (!keepCam) {
-      const vMode = params.get("view");
-      if (vMode === "village") focusVillage(true);
-      else if (vMode === "bridge" && currentWorld.bridge) focusBridge(true);
-      else focusIsland(true);
+      const vMode = params.get("view") || "island";
+      setCameraView(vMode, true);
     }
 
     CarteMoteur.drawMinimap(minimapCv, currentWorld);
-    const ms = Math.round(performance.now() - t0);
     const st = currentWorld.stats;
-    hudInfo.textContent = `${currentWorld.biome.nom} · Seed #${state.seed} · ${ms} ms`;
-    statsBox.innerHTML =
-      `<b>Terrain :</b> 96×96 Hex-Tiled + EDT 256²<br>` +
-      `<b>Village :</b> 1 monument + ${st.houses} maisons` + (st.hasBridge ? " + <b>Pont 3D</b>" : "") + `<br>` +
-      `<b>Nature :</b> ${st.trees} arbres · ${st.bushes} buissons · ${st.rocks} rochers<br>` +
-      `<b>Herbe GPU :</b> ${st.grass.toLocaleString("fr-FR")} brins instanciés`;
+    hudBiome.textContent = currentWorld.biome.nom;
+    hudSeed.textContent = `#${state.seed}`;
+    statsBox.textContent = `${st.houses} maisons · ${st.trees} arbres · ${st.rocks} rochers · ${st.grass.toLocaleString("fr-FR")} brins`;
   }
 
-  function focusIsland(instant = false) {
-    const target = { cx: 0, cy: 1.0, cz: 0, yaw: 0.65, pitch: 0.50, dist: 38 };
-    if (instant) { Object.assign(view.etat, target); Object.assign(view.but, target); view.demande(); }
-    else view.va(target);
-  }
-  function focusVillage(instant = false) {
+  function setCameraView(mode, instant = false) {
     if (!currentWorld) return;
-    const [px, pz] = currentWorld.plazaPos;
-    const target = { cx: px, cy: currentWorld.plazaY + 1.0, cz: pz, yaw: 0.55, pitch: 0.36, dist: 15.5 };
-    if (instant) { Object.assign(view.etat, target); Object.assign(view.but, target); view.demande(); }
-    else view.va(target);
-  }
-  function focusBridge(instant = false) {
-    if (!currentWorld || !currentWorld.bridge) return focusVillage(instant);
-    const br = currentWorld.bridge;
-    const target = { cx: br.x, cy: br.y + 0.8, cz: br.z, yaw: br.ry + 0.85, pitch: 0.34, dist: 13.5 };
+    document.querySelectorAll("#cam-seg button").forEach(b => b.classList.toggle("on", b.dataset.view === mode));
+    let target;
+    if (mode === "village") {
+      const [px, pz] = currentWorld.plazaPos;
+      target = { cx: px, cy: currentWorld.plazaY + 1.0, cz: pz, yaw: 0.55, pitch: 0.36, dist: 15.5 };
+    } else if (mode === "bridge" && currentWorld.bridge) {
+      const br = currentWorld.bridge;
+      target = { cx: br.x, cy: br.y + 0.8, cz: br.z, yaw: br.ry + 0.85, pitch: 0.34, dist: 13.5 };
+    } else {
+      target = { cx: 0, cy: 1.0, cz: 0, yaw: 0.65, pitch: 0.50, dist: 38 };
+    }
     if (instant) { Object.assign(view.etat, target); Object.assign(view.but, target); view.demande(); }
     else view.va(target);
   }
 
-  // UI Biomes & Ambiances
+  // Remplissage du tiroir Réglages
   const biomeBox = document.getElementById("biome-chips");
   Object.entries(CarteMoteur.BIOMES).forEach(([k, b]) => {
     const btn = document.createElement("button");
-    btn.className = "chip" + (k === state.biome ? " on" : "");
-    btn.textContent = b.nom;
+    btn.className = "opt" + (k === state.biome ? " on" : "");
+    btn.textContent = b.nom.replace("Montagne ", "").replace("Île ", "").replace(" Français", "");
     btn.onclick = () => {
       state.biome = k;
-      biomeBox.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+      biomeBox.querySelectorAll(".opt").forEach(c => c.classList.remove("on"));
       btn.classList.add("on");
       rebuildWorld(true);
     };
@@ -338,35 +386,37 @@
   });
 
   const ambBox = document.getElementById("amb-chips");
-  [["jour", "Jour"], ["golden", "Heure dorée"], ["nuit", "Nuit"]].forEach(([k, label]) => {
+  [["jour", "Jour"], ["golden", "Dorée"], ["nuit", "Nuit"]].forEach(([k, label]) => {
     const btn = document.createElement("button");
-    btn.className = "chip" + (k === state.ambiance ? " on" : "");
+    btn.className = "opt" + (k === state.ambiance ? " on" : "");
     btn.textContent = label;
     btn.onclick = () => {
       state.ambiance = k;
-      ambBox.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+      ambBox.querySelectorAll(".opt").forEach(c => c.classList.remove("on"));
       btn.classList.add("on");
-      applyAmbiance();
+      applyThemeAndAmbiance();
     };
     ambBox.appendChild(btn);
   });
 
-  // Toggles WebGL2
-  const bindToggle = (id, key, onChange) => {
+  const bindToggle = (id, key) => {
     const el = document.getElementById(id);
     el.classList.toggle("on", state[key]);
-    el.onclick = () => {
-      state[key] = !state[key];
-      el.classList.toggle("on", state[key]);
-      if (onChange) onChange();
-      view.demande();
-    };
+    el.onclick = () => { state[key] = !state[key]; el.classList.toggle("on", state[key]); view.demande(); };
   };
   bindToggle("tog-grass", "grass");
   bindToggle("tog-dither", "dither");
-  bindToggle("tog-pixel", "pixel", applyAmbiance);
 
-  // Contrôles caméra & actions
+  // Actions principales
+  btnDrawer.onclick = () => {
+    const open = drawer.classList.toggle("open");
+    btnDrawer.classList.toggle("active", open);
+  };
+  btnCrt.onclick = () => {
+    state.crt = !state.crt;
+    localStorage.setItem("synapse-crt", state.crt ? "1" : "0");
+    applyThemeAndAmbiance();
+  };
   document.getElementById("btn-rnd").onclick = () => {
     state.seed = Math.floor(1 + Math.random() * 9999);
     seedIn.value = state.seed;
@@ -376,12 +426,12 @@
     state.seed = Math.max(1, parseInt(seedIn.value, 10) || 42);
     rebuildWorld(false);
   };
-  document.getElementById("btn-island").onclick = () => focusIsland(false);
-  document.getElementById("btn-village").onclick = () => focusVillage(false);
-  document.getElementById("btn-bridge").onclick = () => focusBridge(false);
+  document.querySelectorAll("#cam-seg button").forEach(b => {
+    b.onclick = () => setCameraView(b.dataset.view, false);
+  });
   document.getElementById("btn-spin").onclick = e => {
     state.spin = !state.spin;
-    e.target.classList.toggle("on", state.spin);
+    e.target.classList.toggle("active", state.spin);
     view.regle({ tourne: state.spin ? 0.22 : 0 });
     view.demande();
   };
@@ -393,6 +443,7 @@
   }, { passive: false });
 
   window.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
     const step = 1.6, y = view.etat.yaw;
     const fx = -Math.sin(y) * step, fz = -Math.cos(y) * step;
     const rx = Math.cos(y) * step, rz = -Math.sin(y) * step;
@@ -400,8 +451,10 @@
     if (e.key === "s" || e.key === "ArrowDown") view.va({ cx: view.but.cx - fx, cz: view.but.cz - fz });
     if (e.key === "q" || e.key === "a") view.va({ cx: view.but.cx - rx, cz: view.but.cz - rz });
     if (e.key === "d") view.va({ cx: view.but.cx + rx, cz: view.but.cz + rz });
+    if (e.key === "Escape") { drawer.classList.remove("open"); btnDrawer.classList.remove("active"); }
   });
 
+  if (params.get("drawer") === "1") { drawer.classList.add("open"); btnDrawer.classList.add("active"); }
   rebuildWorld(false);
 })();
 </script>

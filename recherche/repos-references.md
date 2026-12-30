@@ -18,6 +18,18 @@ Liste des dépôts GitHub de référence et d'inspiration pour le rendu 3D styli
    - Lien : https://github.com/d8dzmf5mfn/afterbloom-paper-diorama
    - Apports : Rendu diorama papier / stylisé, éclairage doux, mise en scène et matériaux organiques.
 
-5. **Projet Synapse (ce dépôt)**
+5. **aimrdy — Anime Characters (Cel-shaded 3D en code)**
+   - Lien : https://github.com/aimrdy/anime-characters
+   - Apports : Personnages anime 3D cel-shaded générés 100 % en code dans le navigateur + sélecteur minimaliste.
+
+6. **aimrdy — Dotta Experiments (Hi-Bit 3D → Pixel Art)**
+   - Lien : https://github.com/aimrdy/dotta-experiments
+   - Apports : Style *hi-bit* (objets 3D rendus en pixel-art ultra-net, WebGPU + Three.js).
+
+7. **aimrdy — Pixel Worlds (Petits mondes flottants 3D)**
+   - Lien : https://github.com/aimrdy/pixel-worlds
+   - Apports : Petits mondes 3D flottants en cel-shading ou pixel-art (WebGPU + Three.js), cadrage diorama épuré.
+
+8. **Projet Synapse (ce dépôt)**
    - Lien : https://github.com/eleonor64/Projet-Synapse
    - Contenu : Customiseur de personnages 3D, Studio Assets Monde Procédural, Carte 3D Procédurale WebGL2 V2, Galerie 3D, références et recherches.
