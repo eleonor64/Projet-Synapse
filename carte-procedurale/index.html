@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synapse — Carte 3D Procédurale (Moteur DS)</title>
+<style>
+  :root {
+    --bg: #FAF8F4; --panel: rgba(255,255,255,0.95); --line: #E5E1D8;
+    --ink: #22202B; --muted: #706C7C; --acc: #5F61A8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--panel); z-index: 2;
+  }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  header h1 span { color: var(--acc); font-size: 12.5px; margin-left: 8px; font-weight: 600; }
+  .nav { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  button, a.btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; text-decoration: none; transition: all .15s;
+  }
+  button:hover, a.btn:hover { border-color: var(--acc); color: var(--acc); }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.primary:hover { background: var(--acc); border-color: var(--acc); color: #fff; }
+
+  .main { flex: 1; display: grid; grid-template-columns: 1fr 310px; min-height: 0; }
+  .stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; min-height: 0; }
+  #map-cv {
+    width: 100%; height: 100%; border-radius: 20px; border: 1px solid var(--line);
+    background: linear-gradient(180deg, #D8ECF8 0%, #EFF6FA 55%, #F7F4EC 100%);
+    cursor: grab; display: block; image-rendering: pixelated;
+  }
+  #map-cv:active { cursor: grabbing; }
+  #map-cv.golden { background: linear-gradient(180deg, #F8C496 0%, #FDE2BE 55%, #F6E6D4 100%); }
+  #map-cv.nuit { background: linear-gradient(180deg, #161A2E 0%, #242A48 65%, #2E3454 100%); }
+  .hud {
+    position: absolute; bottom: 26px; left: 28px; padding: 7px 13px; border-radius: 999px;
+    background: rgba(255,255,255,0.88); border: 1px solid var(--line); font-size: 12px; color: var(--ink);
+    backdrop-filter: blur(6px); display: flex; gap: 12px;
+  }
+  aside { border-left: 1px solid var(--line); background: var(--panel); padding: 16px; overflow-y: auto; }
+  .sec { margin-bottom: 16px; }
+  .sec h2 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .seed-row { display: flex; gap: 6px; align-items: center; }
+  .seed-row input { width: 88px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; font-weight: 600; }
+  .stats { font-size: 12px; line-height: 1.6; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } aside { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Carte 3D Procédurale <span>Moteur DS · Biomes · Village · Forêt · Relief</span></h1>
+  <div class="nav">
+    <button id="btn-rnd" class="primary">Nouvelle carte</button>
+    <button id="btn-spin">Rotation auto</button>
+    <a class="btn" href="../monde-procedural/index.html">Studio Assets</a>
+    <a class="btn" href="../index.html">← Synapse</a>
+  </div>
+</header>
+
+<div class="main">
+  <div class="stage">
+    <canvas id="map-cv"></canvas>
+    <div class="hud">
+      <span id="hud-info">Génération...</span>
+      <span>Glisser : tourner · Molette : zoomer · ZQSD/Flèches : déplacer</span>
+    </div>
+  </div>
+  <aside>
+    <div class="sec">
+      <h2>Biome de l'île</h2>
+      <div class="chips" id="biome-list">
+        <button class="chip on" data-biome="verdoyant">Île Verdoyante</button>
+        <button class="chip" data-biome="med">Côte Méditerranéenne</button>
+        <button class="chip" data-biome="sakura">Vallée Sakura</button>
+        <button class="chip" data-biome="nord">Hauts-Plateaux</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Graine (Seed)</h2>
+      <div class="seed-row">
+        <input id="seed-inp" type="number" value="108" min="1" max="99999">
+        <button id="seed-prev">−1</button>
+        <button id="seed-next">+1</button>
+        <button id="seed-rnd">Aléa</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Ambiance lumineuse</h2>
+      <div class="chips" id="amb-list">
+        <button class="chip on" data-amb="jour">Jour DS</button>
+        <button class="chip" data-amb="golden">Golden Hour</button>
+        <button class="chip" data-amb="nuit">Clair de lune</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Composition générée</h2>
+      <div class="stats" id="map-stats">—</div>
+    </div>
+  </aside>
+</div>
+
+<script src="../modeles-3d/ds/moteur.js"></script>
+<script src="../monde-procedural/generateurs.js?v=10"></script>
+<script>
+(() => {
+  const { CATALOG, generate } = MondeGenerateurs;
+  const params = new URLSearchParams(location.search);
+  let seed = +(params.get("seed") || 108);
+  let biome = params.get("biome") || "verdoyant";
+  let amb = params.get("amb") || "jour";
+  let autoSpin = !params.has("static");
+
+  const BIOMES = {
+    verdoyant: {
+      nom: "Île Verdoyante", grass: "#94C878", sand: "#EFE3C6", rock: "#A6A09C", water: "#74C4CE",
+      landmark: "chateau", houses: ["maison_bois", "maison_pierre"],
+      trees: ["arbre_chene", "arbre_sapin", "arbre_bouleau"], coastTree: "arbre_palmier",
+      bushes: ["buisson_rond", "buisson_fleurs", "buisson_baies"], rocks: ["pierre_mousse", "pierre_galets", "pierre_menhir"]
+    },
+    med: {
+      nom: "Côte Méditerranéenne", grass: "#B6CF82", sand: "#F4E6C8", rock: "#C4B4A2", water: "#62BCCB",
+      landmark: "temple", houses: ["maison_marbre", "maison_pierre"],
+      trees: ["arbre_chene", "arbre_palmier", "arbre_cerisier"], coastTree: "arbre_palmier",
+      bushes: ["buisson_fleurs", "buisson_rond", "buisson_fougere"], rocks: ["pierre_falaise", "pierre_galets", "pierre_mousse"]
+    },
+    sakura: {
+      nom: "Vallée Sakura", grass: "#A2CE86", sand: "#F2E6D2", rock: "#9E9CA8", water: "#78C6D6",
+      landmark: "palais", houses: ["maison_bois", "maison_marbre"],
+      trees: ["arbre_cerisier", "arbre_saule", "arbre_bouleau"], coastTree: "arbre_saule",
+      bushes: ["buisson_fleurs", "buisson_fougere", "buisson_rond"], rocks: ["pierre_mousse", "pierre_cristal", "pierre_menhir"]
+    },
+    nord: {
+      nom: "Hauts-Plateaux", grass: "#7EB278", sand: "#D6CBB8", rock: "#8E929C", water: "#5A9EB8",
+      landmark: "chateau", houses: ["maison_pierre", "maison_bois"],
+      trees: ["arbre_sapin", "arbre_bouleau", "arbre_chene"], coastTree: "arbre_sapin",
+      bushes: ["buisson_baies", "buisson_rond", "buisson_fougere"], rocks: ["pierre_menhir", "pierre_cristal", "pierre_falaise"]
+    }
+  };
+
+  const AMBS = {
+    jour:   { nuit: false, jour: { clair: [1.10, 1.05, 0.97], sombre: [0.50, 0.50, 0.74], air: [0.90, 0.94, 0.97, 0.35], loin: 32 } },
+    golden: { nuit: false, jour: { clair: [1.22, 0.95, 0.72], sombre: [0.54, 0.46, 0.70], air: [0.98, 0.86, 0.74, 0.42], loin: 30 } },
+    nuit:   { nuit: true,  jour: { clair: [0.80, 0.90, 1.18], sombre: [0.30, 0.32, 0.54], air: [0.12, 0.15, 0.28, 0.55], loin: 28 } }
+  };
+
+  const findItem = id => {
+    for (const c of Object.values(CATALOG)) {
+      const it = c.items.find(x => x.id === id);
+      if (it) return it;
+    }
+    return null;
+  };
+
+  /* Bruit 2D continu déterministe (fBm) */
+  function makeHeightFn(s) {
+    const r = DS.hasard(s * 13 + 7);
+    const G = Array.from({ length: 256 }, () => r());
+    const n2 = (x, z) => {
+      const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+      const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+      const h = (i, j) => G[((i & 15) + ((j & 15) << 4))];
+      return (h(xi, zi) * (1 - u) + h(xi + 1, zi) * u) * (1 - v) + (h(xi, zi + 1) * (1 - u) + h(xi + 1, zi + 1) * u) * v;
+    };
+    const rx = (r() - 0.5) * 4, rz = (r() - 0.5) * 4;
+    return (x, z) => {
+      const d = Math.hypot(x, z) / 14.2;
+      const island = Math.max(0, 1 - Math.pow(d, 2.35));
+      /* Relief colline douce + plateau au centre */
+      const fbm = n2(x * 0.13 + rx, z * 0.13 + rz) * 2.4 + n2(x * 0.28 + 5, z * 0.28 + 9) * 0.85;
+      /* Rivière sinueuse creusée */
+      const rivX = Math.sin(z * 0.22 + s) * 3.2 + 2.4;
+      const rivDist = Math.abs(x - rivX);
+      const river = rivDist < 2.2 ? -Math.cos((rivDist / 2.2) * Math.PI * 0.5) * 1.15 : 0;
+      let y = (fbm - 0.65) * island + island * 1.15 + river - 0.42;
+      /* Aplatir légèrement la place du village près du centre (-2.5, 1.5) */
+      const dv = Math.hypot(x + 2.5, z - 1.5);
+      if (dv < 4.5) {
+        const k = Math.max(0, 1 - dv / 4.5);
+        y = y * (1 - k * 0.65) + 0.95 * (k * 0.65);
+      }
+      return y;
+    };
+  }
+
+  /* Construction du terrain 3D DS (maillage 30×30 + eau animée + falaise sous-marine + chemin pavé) */
+  function buildTerrain(H, B) {
+    const m = new DS.Mod();
+    m.sansCreux = true; /* Terrain rapide, les assets gardent leur AO 3D cuite ! */
+    const N = 30, S = 28, step = S / N, half = S / 2;
+    const pts = [];
+    for (let j = 0; j <= N; j++) {
+      pts[j] = [];
+      for (let i = 0; i <= N; i++) {
+        const x = -half + i * step, z = -half + j * step;
+        pts[j][i] = [x, H(x, z), z];
+      }
+    }
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const a = pts[j][i], b = pts[j][i + 1], c = pts[j + 1][i + 1], d = pts[j + 1][i];
+        const ym = (a[1] + b[1] + c[1] + d[1]) * 0.25;
+        const slope = Math.max(Math.abs(a[1] - c[1]), Math.abs(b[1] - d[1]));
+        if (ym < -0.55) continue; /* Sous le fond marin */
+        if (slope > 0.52 || ym > 2.05) m.peint(B.rock, "falaise", { e: 0.7 });
+        else if (ym < 0.28) m.peint(B.sand, "sable", { e: 0.8 });
+        else m.peint(B.grass, "herbe", { e: 0.65 });
+        m.quad(a, d, c, b);
+      }
+    }
+    /* Plan d'eau animé (onde DS !) */
+    m.peint(B.water, "onde", { e: 0.25, net: 1 });
+    m.quad([-16, 0.05, -16], [-16, 0.05, 16], [16, 0.05, 16], [16, 0.05, -16]);
+    m.fini();
+    return m;
+  }
+
+  /* Génération complète de la carte + placement intelligent des assets par biome */
+  function buildMap() {
+    const B = BIOMES[biome] || BIOMES.verdoyant;
+    const r = DS.hasard(seed * 31 + 17);
+    const H = makeHeightFn(seed);
+    const pieces = [{ m: buildTerrain(H, B), pose: () => ({}), sansTrait: true }];
+    const placed = []; /* { x, z, rad } pour éviter tout chevauchement */
+    const canPlace = (x, z, rad, minY = 0.26, maxY = 2.6) => {
+      const y = H(x, z);
+      if (y < minY || y > maxY) return false;
+      if (Math.hypot(x, z) > 12.2) return false;
+      /* Vérifier pente locale */
+      const sl = Math.max(Math.abs(H(x + .6, z) - y), Math.abs(H(x, z + .6) - y));
+      if (sl > 0.42) return false;
+      return !placed.some(p => Math.hypot(p.x - x, p.z - z) < p.rad + rad);
+    };
+
+    /* Cache de modèles DS générés (réutilisés en instances ultra-rapides !) */
+    const cache = new Map();
+    const getMod = (id, s) => {
+      const k = id + "_" + s;
+      if (!cache.has(k)) cache.set(k, generate(findItem(id), s));
+      return cache.get(k);
+    };
+
+    let counts = { bat: 0, arb: 0, buis: 0, roc: 0 };
+    const addAsset = (id, s, x, z, scale, rad, ry) => {
+      const y = H(x, z) - 0.06;
+      placed.push({ x, z, rad });
+      const mod = getMod(id, s);
+      pieces.push({ m: mod, pose: () => ({ x, y, z, s: scale, ry }) });
+    };
+
+    /* 1. Grand Monument (Château / Temple / Palais) sur le point haut dominant */
+    let bestH = -9, lx = 0, lz = -3;
+    for (let k = 0; k < 60; k++) {
+      const x = (r() - 0.5) * 14, z = (r() - 0.5) * 14;
+      if (canPlace(x, z, 2.3, 0.7, 3.0) && H(x, z) > bestH) { bestH = H(x, z); lx = x; lz = z; }
+    }
+    addAsset(B.landmark, seed + 1, lx, lz, 0.88, 2.5, r() * Math.PI * 2);
+    counts.bat++;
+
+    /* 2. Village (5 maisons groupées en hameau autour de (-2.5, 1.5)) */
+    for (let i = 0; i < 40 && counts.bat < 6; i++) {
+      const a = r() * Math.PI * 2, d = 1.6 + r() * 5.8;
+      const x = -2.2 + Math.cos(a) * d, z = 1.4 + Math.sin(a) * d;
+      if (canPlace(x, z, 1.45, 0.36, 2.0)) {
+        const hid = B.houses[counts.bat % B.houses.length];
+        addAsset(hid, seed + 10 + counts.bat, x, z, 0.72 + r() * 0.14, 1.55, Math.atan2(-2.2 - x, 1.4 - z) + (r() - 0.5) * 0.6);
+        counts.bat++;
+      }
+    }
+
+    /* 3. Forêt & Palmiers côtiers (28 arbres par biome) */
+    for (let i = 0; i < 140 && counts.arb < 28; i++) {
+      const x = (r() - 0.5) * 23, z = (r() - 0.5) * 23;
+      const y = H(x, z);
+      if (canPlace(x, z, 0.92, 0.14, 2.4)) {
+        const tid = y < 0.34 ? B.coastTree : B.trees[counts.arb % B.trees.length];
+        addAsset(tid, seed + 30 + (counts.arb % 4), x, z, 0.68 + r() * 0.28, 0.95, r() * Math.PI * 2);
+        counts.arb++;
+      }
+    }
+
+    /* 4. Buissons & Fougères (20) */
+    for (let i = 0; i < 100 && counts.buis < 20; i++) {
+      const x = (r() - 0.5) * 22, z = (r() - 0.5) * 22;
+      if (canPlace(x, z, 0.55, 0.18, 2.2)) {
+        const bid = B.bushes[counts.buis % B.bushes.length];
+        addAsset(bid, seed + 70 + (counts.buis % 3), x, z, 0.56 + r() * 0.24, 0.55, r() * Math.PI * 2);
+        counts.buis++;
+      }
+    }
+
+    /* 5. Rochers, Galets & Cristaux (16) */
+    for (let i = 0; i < 90 && counts.roc < 16; i++) {
+      const x = (r() - 0.5) * 23, z = (r() - 0.5) * 23;
+      if (canPlace(x, z, 0.62, 0.12, 2.6)) {
+        const rid = B.rocks[counts.roc % B.rocks.length];
+        addAsset(rid, seed + 90 + (counts.roc % 3), x, z, 0.58 + r() * 0.32, 0.62, r() * Math.PI * 2);
+        counts.roc++;
+      }
+    }
+
+    const totalTris = pieces.reduce((acc, p) => acc + Math.round(p.m.tris), 0);
+    return { pieces, counts, totalTris, biomeNom: B.nom };
+  }
+
+  const cv = document.getElementById("map-cv");
+  const app = DS.vue(cv, {
+    grain: 0.72, tourne: autoSpin ? 0.12 : 0, fov: 0.56,
+    etat: { yaw: 0.68, pitch: 0.44, zoom: 0.82 },
+    ...AMBS[amb]
+  });
+
+  function rebuild() {
+    cv.className = amb === "jour" ? "" : amb;
+    app.regle({ ...AMBS[amb], tourne: autoSpin ? 0.12 : 0 });
+    const { pieces, counts, totalTris, biomeNom } = buildMap();
+    app.charge(pieces);
+    app.rendu();
+    document.getElementById("hud-info").textContent = `${biomeNom} · Seed #${seed} · ${pieces.length - 1} assets`;
+    document.getElementById("map-stats").innerHTML =
+      `<b>Biome :</b> ${biomeNom}<br>` +
+      `<b>Bâtiments & Monument :</b> ${counts.bat}<br>` +
+      `<b>Arbres :</b> ${counts.arb}<br>` +
+      `<b>Buissons & Plantes :</b> ${counts.buis}<br>` +
+      `<b>Rochers & Cristaux :</b> ${counts.roc}<br>` +
+      `<b>Total rendu :</b> ${totalTris.toLocaleString("fr-FR")} tris`;
+  }
+
+  /* Déplacement caméra ZQSD / Flèches */
+  window.addEventListener("keydown", e => {
+    const k = e.key.toLowerCase(), step = 0.85, y = app.etat.yaw;
+    if (k === "z" || k === "w" || k === "arrowup")    app.va({ cx: app.but.cx - Math.sin(y) * step, cz: app.but.cz - Math.cos(y) * step });
+    if (k === "s" || k === "arrowdown")               app.va({ cx: app.but.cx + Math.sin(y) * step, cz: app.but.cz + Math.cos(y) * step });
+    if (k === "q" || k === "a" || k === "arrowleft")  app.va({ cx: app.but.cx - Math.cos(y) * step, cz: app.but.cz + Math.sin(y) * step });
+    if (k === "d" || k === "arrowright")              app.va({ cx: app.but.cx + Math.cos(y) * step, cz: app.but.cz - Math.sin(y) * step });
+  });
+
+  const seedInp = document.getElementById("seed-inp");
+  seedInp.value = seed;
+  const setSeed = s => { seed = Math.max(1, s | 0); seedInp.value = seed; rebuild(); };
+  document.getElementById("btn-rnd").onclick = () => setSeed(Math.floor(Math.random() * 9999) + 1);
+  document.getElementById("seed-rnd").onclick = () => setSeed(Math.floor(Math.random() * 9999) + 1);
+  document.getElementById("seed-prev").onclick = () => setSeed(seed - 1);
+  document.getElementById("seed-next").onclick = () => setSeed(seed + 1);
+  seedInp.onchange = () => setSeed(+seedInp.value || 1);
+  document.getElementById("btn-spin").onclick = () => { autoSpin = !autoSpin; app.regle({ tourne: autoSpin ? 0.12 : 0 }); };
+
+  document.getElementById("biome-list").addEventListener("click", e => {
+    const b = e.target.closest("[data-biome]"); if (!b) return;
+    biome = b.dataset.biome;
+    document.querySelectorAll("#biome-list .chip").forEach(el => el.classList.toggle("on", el === b));
+    rebuild();
+  });
+  document.getElementById("amb-list").addEventListener("click", e => {
+    const b = e.target.closest("[data-amb]"); if (!b) return;
+    amb = b.dataset.amb;
+    document.querySelectorAll("#amb-list .chip").forEach(el => el.classList.toggle("on", el === b));
+    cv.className = amb === "jour" ? "" : amb;
+    app.regle(AMBS[amb]); app.rendu();
+  });
+
+  rebuild();
+})();
+</script>
+</body>
+</html>
