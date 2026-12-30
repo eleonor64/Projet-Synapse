@@ -28,11 +28,11 @@ window.CarteMoteur = (() => {
       particleCol: [1.0, 0.94, 0.68],
       skyTop: [0.40, 0.69, 0.92], skyHor: [0.86, 0.94, 0.98], cloudBase: [0.73, 0.82, 0.93],
       fog: [0.85, 0.93, 0.97],
-      monument: "temple", houses: ["maison_marbre", "maison_marbre", "maison_marbre"],
-      trees: ["arbre_chene", "arbre_chene", "arbre_bouleau", "arbre_sapin"],
-      coastTrees: ["arbre_palmier", "arbre_palmier", "arbre_chene"],
-      bushes: ["buisson_fleurs", "buisson_rond", "buisson_baies"],
-      rocks: ["pierre_mousse", "pierre_galets"]
+      monument: "temple", houses: ["maison_marbre", "maison_marbre", "maison_pierre"],
+      trees: ["arbre_pin_parasol", "arbre_olivier", "arbre_chene", "arbre_pin_parasol"],
+      coastTrees: ["arbre_palmier", "arbre_pin_parasol", "arbre_olivier"],
+      bushes: ["buisson_lavande", "buisson_fleurs", "buisson_rond"],
+      rocks: ["pierre_mousse", "pierre_arche", "pierre_galets"]
     },
     bocage: {
       nom: "Bocage Français",
@@ -46,10 +46,10 @@ window.CarteMoteur = (() => {
       particleCol: [0.98, 0.96, 0.76],
       skyTop: [0.38, 0.65, 0.88], skyHor: [0.83, 0.91, 0.96], cloudBase: [0.70, 0.79, 0.90],
       fog: [0.82, 0.90, 0.96],
-      monument: "chateau", houses: ["maison_bois", "maison_pierre", "maison_bois"],
+      monument: "chateau", houses: ["maison_bois", "maison_pierre", "maison_bois", "moulin"],
       trees: ["arbre_chene", "arbre_chene", "arbre_saule", "arbre_bouleau"],
       coastTrees: ["arbre_saule", "arbre_chene"],
-      bushes: ["buisson_rond", "buisson_baies", "buisson_fleurs"],
+      bushes: ["buisson_rond", "buisson_lavande", "buisson_baies", "buisson_fleurs"],
       rocks: ["pierre_mousse", "pierre_menhir", "pierre_galets"]
     },
     sakura: {
@@ -68,7 +68,7 @@ window.CarteMoteur = (() => {
       trees: ["arbre_cerisier", "arbre_cerisier", "arbre_cerisier", "arbre_saule"],
       coastTrees: ["arbre_cerisier", "arbre_saule"],
       bushes: ["buisson_fleurs", "buisson_rond", "buisson_baies"],
-      rocks: ["pierre_mousse", "pierre_galets"]
+      rocks: ["pierre_mousse", "pierre_arche", "pierre_cristal"]
     },
     alpin: {
       nom: "Montagne Alpine",
@@ -87,6 +87,24 @@ window.CarteMoteur = (() => {
       coastTrees: ["arbre_sapin", "arbre_bouleau"],
       bushes: ["buisson_baies", "buisson_rond"],
       rocks: ["pierre_falaise", "pierre_mousse", "pierre_menhir"]
+    },
+    gothique: {
+      nom: "Port Gothique",
+      grassA: [0.38, 0.62, 0.38], grassB: [0.24, 0.44, 0.32], highGrass: [0.50, 0.66, 0.42],
+      sand: [0.80, 0.78, 0.72], wetSand: [0.52, 0.50, 0.48],
+      cliffA: [0.54, 0.56, 0.64], cliffB: [0.32, 0.34, 0.44],
+      road: [0.68, 0.66, 0.64], roadEdge: [0.56, 0.54, 0.52], roadMortar: [0.42, 0.41, 0.44],
+      waterDeep: [0.08, 0.24, 0.42], waterMid: [0.14, 0.39, 0.56],
+      waterShallow: [0.24, 0.55, 0.66], waterCoast: [0.44, 0.72, 0.76],
+      flowerA: [0.90, 0.86, 1.0], flowerB: [0.76, 0.70, 0.98],
+      particleCol: [0.88, 0.92, 1.0],
+      skyTop: [0.32, 0.50, 0.76], skyHor: [0.78, 0.84, 0.92], cloudBase: [0.62, 0.68, 0.82],
+      fog: [0.78, 0.84, 0.92],
+      monument: "cathedrale", houses: ["maison_pierre", "maison_bois", "maison_pierre", "moulin"],
+      trees: ["arbre_sapin", "arbre_chene", "arbre_saule", "arbre_bouleau"],
+      coastTrees: ["arbre_saule", "arbre_sapin"],
+      bushes: ["buisson_lavande", "buisson_baies", "buisson_rond"],
+      rocks: ["pierre_menhir", "pierre_arche", "pierre_falaise"]
     }
   };
 
@@ -616,7 +634,11 @@ window.CarteMoteur = (() => {
     }
     const plazaY = clamp(sampleH(plazaPos[0], plazaPos[1]), 0.80, 1.85);
 
-    // 3. Route A* + Pont 3D raccordé aux berges (P0.1)
+    // 3. Terrassement DOUX du monument & de la place AVANT la route (élimine tout cratère/falaise artificielle à côté du temple !)
+    flattenDisk(landmarkPos[0], landmarkPos[1], 3.9, 8.6, landmarkY, 0.82, 2.2, 4.4, 0.40);
+    flattenDisk(plazaPos[0], plazaPos[1], 2.6, 6.2, plazaY, 0.90, 0.7, 1.8, 0.28);
+
+    // 4. Route A* + Pont 3D raccordé aux berges
     const [sx, sz] = worldToIdx(plazaPos[0], plazaPos[1]);
     const [gx, gz] = worldToIdx(landmarkPos[0], landmarkPos[1]);
     const rawPath = aStarPath(H, N, sz * N + sx, gz * N + gx, riverMask);
@@ -642,12 +664,7 @@ window.CarteMoteur = (() => {
       bridge = { x: cx, y: deckY, z: cz, ry, span, width: 1.45, p0, p1 };
     }
 
-    // 4. Terrassement local GÉNÉREUX sous le monument (zéro vide sous le temple !) + Place + Rampes de pont
-    flattenDisk(landmarkPos[0], landmarkPos[1], 4.2, 7.2, landmarkY, 0.78, 2.2, 4.2, 0.45);
-    flattenDisk(plazaPos[0], plazaPos[1], 2.6, 5.0, plazaY, 0.88, 0.7, 1.6, 0.32);
-
     if (bridge) {
-      // Rampe d'accès douce sur 4 paliers dans l'axe du pont pour raccorder parfaitement la place au tablier !
       const dirX = Math.sin(bridge.ry), dirZ = Math.cos(bridge.ry);
       for (const [pt, sign] of [[bridge.p0, -1], [bridge.p1, 1]]) {
         const bankH = sampleH(pt[0] + dirX * sign * 2.8, pt[1] + dirZ * sign * 2.8);
@@ -656,17 +673,29 @@ window.CarteMoteur = (() => {
           const rx = pt[0] + dirX * sign * (step * 0.95);
           const rz = pt[1] + dirZ * sign * (step * 0.95);
           const targetY = (bridge.y + 0.14) * (1 - t) + Math.max(bridge.y + 0.14, bankH) * t;
-          flattenDisk(rx, rz, 0.95, 2.25, targetY, 0.92, 0.2, 0.8, 0.12);
+          flattenDisk(rx, rz, 0.95, 2.45, targetY, 0.92, 0.2, 0.8, 0.12);
         }
       }
     }
 
-    for (let i = 0; i < roadSpline.length; i++) {
+    // Peint une rampe pavée continue et lissée le long de la route A* (zéro marche abrupte entre village et acropole !)
+    const rawRoadH = roadSpline.map(([wx, wz]) => sampleH(wx, wz));
+    const smoothRoadH = rawRoadH.map((_, i) => {
+      let sum = 0, cnt = 0;
+      for (let k = -6; k <= 6; k++) {
+        const j = clamp(i + k, 0, rawRoadH.length - 1);
+        sum += rawRoadH[j]; cnt++;
+      }
+      return sum / cnt;
+    });
+    for (let i = 2; i < roadSpline.length - 2; i++) {
       const [wx, wz] = roadSpline[i];
-      const hHere = sampleH(wx, wz);
-      if (bridge && Math.hypot(wx - bridge.x, wz - bridge.z) < bridge.span * 0.46) continue;
-      if (hHere < WATER_Y + 0.08) continue;
-      flattenDisk(wx, wz, 0.62, 1.48, hHere, 0.86, 0, 0, 0);
+      if (Math.hypot(wx - landmarkPos[0], wz - landmarkPos[1]) < 3.1) continue;
+      if (Math.hypot(wx - plazaPos[0], wz - plazaPos[1]) < 2.1) continue;
+      if (bridge && Math.hypot(wx - bridge.x, wz - bridge.z) < bridge.span * 0.48) continue;
+      const hTarget = smoothRoadH[i];
+      if (hTarget < WATER_Y + 0.08) continue;
+      flattenDisk(wx, wz, 0.85, 2.85, hTarget, 0.90, 0, 0, 0);
     }
 
     const occupied = [
@@ -714,8 +743,8 @@ window.CarteMoteur = (() => {
         if (hh < 0.55 || hh > 2.4 || hn[1] < 0.84) continue;
         if (sampleH(hx + 1.8, hz) < 0.30 || sampleH(hx - 1.8, hz) < 0.30 || sampleH(hx, hz + 1.8) < 0.30 || sampleH(hx, hz - 1.8) < 0.30) continue;
         if (isOccupied(hx, hz, 2.25) || isNearRoad(hx, hz, 1.95)) continue;
-        flattenDisk(hx, hz, 1.65, 3.1, hh, 0.42, 0.95, 2.3, 0.48);
-        const faceAng = Math.atan2(plazaPos[0] - hx, plazaPos[1] - hz) + (rng() - 0.5) * 0.30;
+        flattenDisk(hx, hz, 1.45, 4.10, hh, 0.38, 0.90, 2.10, 0.36);
+        const faceAng = Math.atan2(plazaPos[0] - hx, plazaPos[1] - hz) + (rng() - 0.5) * 0.38;
         const hObj = {
           kind: "house", id: B.houses[houses.length % B.houses.length],
           x: hx, y: hh - 0.08, z: hz, ry: faceAng, s: 0.88 + rng() * 0.14, seed: seed + 200 + i * 17
@@ -723,6 +752,24 @@ window.CarteMoteur = (() => {
         assets.push(hObj); houses.push(hObj);
         occupied.push({ x: hx, z: hz, r: 2.35 });
         placed = true;
+      }
+    }
+
+    // Phare côtier sur un cap rocheux surplombant la mer (Méditerranéen, Port Gothique, Bocage)
+    if (biomeKey === "med" || biomeKey === "gothique" || biomeKey === "bocage") {
+      for (let tries = 0; tries < 60; tries++) {
+        const a = rng() * Math.PI * 2, rad = HALF * (0.52 + rng() * 0.24);
+        const lx = Math.cos(a) * rad, lz = Math.sin(a) * rad;
+        const lh = sampleH(lx, lz);
+        if (lh < 0.35 || lh > 1.75) continue;
+        if (isOccupied(lx, lz, 2.6) || isNearRoad(lx, lz, 2.2)) continue;
+        const seaOut = sampleH(lx + Math.cos(a) * 3.4, lz + Math.sin(a) * 3.4);
+        if (seaOut < -0.25 && minPerimeterH(lx, lz, 1.3) > 0.12) {
+          flattenDisk(lx, lz, 1.35, 3.60, lh, 0.32, 0.8, 1.9, 0.34);
+          assets.push({ kind: "house", id: "phare", x: lx, y: lh - 0.06, z: lz, ry: a, s: 0.92, seed: seed + 299 });
+          occupied.push({ x: lx, z: lz, r: 2.6 });
+          break;
+        }
       }
     }
 

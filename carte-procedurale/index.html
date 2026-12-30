@@ -139,10 +139,11 @@
   </div>
 </div>
 
-<!-- Coin haut-droit : 3 actions essentielles uniquement -->
+<!-- Coin haut-droit : actions essentielles uniquement -->
 <div class="bar-tr">
-  <button class="pill" id="btn-crt" title="Mode CRT phosphore sur fond noir">CRT</button>
-  <button class="pill" id="btn-rnd">Nouvelle île</button>
+  <button class="pill" id="btn-png" title="Capturer une image PNG">PNG</button>
+  <button class="pill" id="btn-crt" title="Mode CRT phosphore sur fond noir (C)">CRT</button>
+  <button class="pill" id="btn-rnd" title="Générer une nouvelle île (R)">Nouvelle île</button>
   <button class="pill" id="btn-drawer">Réglages</button>
 </div>
 
@@ -151,6 +152,7 @@
   <div class="seg" id="cam-seg">
     <button class="on" data-view="island">Île</button>
     <button data-view="village">Village</button>
+    <button data-view="monument">Monument</button>
     <button data-view="bridge">Pont</button>
   </div>
   <button class="pill" id="btn-spin" title="Rotation lente" style="padding:0 12px;">↻</button>
@@ -390,6 +392,10 @@
     if (mode === "village") {
       const [px, pz] = currentWorld.plazaPos;
       target = { cx: px, cy: currentWorld.plazaY + 1.0, cz: pz, yaw: 0.55, pitch: 0.36, dist: 15.5 };
+    } else if (mode === "monument") {
+      const mon = currentWorld.assets.find(a => a.kind === "monument");
+      if (mon) target = { cx: mon.x, cy: mon.y + 1.4, cz: mon.z, yaw: mon.ry + 0.48, pitch: 0.34, dist: 14.5 };
+      else target = { cx: 0, cy: 1.0, cz: 0, yaw: 0.65, pitch: 0.50, dist: 38 };
     } else if (mode === "bridge" && currentWorld.bridge) {
       const br = currentWorld.bridge;
       target = { cx: br.x, cy: br.y + 0.8, cz: br.z, yaw: br.ry + 0.85, pitch: 0.34, dist: 13.5 };
@@ -442,6 +448,13 @@
     const open = drawer.classList.toggle("open");
     btnDrawer.classList.toggle("active", open);
   };
+  document.getElementById("btn-png").onclick = () => {
+    view.rendu();
+    const a = document.createElement("a");
+    a.href = cv.toDataURL("image/png");
+    a.download = `synapse_ile_${state.biome}_seed${state.seed}.png`;
+    a.click();
+  };
   btnCrt.onclick = () => {
     state.crt = !state.crt;
     localStorage.setItem("synapse-crt", state.crt ? "1" : "0");
@@ -482,6 +495,12 @@
     if (e.key === "s" || e.key === "ArrowDown") view.va({ cx: view.but.cx - fx, cz: view.but.cz - fz });
     if (e.key === "q" || e.key === "a") view.va({ cx: view.but.cx - rx, cz: view.but.cz - rz });
     if (e.key === "d") view.va({ cx: view.but.cx + rx, cz: view.but.cz + rz });
+    if (e.key === "r" || e.key === "R") document.getElementById("btn-rnd").click();
+    if (e.key === "c" || e.key === "C") btnCrt.click();
+    if (e.key === "1") setCameraView("island");
+    if (e.key === "2") setCameraView("village");
+    if (e.key === "3") setCameraView("monument");
+    if (e.key === "4") setCameraView("bridge");
     if (e.key === "Escape") { drawer.classList.remove("open"); btnDrawer.classList.remove("active"); }
   });
 
