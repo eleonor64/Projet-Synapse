@@ -3,191 +3,371 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Projet Synapse</title>
+<title>Synapse — Atelier 3D Procédural</title>
 <style>
   :root {
-    --bg: #FAF9F6;
+    --bg: #F9F8F5;
     --surface: #FFFFFF;
-    --ink: #16181F;
-    --muted: #666B7A;
-    --border: rgba(22, 24, 31, 0.10);
-    --border-hover: rgba(22, 24, 31, 0.35);
-    --pill-bg: #16181F;
-    --pill-fg: #FFFFFF;
+    --surface-2: #F2F0EB;
+    --ink: #12131A;
+    --muted: #646878;
+    --line: rgba(18, 19, 26, 0.09);
+    --line-hover: rgba(18, 19, 26, 0.28);
+    --cta-bg: #12131A;
+    --cta-fg: #FFFFFF;
+    --stage-bg: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #EFECE5 100%);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
   }
   body.crt {
     --bg: #000000;
-    --surface: #0A0A0C;
-    --ink: #F2F4F8;
-    --muted: #848A9C;
-    --border: rgba(255, 255, 255, 0.13);
-    --border-hover: rgba(255, 255, 255, 0.48);
-    --pill-bg: #FFFFFF;
-    --pill-fg: #000000;
+    --surface: #09090B;
+    --surface-2: #111115;
+    --ink: #F4F5F8;
+    --muted: #84899B;
+    --line: rgba(255, 255, 255, 0.12);
+    --line-hover: rgba(255, 255, 255, 0.42);
+    --cta-bg: #FFFFFF;
+    --cta-fg: #000000;
+    --stage-bg: radial-gradient(circle at 50% 45%, #12141E 0%, #000000 75%);
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0; background: var(--bg); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased; line-height: 1.5;
-    transition: background .2s, color .2s;
+    transition: background .25s var(--ease), color .25s var(--ease);
   }
-  /* Subtile trame CRT en fond noir */
   body.crt::before {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 99;
     background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
     background-size: 5px 5px;
   }
-  main { max-width: 960px; margin: 0 auto; padding: 48px 24px 72px; }
 
-  header {
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
-    margin-bottom: 44px;
+  /* Navigation top ultra-clean */
+  nav {
+    max-width: 1080px; margin: 0 auto; padding: 22px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
-  h1 { margin: 0 0 6px; font-size: clamp(1.9rem, 3.5vw, 2.4rem); font-weight: 700; letter-spacing: -0.03em; }
-  .lead { margin: 0; color: var(--muted); font-size: 0.98rem; max-width: 520px; }
-
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 14px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; color: var(--ink);
+  }
+  .brand-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--ink);
+    box-shadow: 0 0 0 3px var(--line);
+  }
+  .nav-right { display: flex; align-items: center; gap: 20px; }
+  .nav-link {
+    font-size: 13px; font-weight: 500; color: var(--muted); text-decoration: none;
+    transition: color .15s;
+  }
+  .nav-link:hover { color: var(--ink); }
   .mode-btn {
-    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
-    height: 36px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-    cursor: pointer; transition: all .15s; white-space: nowrap;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all .18s var(--ease);
   }
-  .mode-btn:hover { border-color: var(--border-hover); }
+  .mode-btn:hover { border-color: var(--line-hover); }
   body.crt .mode-btn {
     background: #FFFFFF; color: #000000; border-color: #FFFFFF;
-    box-shadow: 0 0 18px rgba(130, 220, 255, 0.28);
+    box-shadow: 0 0 18px rgba(130, 220, 255, 0.25);
   }
 
-  .section { margin-bottom: 40px; }
-  .sec-title {
-    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.10em;
-    color: var(--muted); margin: 0 0 14px;
-  }
+  main { max-width: 1080px; margin: 0 auto; padding: 18px 24px 80px; }
 
-  /* Carte principale (Hero) */
-  a.hero {
-    display: flex; align-items: center; justify-content: space-between; gap: 20px;
-    padding: 26px 28px; border-radius: 18px; background: var(--surface);
-    border: 1px solid var(--border); text-decoration: none; color: inherit;
-    margin-bottom: 14px; transition: border-color .15s, transform .15s;
+  /* Editorial Split Hero avec Aperçu 3D WebGL2 en direct (Godly × Landdding × Shotreel) */
+  .hero {
+    display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center;
+    padding: 28px 0 56px;
   }
-  a.hero:hover { border-color: var(--border-hover); transform: translateY(-2px); }
-  .hero h2 { margin: 0 0 6px; font-size: 1.35rem; letter-spacing: -0.02em; }
-  .hero p { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 560px; }
-  .arrow {
-    font-size: 1.2rem; color: var(--muted); transition: transform .15s, color .15s;
-    flex-shrink: 0;
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 16px;
   }
-  a.hero:hover .arrow, a.item:hover .arrow { transform: translateX(3px); color: var(--ink); }
+  .kicker i {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #4EAE68;
+  }
+  h1 {
+    margin: 0 0 16px; font-size: clamp(2.4rem, 4.6vw, 3.6rem);
+    font-weight: 700; letter-spacing: -0.04em; line-height: 1.04;
+  }
+  .lead {
+    margin: 0 0 28px; font-size: 1.02rem; color: var(--muted); max-width: 440px; line-height: 1.6;
+  }
+  .cta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cta-primary {
+    display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 22px;
+    border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg);
+    font-size: 13.5px; font-weight: 600; text-decoration: none;
+    transition: transform .2s var(--ease), opacity .18s;
+  }
+  .cta-primary:hover { transform: translateY(-2px); opacity: 0.92; }
+  .cta-ghost {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px;
+    border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-size: 13.5px; font-weight: 600; text-decoration: none;
+    transition: border-color .18s, transform .2s var(--ease);
+  }
+  .cta-ghost:hover { border-color: var(--line-hover); transform: translateY(-1px); }
 
-  /* Liste propre en grille 2 colonnes sans surcharge */
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
-  a.item {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    padding: 18px 20px; border-radius: 14px; background: var(--surface);
-    border: 1px solid var(--border); text-decoration: none; color: inherit;
-    transition: border-color .15s, transform .15s;
+  /* Cadre Shotreel 3D temps réel */
+  .stage-card {
+    position: relative; aspect-ratio: 4 / 3; border-radius: 24px; overflow: hidden;
+    background: var(--stage-bg); border: 1px solid var(--line);
+    box-shadow: 0 24px 60px rgba(18, 19, 26, 0.07);
   }
-  a.item:hover { border-color: var(--border-hover); transform: translateY(-1px); }
-  .item h3 { margin: 0 0 3px; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
-  .item p { margin: 0; color: var(--muted); font-size: 0.86rem; }
+  body.crt .stage-card { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8); }
+  #hero-cv { width: 100%; height: 100%; display: block; cursor: grab; }
+  #hero-cv:active { cursor: grabbing; }
+  .stage-caption {
+    position: absolute; bottom: 14px; left: 14px; right: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    pointer-events: none;
+  }
+  .stage-pill {
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: rgba(255,255,255,0.78); color: #12131A; border: 1px solid rgba(0,0,0,0.08);
+    backdrop-filter: blur(10px); cursor: pointer; transition: transform .15s;
+  }
+  body.crt .stage-pill {
+    background: rgba(12,12,16,0.78); color: #F4F5F8; border-color: rgba(255,255,255,0.14);
+  }
+  .stage-pill:hover { transform: scale(1.03); }
+
+  /* Sections & Bento Grid */
+  .section { margin-top: 36px; }
+  .sec-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .sec-head h2 {
+    margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.10em; color: var(--muted);
+  }
+  .sec-head span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .bento-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .bento-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .bento-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+
+  a.tile {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+    padding: 22px 24px; border-radius: 18px; background: var(--surface);
+    border: 1px solid var(--line); text-decoration: none; color: inherit;
+    transition: border-color .2s var(--ease), transform .25s var(--ease), box-shadow .25s var(--ease);
+  }
+  a.tile:hover {
+    border-color: var(--line-hover); transform: translateY(-3px);
+    box-shadow: 0 14px 36px rgba(18, 19, 26, 0.06);
+  }
+  body.crt a.tile:hover { box-shadow: 0 14px 36px rgba(255, 255, 255, 0.04); }
+  .tile-top { display: flex; align-items: center; justify-content: space-between; }
+  .ico {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2);
+    display: grid; place-items: center; color: var(--ink);
+  }
+  .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .arr { color: var(--muted); transition: transform .2s var(--ease), color .2s; font-size: 16px; }
+  a.tile:hover .arr { transform: translate(3px, -2px); color: var(--ink); }
+  .tile h3 { margin: 0 0 5px; font-size: 1.08rem; font-weight: 600; letter-spacing: -0.02em; }
+  .tile p { margin: 0; font-size: 0.87rem; color: var(--muted); line-height: 1.5; }
+  .tile.feat h3 { font-size: 1.24rem; }
 
   footer {
-    margin-top: 52px; padding-top: 20px; border-top: 1px solid var(--border);
-    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-    font-size: 12px; color: var(--muted);
+    margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    font-size: 12.5px; color: var(--muted);
   }
   footer a { color: var(--muted); text-decoration: none; }
   footer a:hover { color: var(--ink); }
+
+  /* Entrée subtile (Motion in Design) */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero, .section { animation: rise .55s var(--ease) both; }
+  .section:nth-of-type(2) { animation-delay: .07s; }
+
+  @media (max-width: 860px) {
+    .hero, .bento-2, .bento-3, .bento-4 { grid-template-columns: 1fr; }
+    .nav-link { display: none; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <div>
-      <h1>Projet Synapse</h1>
-      <p class="lead">Atelier 3D procédural WebGL2 — mondes stylisés, assets DS et personnages en code pur.</p>
-    </div>
-    <button class="mode-btn" id="btn-crt">Mode CRT</button>
-  </header>
 
-  <section class="section">
-    <div class="sec-title">Mondes &amp; Décors 3D</div>
-    <a class="hero" href="carte-procedurale/index.html">
-      <div>
-        <h2>Carte 3D Procédurale</h2>
-        <p>Îles générées en WebGL2 : terrain gouache Hex-Tiled, eau SDF, ponts A*, herbe GPU et mode CRT phosphore.</p>
+<nav>
+  <a class="brand" href="#"><span class="brand-dot"></span>Synapse</a>
+  <div class="nav-right">
+    <a class="nav-link" href="#mondes">Mondes</a>
+    <a class="nav-link" href="#personnages">Personnages</a>
+    <button class="mode-btn" id="btn-crt">Mode CRT</button>
+  </div>
+</nav>
+
+<main>
+  <!-- Editorial Split Hero + Live 3D Showcase -->
+  <section class="hero">
+    <div>
+      <div class="kicker"><i></i>WebGL2 natif · 100 % code</div>
+      <h1>Mondes &amp; figurines 3D générés en direct.</h1>
+      <p class="lead">Un atelier autonome pour sculpter des îles stylisées, inspecter 243 modèles DS et composer des personnages procéduraux — sans aucune dépendance.</p>
+      <div class="cta-row">
+        <a class="cta-primary" href="carte-procedurale/index.html">Ouvrir la Carte 3D <span>→</span></a>
+        <a class="cta-ghost" href="monde-procedural/index.html">Studio Assets</a>
       </div>
-      <span class="arrow">→</span>
-    </a>
-    <div class="grid">
-      <a class="item" href="monde-procedural/index.html">
+    </div>
+
+    <div class="stage-card">
+      <canvas id="hero-cv"></canvas>
+      <div class="stage-caption">
+        <span class="stage-pill" id="hero-name" title="Changer de modèle">Cathédrale gothique</span>
+        <button class="stage-pill" id="hero-next">Modèle suivant ↻</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1 : Mondes & Décors -->
+  <section class="section" id="mondes">
+    <div class="sec-head">
+      <h2>Mondes &amp; Décors 3D</h2>
+      <span>03 outils</span>
+    </div>
+    <div class="bento-2">
+      <a class="tile feat" href="carte-procedurale/index.html">
+        <div class="tile-top">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M21 17v4H3v-4"/></svg></div>
+          <span class="arr">↗</span>
+        </div>
+        <div>
+          <h3>Carte 3D Procédurale</h3>
+          <p>5 archétypes d'îles, terrain gouache Hex-Tiled, eau SDF, ponts A*, villageois animés et mode CRT phosphore.</p>
+        </div>
+      </a>
+      <a class="tile" href="monde-procedural/index.html">
+        <div class="tile-top">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.5v9L12 21l-9-4.5v-9L12 3z"/><path d="M12 12l9-4.5M12 12v9M12 12L3 7.5"/></svg></div>
+          <span class="arr">↗</span>
+        </div>
         <div>
           <h3>Studio Assets 3D</h3>
-          <p>22 générateurs par graine (bâtiments, arbres, buissons, pierres) + export .OBJ.</p>
+          <p>24 générateurs par graine (cathédrale, phare, maisons, arbres, pierres facettées) avec export .OBJ.</p>
         </div>
-        <span class="arrow">→</span>
       </a>
-      <a class="item" href="modeles-3d/index.html">
-        <div>
-          <h3>Galerie 243 Modèles DS</h3>
-          <p>Inspection 360° de toute la bibliothèque 3D style console portable.</p>
+    </div>
+    <div class="bento-4" style="grid-template-columns: 1fr;">
+      <a class="tile" href="modeles-3d/index.html" style="flex-direction:row;align-items:center;">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
+          <div>
+            <h3>Galerie des 243 Modèles DS</h3>
+            <p>Toute la collection originale inspectable à 360° (architecture, nature, statues, animaux, objets).</p>
+          </div>
         </div>
-        <span class="arrow">→</span>
+        <span class="arr">↗</span>
       </a>
     </div>
   </section>
 
-  <section class="section">
-    <div class="sec-title">Personnages 3D</div>
-    <div class="grid">
-      <a class="item" href="customisateur/index.html">
+  <!-- Section 2 : Personnages -->
+  <section class="section" id="personnages">
+    <div class="sec-head">
+      <h2>Personnages 3D</h2>
+      <span>04 outils</span>
+    </div>
+    <div class="bento-4">
+      <a class="tile" href="customisateur/index.html">
+        <div class="tile-top">
+          <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg></div>
+          <span class="arr">↗</span>
+        </div>
         <div>
           <h3>Customisateur Encre</h3>
-          <p>Éditeur complet de tenues, visages, coiffures, poses et palettes.</p>
+          <p>Éditeur complet de tenues, coiffures, visages, poses et palettes avec export JSON.</p>
         </div>
-        <span class="arrow">→</span>
       </a>
-      <a class="item" href="chibi-toy/index.html">
+      <a class="tile" href="chibi-toy/index.html">
+        <div class="tile-top">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 5 5.6.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.6-.8z"/></svg></div>
+          <span class="arr">↗</span>
+        </div>
         <div>
           <h3>Chibi-Toy Procédural</h3>
-          <p>Figurines low-poly facettées 100 % code avec presets et aléatoire.</p>
+          <p>9 figurines low-poly facettées (chapeaux, ailes, capes, casques) et aléatoire infini.</p>
         </div>
-        <span class="arrow">→</span>
       </a>
-      <a class="item" href="customisateur/studio-lumiere.html">
+      <a class="tile" href="customisateur/studio-lumiere.html">
+        <div class="tile-top">
+          <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></div>
+          <span class="arr">↗</span>
+        </div>
         <div>
           <h3>Studio Lumière</h3>
-          <p>Cel-shading temps réel et ambiances lumineuses.</p>
+          <p>Cel-shading temps réel, contre-jour Fresnel et 6 ambiances d'éclairage.</p>
         </div>
-        <span class="arrow">→</span>
       </a>
-      <a class="item" href="customisateur/mannequin.html">
+      <a class="tile" href="customisateur/mannequin.html">
+        <div class="tile-top">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM7 11h10l-1 4-2 6h-4l-2-6z"/></svg></div>
+          <span class="arr">↗</span>
+        </div>
         <div>
           <h3>Mannequin nu</h3>
-          <p>Base anatomique 3D sans habits (carrure, proportions, poses).</p>
+          <p>Base anatomique 3D sans habits pour régler carrure, proportions et poses.</p>
         </div>
-        <span class="arrow">→</span>
       </a>
     </div>
   </section>
 
   <footer>
-    <span>WebGL2 natif · Zéro dépendance</span>
-    <a href="modeles-3d/ds/planche.html">Planche d'atelier brute</a>
+    <span>Projet Synapse · WebGL2 pur</span>
+    <a href="modeles-3d/ds/planche.html">Planche d'atelier brute ↗</a>
   </footer>
 </main>
+
+<script src="modeles-3d/ds/moteur.js"></script>
+<script src="monde-procedural/generateurs.js"></script>
 <script>
 (() => {
-  const btn = document.getElementById("btn-crt");
+  /* Mode CRT persistant */
+  const btnCrt = document.getElementById("btn-crt");
   const params = new URLSearchParams(location.search);
   let crt = params.has("crt") ? params.get("crt") === "1" : localStorage.getItem("synapse-crt") === "1";
-  const apply = () => {
+  const applyCrt = () => {
     document.body.classList.toggle("crt", crt);
-    btn.textContent = crt ? "Mode CRT · Actif" : "Mode CRT";
+    btnCrt.textContent = crt ? "Mode CRT · Actif" : "Mode CRT";
   };
-  btn.onclick = () => { crt = !crt; localStorage.setItem("synapse-crt", crt ? "1" : "0"); apply(); };
-  apply();
+  btnCrt.onclick = () => { crt = !crt; localStorage.setItem("synapse-crt", crt ? "1" : "0"); applyCrt(); };
+  applyCrt();
+
+  /* Vitrine 3D WebGL2 en direct dans le Hero */
+  const cv = document.getElementById("hero-cv");
+  const heroName = document.getElementById("hero-name");
+  const showcaseIds = ["cathedrale", "maison_bois", "temple", "phare", "pierre_menhir", "chateau"];
+  const byId = {};
+  Object.values(MondeGenerateurs.CATALOG).forEach(c => c.items.forEach(it => { byId[it.id] = it; }));
+
+  let idx = 0;
+  const view = DS.vue(cv, {
+    fov: 0.46, grain: 1.0, trait: 0.85, tourne: 0.32,
+    etat: { yaw: 0.58, pitch: 0.32, zoom: 1.05 }
+  });
+
+  function showModel(i) {
+    idx = (i + showcaseIds.length) % showcaseIds.length;
+    const it = byId[showcaseIds[idx]];
+    if (!it) return;
+    heroName.textContent = it.nom;
+    const mod = MondeGenerateurs.generate(it, 42 + idx * 7);
+    view.charge(mod);
+  }
+  document.getElementById("hero-next").onclick = () => showModel(idx + 1);
+  heroName.onclick = () => showModel(idx + 1);
+  showModel(0);
 })();
 </script>
 </body>
