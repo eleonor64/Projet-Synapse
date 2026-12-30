@@ -30,6 +30,10 @@ Liste des dépôts GitHub de référence et d'inspiration pour le rendu 3D styli
    - Lien : https://github.com/aimrdy/pixel-worlds
    - Apports : Petits mondes 3D flottants en cel-shading ou pixel-art (WebGPU + Three.js), cadrage diorama épuré.
 
-8. **Projet Synapse (ce dépôt)**
+8. **Gothic World (Mini monde gothique procédural — Blood / Ink)**
+   - Lien : https://github.com/kevintngo/gothic-world (démo : https://kevintngo.github.io/gothic-world/)
+   - Apports : Mini-monde gothique complet 100 % code (cathédrale, jardin d'eau, bibliothèque, port, marché, observatoire, opéra, serre) avec personnages animés (`*-cast.js`, `moving.js`) et rendu encre (`ink.js`).
+
+9. **Projet Synapse (ce dépôt)**
    - Lien : https://github.com/eleonor64/Projet-Synapse
    - Contenu : Customiseur de personnages 3D, Studio Assets Monde Procédural, Carte 3D Procédurale WebGL2 V2, Galerie 3D, références et recherches.
