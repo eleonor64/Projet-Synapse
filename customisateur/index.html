@@ -3,81 +3,175 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Synapse — Customisateur de personnage 3D</title>
+<title>Synapse — Customisateur Encre 3D</title>
 <style>
-  :root { --bg:#FAF8F4; --panel:#FFFFFF; --ink:#1B1D26; --muted:#636778; --accent:#6667AB; --border:#E4E0D6; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap; }
-  header a { color:var(--muted); text-decoration:none; font-size:.9rem; font-weight:600; }
-  header a:hover { color:var(--accent); }
-  header h1 { margin:0; font-size:1.1rem; }
-  .actions { display:flex; gap:8px; flex-wrap:wrap; }
-  button { font:inherit; cursor:pointer; }
-  .btn { padding:7px 13px; border-radius:9px; border:1px solid var(--border); background:var(--panel); color:var(--ink); font-size:.86rem; font-weight:600; transition:border-color .15s,background .15s; }
-  .btn:hover { border-color:var(--accent); }
-  .btn.primary, .btn[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .layout { flex:1; display:grid; grid-template-columns:minmax(300px,420px) 1fr; min-height:0; }
-  @media (max-width:860px) { .layout { grid-template-columns:1fr; } }
-  .stage { padding:20px; display:flex; flex-direction:column; align-items:center; gap:14px; border-right:1px solid var(--border); background:#F5F2EB; }
-  @media (max-width:860px) { .stage { border-right:none; border-bottom:1px solid var(--border); } }
-  .stage canvas { width:100%; max-width:380px; aspect-ratio:1/1.15; border-radius:16px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.06); cursor:grab; }
-  .stage canvas:active { cursor:grabbing; }
-  .hint { margin:0; font-size:.82rem; color:var(--muted); text-align:center; }
-  .editor { display:flex; flex-direction:column; min-height:0; max-height:calc(100vh - 58px); }
-  @media (max-width:860px) { .editor { max-height:none; } }
-  .tabs-fam, .tabs-cat { display:flex; gap:6px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--border); overflow-x:auto; }
-  .tabs-cat { background:#FBF9F5; padding:8px 16px; }
-  .tab { padding:6px 12px; border-radius:999px; border:1px solid transparent; background:transparent; color:var(--muted); font-size:.86rem; font-weight:600; white-space:nowrap; }
-  .tab[aria-selected="true"] { background:var(--accent); color:#fff; }
-  .tabs-cat .tab[aria-selected="true"] { background:#EFEEFA; color:var(--accent); border-color:#D3D2EE; }
-  .colors { display:flex; flex-wrap:wrap; gap:14px; padding:12px 16px; background:var(--panel); border-bottom:1px solid var(--border); align-items:center; }
-  .color-group { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .color-group span { font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-right:2px; }
-  .swatch { width:22px; height:22px; border-radius:50%; border:2px solid rgba(0,0,0,.15); padding:0; }
-  .swatch[aria-pressed="true"] { outline:2px solid var(--accent); outline-offset:2px; }
-  .catalog { flex:1; overflow-y:auto; padding:16px; }
-  .sec-title { margin:14px 0 8px; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
-  .sec-title:first-child { margin-top:0; }
-  .items { display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:10px; }
-  .item { display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 6px; border-radius:12px; border:2px solid var(--border); background:var(--panel); font-size:.78rem; font-weight:600; color:var(--ink); text-align:center; }
-  .item:hover { border-color:#B9B8DC; }
-  .item[aria-pressed="true"] { border-color:var(--accent); background:#F5F4FC; }
-  .item img, .item .ph { width:78px; height:78px; object-fit:contain; display:block; }
-  .item .ph { border-radius:10px; background:#F0EDE6; display:grid; place-items:center; color:var(--muted); font-size:.75rem; }
-  .toast { position:fixed; bottom:18px; right:18px; background:var(--ink); color:#fff; padding:9px 14px; border-radius:10px; font-size:.86rem; opacity:0; pointer-events:none; transition:opacity .2s; }
-  .toast.show { opacity:1; }
+  :root {
+    --bg: #F9F8F5;
+    --panel: #FFFFFF;
+    --surface-2: #F2F0EB;
+    --stage-bg: #F3F0E8;
+    --ink: #12131A;
+    --muted: #646878;
+    --line: rgba(18, 19, 26, 0.10);
+    --line-hover: rgba(18, 19, 26, 0.32);
+    --cta-bg: #12131A;
+    --cta-fg: #FFFFFF;
+  }
+  body.crt {
+    --bg: #000000;
+    --panel: #09090C;
+    --surface-2: #12131A;
+    --stage-bg: #050508;
+    --ink: #F4F5F8;
+    --muted: #84899B;
+    --line: rgba(255, 255, 255, 0.13);
+    --line-hover: rgba(255, 255, 255, 0.42);
+    --cta-bg: #FFFFFF;
+    --cta-fg: #000000;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column;
+  }
+  body.crt::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 99;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 5px 5px;
+  }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 12px 22px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.02em; margin-right: 6px; }
+  .actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; cursor: pointer; }
+  .btn {
+    height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); font-size: 12.5px; font-weight: 600;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .btn:hover { border-color: var(--line-hover); }
+  .btn.primary, .btn[aria-pressed="true"], .btn.active { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-fg); }
+  body.crt #btn-crt {
+    background: #FFFFFF; color: #000000; border-color: #FFFFFF;
+    box-shadow: 0 0 16px rgba(130, 220, 255, 0.28);
+  }
+
+  .layout { flex: 1; display: grid; grid-template-columns: minmax(320px, 430px) 1fr; min-height: 0; }
+  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+
+  .stage {
+    padding: 18px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    border-right: 1px solid var(--line); background: var(--stage-bg);
+  }
+  @media (max-width: 880px) { .stage { border-right: none; border-bottom: 1px solid var(--line); } }
+  .stage canvas {
+    width: 100%; max-width: 370px; aspect-ratio: 1 / 1.15; border-radius: 20px;
+    background: var(--panel); border: 1px solid var(--line);
+    box-shadow: 0 12px 36px rgba(0,0,0,.07); cursor: grab;
+  }
+  .stage canvas:active { cursor: grabbing; }
+  .looks-bar { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; max-width: 390px; }
+  .look-chip {
+    height: 27px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--muted); font-size: 11.5px; font-weight: 600;
+  }
+  .look-chip:hover { color: var(--ink); border-color: var(--line-hover); }
+  .hint { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+
+  .editor { display: flex; flex-direction: column; min-height: 0; max-height: calc(100vh - 59px); }
+  @media (max-width: 880px) { .editor { max-height: none; } }
+  .tabs-fam, .tabs-cat {
+    display: flex; gap: 6px; padding: 10px 16px; background: var(--panel);
+    border-bottom: 1px solid var(--line); overflow-x: auto; align-items: center;
+  }
+  .tabs-cat { background: var(--bg); padding: 8px 16px; justify-content: space-between; }
+  .tabs-cat-left { display: flex; gap: 6px; overflow-x: auto; }
+  .tab {
+    height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--cta-bg); color: var(--cta-fg); }
+  .cat-search {
+    height: 29px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 12px; width: 170px; flex-shrink: 0;
+  }
+  .cat-search:focus { outline: none; border-color: var(--line-hover); }
+
+  .colors {
+    display: flex; flex-wrap: wrap; gap: 12px; padding: 10px 16px;
+    background: var(--panel); border-bottom: 1px solid var(--line); align-items: center;
+  }
+  .color-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .color-group span { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-right: 2px; }
+  .swatch { width: 21px; height: 21px; border-radius: 50%; border: 2px solid rgba(128,128,128,.25); padding: 0; }
+  .swatch[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .catalog { flex: 1; overflow-y: auto; padding: 16px; }
+  .sec-title { margin: 16px 0 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .sec-title:first-child { margin-top: 0; }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px; }
+  .item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 6px;
+    border-radius: 14px; border: 1px solid var(--line); background: var(--panel);
+    font-size: 12px; font-weight: 600; color: var(--ink); text-align: center;
+    transition: border-color .15s, transform .15s;
+  }
+  .item:hover { border-color: var(--line-hover); transform: translateY(-2px); }
+  .item[aria-pressed="true"] { border: 2px solid var(--ink); background: var(--surface-2); }
+  .item img, .item .ph { width: 78px; height: 78px; object-fit: contain; display: block; }
+  .item .ph { border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; color: var(--muted); font-size: 11px; }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 120;
+    background: var(--cta-bg); color: var(--cta-fg); padding: 9px 15px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 <header>
-  <div style="display:flex;align-items:center;gap:14px">
-    <a href="../index.html">&larr; Synapse</a>
-    <h1>Customisateur 3D (Encre)</h1>
+  <div class="brand-row">
+    <a class="btn" href="../index.html">← Synapse</a>
+    <h1>Customisateur Encre</h1>
+    <a class="btn active" href="index.html">Éditeur</a>
+    <a class="btn" href="studio-lumiere.html">Studio Lumière</a>
+    <a class="btn" href="mannequin.html">Mannequin nu</a>
   </div>
   <div class="actions">
-    <a class="btn" href="studio-lumiere.html" style="text-decoration:none">Studio Lumière</a>
-    <a class="btn" href="mannequin.html" style="text-decoration:none">Corps nu seul</a>
-    <button type="button" class="btn" id="btn-random">Aléatoire</button>
-    <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
+    <button type="button" class="btn" id="btn-random" title="Tenue aléatoire (R)">Aléatoire</button>
+    <button type="button" class="btn" id="btn-reset">Nu</button>
+    <button type="button" class="btn" id="btn-png" title="Exporter l'image PNG">PNG</button>
+    <button type="button" class="btn" id="btn-import">Importer JSON</button>
     <button type="button" class="btn primary" id="btn-export">Copier JSON</button>
+    <button type="button" class="btn" id="btn-crt" title="Mode CRT phosphore (C)">CRT</button>
   </div>
 </header>
 
 <div class="layout">
   <section class="stage">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center">
-      <span style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Modèle :</span>
-      <button type="button" class="btn" id="morpho-F" aria-pressed="true">Femme (3 parties)</button>
-      <button type="button" class="btn" id="morpho-H" aria-pressed="false">Homme (2 parties)</button>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center">
+      <button type="button" class="btn" id="morpho-F" aria-pressed="true">Base Femme (3 parties)</button>
+      <button type="button" class="btn" id="morpho-H" aria-pressed="false">Base Homme (2 parties)</button>
     </div>
     <canvas id="scene" tabindex="0" aria-label="Personnage 3D interactif"></canvas>
-    <p class="hint">Glisse pour tourner &middot; Clique sur le personnage pour le faire réagir</p>
+    <div class="looks-bar" id="looks-bar"></div>
+    <p class="hint">Glisse pour tourner · Clique sur le personnage pour jouer un geste</p>
   </section>
 
   <section class="editor">
     <div class="tabs-fam" id="tabs-fam" role="tablist"></div>
-    <div class="tabs-cat" id="tabs-cat" role="tablist"></div>
+    <div class="tabs-cat">
+      <div class="tabs-cat-left" id="tabs-cat" role="tablist"></div>
+      <input class="cat-search" id="cat-search" type="search" placeholder="Filtrer ce rayon…">
+    </div>
     <div class="colors" id="colors"></div>
     <div class="catalog" id="catalog"></div>
   </section>
@@ -85,7 +179,6 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  /* Shims minimaux pour exécuter les modules Encre d'Agora en toute autonomie */
   window.playTone = () => {};
   window.triggerHaptic = () => {};
   window.CLE = [];
@@ -118,17 +211,42 @@
 
 <script>
 (() => {
+  /* Mode CRT synchronisé */
+  const btnCrt = document.getElementById("btn-crt");
+  const params = new URLSearchParams(location.search);
+  let crt = params.has("crt") ? params.get("crt") === "1" : localStorage.getItem("synapse-crt") === "1";
+  const applyCrt = () => {
+    document.body.classList.toggle("crt", crt);
+    btnCrt.textContent = crt ? "CRT · On" : "CRT";
+  };
+  btnCrt.onclick = () => { crt = !crt; localStorage.setItem("synapse-crt", crt ? "1" : "0"); applyCrt(); };
+  applyCrt();
+
   const PALETTES = [
     ["peau", "Peau", PROFIL_PEAUX],
     ["iris", "Yeux", PROFIL_IRIS],
     ["poil", "Cheveux", PROFIL_CHEVEUX],
     ["tissu", "Tissu", PROFIL_TISSUS]
   ];
+
+  const LOOKS = [
+    ["JoJo Stardust", { morpho: "H", habit: "jj_stardust", corps: "mulotinrideau", regard: "fier", tete: "casquettemilitaire", cou: "chainette", peau: 0, poil: 8, iris: 3, tissu: 14 }],
+    ["Nana Punk",     { morpho: "F", habit: "na_osaki", corps: "himecarre", regard: "khol", tete: "rien", cou: "rien", visage: "anneaux", peau: 6, poil: 8, iris: 1, tissu: 2 }],
+    ["McQueen Royal", { morpho: "F", habit: "hc_mcqueen", corps: "chignonrideau", regard: "biche", tete: "couronne", cou: "camee", peau: 0, poil: 3, iris: 5, tissu: 2 }],
+    ["Balmain Or",    { morpho: "H", habit: "hc_balmain", corps: "toupetrideau", regard: "determine", tete: "rien", visage: "soleil", peau: 1, poil: 1, iris: 4, tissu: 9 }],
+    ["Armure d'Or",   { morpho: "F", habit: "armureor", corps: "long", regard: "eclat", tete: "laurier", effet: "etincelles", peau: 0, poil: 0, iris: 0, tissu: 5 }],
+    ["Étoilé",        { morpho: "F", habit: "etoile", corps: "couetteslongues", regard: "etoile", tete: "beret", ami: "chat", peau: 0, poil: 0, iris: 0, tissu: 0 }]
+  ];
+
   const FAMILLES = PROFIL_FAMILLES.filter(([id]) => id !== "tenues");
-  let tenue = { ...Perso.NU };
-  try { const saved = JSON.parse(localStorage.getItem("synapse_perso") || "null"); if (saved) tenue = { ...tenue, ...saved }; } catch (_) {}
+  let tenue = { ...Perso.NU, ...LOOKS[5][1] };
+  try {
+    const saved = JSON.parse(localStorage.getItem("synapse_perso") || "null");
+    if (saved) tenue = { ...tenue, ...saved };
+  } catch (_) {}
 
   let cat = "habit";
+  let catQuery = "";
   let renderToken = 0;
 
   const cv = document.getElementById("scene");
@@ -137,7 +255,7 @@
     cv.replaceWith(Object.assign(document.createElement("p"), { textContent: "WebGL2 est requis pour afficher le personnage 3D." }));
     return;
   }
-  setTimeout(() => perso.salue(), 350);
+  if (!params.has("static")) setTimeout(() => perso.salue(), 350);
 
   const toast = msg => {
     const el = document.getElementById("toast");
@@ -148,6 +266,7 @@
   };
 
   const save = () => { try { localStorage.setItem("synapse_perso", JSON.stringify(tenue)); } catch (_) {} };
+  save();
 
   const apply = (effet = "") => {
     save();
@@ -155,9 +274,26 @@
     if (cat === "geste") perso.geste(tenue.geste);
   };
 
+  /* Barre de looks signatures 1-clic */
+  const looksBar = document.getElementById("looks-bar");
+  LOOKS.forEach(([label, preset]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "look-chip";
+    b.textContent = label;
+    b.onclick = () => {
+      tenue = { ...Perso.NU, ...preset };
+      renderMorpho();
+      renderColors();
+      renderCatalog();
+      apply("tour");
+    };
+    looksBar.appendChild(b);
+  });
+
   function renderTabs() {
     const fam = FAMILLES.find(([, , cats]) => cats.includes(cat)) || FAMILLES[0];
-    document.getElementById("tabs-fam").innerHTML = FAMILLES.map(([id, nom, cats]) =>
+    document.getElementById("tabs-fam").innerHTML = FAMILLES.map(([id, nom]) =>
       `<button type="button" class="tab" role="tab" aria-selected="${fam[0] === id}" data-fam="${id}">${nom}</button>`
     ).join("");
     document.getElementById("tabs-cat").innerHTML = fam[2].map(c =>
@@ -176,9 +312,12 @@
   function renderCatalog() {
     const token = ++renderToken;
     const [, items] = GARDE_ROBE[cat];
+    const q = catQuery.trim().toLowerCase();
     const sections = new Map();
     items.forEach(item => {
-      const sec = item[4] || "";
+      const [id, nom, , , secName] = item;
+      if (q && !nom.toLowerCase().includes(q) && !id.toLowerCase().includes(q) && !(secName || "").toLowerCase().includes(q)) return;
+      const sec = secName || "";
       if (!sections.has(sec)) sections.set(sec, []);
       sections.get(sec).push(item);
     });
@@ -197,9 +336,9 @@
         return `<button type="button" class="item" aria-pressed="${tenue[cat] === id}" data-id="${id}">${media}<span>${nom}</span></button>`;
       }).join("") + `</div>`;
     }
-    box.innerHTML = html;
+    box.innerHTML = html || `<p class="hint" style="padding:24px">Aucun élément pour « ${catQuery} ».</p>`;
 
-    if (todo.length) {
+    if (todo.length && !params.has("static")) {
       Perso.vignettes(todo, tenue, (c, id, src) => {
         if (token !== renderToken || !src) return;
         const ph = box.querySelector(`[data-thumb="${CSS.escape(id)}"]`);
@@ -212,6 +351,11 @@
       }, () => token === renderToken);
     }
   }
+
+  document.getElementById("cat-search").addEventListener("input", e => {
+    catQuery = e.target.value;
+    renderCatalog();
+  });
 
   document.getElementById("tabs-fam").addEventListener("click", e => {
     const b = e.target.closest("[data-fam]");
@@ -243,7 +387,6 @@
     const b = e.target.closest("[data-id]");
     if (!b) return;
     tenue[cat] = b.dataset.id;
-    /* Cliquer une base corps nu sélectionne aussi cette morphologie pour tous les habits suivants */
     if (cat === "habit" && (b.dataset.id === "corpsF" || b.dataset.id === "corpsH")) {
       tenue.morpho = b.dataset.id === "corpsH" ? "H" : "F";
       renderMorpho();
@@ -255,7 +398,7 @@
   document.getElementById("btn-random").addEventListener("click", () => {
     const pick = arr => arr[Math.floor(Math.random() * arr.length)];
     Object.entries(GARDE_ROBE).forEach(([c, [, list]]) => {
-      if (c === "barbe" && Math.random() < 0.7) { tenue[c] = "rien"; return; }
+      if (c === "barbe" && Math.random() < 0.72) { tenue[c] = "rien"; return; }
       tenue[c] = pick(list)[0];
     });
     PALETTES.forEach(([key, , list]) => { tenue[key] = Math.floor(Math.random() * list.length); });
@@ -265,10 +408,35 @@
   });
 
   document.getElementById("btn-reset").addEventListener("click", () => {
-    tenue = { ...Perso.NU };
+    tenue = { ...Perso.NU, habit: tenue.morpho === "H" ? "corpsH" : "corpsF" };
     renderColors();
     renderCatalog();
     apply("tour");
+  });
+
+  document.getElementById("btn-png").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = cv.toDataURL("image/png");
+    a.download = `synapse_perso_${tenue.habit || "encre"}.png`;
+    a.click();
+  });
+
+  document.getElementById("btn-import").addEventListener("click", () => {
+    const raw = prompt("Colle ici une configuration JSON de personnage Encre :");
+    if (!raw) return;
+    try {
+      const obj = JSON.parse(raw);
+      if (obj && typeof obj === "object") {
+        tenue = { ...Perso.NU, ...obj };
+        renderMorpho();
+        renderColors();
+        renderCatalog();
+        apply("tour");
+        toast("Tenue JSON importée !");
+      }
+    } catch (_) {
+      toast("JSON invalide");
+    }
   });
 
   document.getElementById("btn-export").addEventListener("click", async () => {
@@ -294,6 +462,12 @@
       renderCatalog();
       apply("saut");
     });
+  });
+
+  addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.key === "r" || e.key === "R") document.getElementById("btn-random").click();
+    else if (e.key === "c" || e.key === "C") btnCrt.click();
   });
 
   renderMorpho();

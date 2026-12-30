@@ -5,44 +5,72 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Synapse — Studio Lumière 3D</title>
 <style>
-  :root { --bg:#12131C; --panel:#1A1C28; --ink:#F2F3F8; --muted:#9AA0B8; --accent:#7C7EE6; --border:#2B2E42; }
+  :root {
+    --bg: #F9F8F5; --panel: #FFFFFF; --surface-2: #F2F0EB;
+    --ink: #12131A; --muted: #646878; --line: rgba(18, 19, 26, 0.10); --line-hover: rgba(18, 19, 26, 0.32);
+    --cta-bg: #12131A; --cta-fg: #FFFFFF;
+    --stage-bg: radial-gradient(circle at 50% 42%, #23263A 0%, #12131C 74%);
+  }
+  body.crt {
+    --bg: #000000; --panel: #09090C; --surface-2: #12131A;
+    --ink: #F4F5F8; --muted: #84899B; --line: rgba(255, 255, 255, 0.13); --line-hover: rgba(255, 255, 255, 0.42);
+    --cta-bg: #FFFFFF; --cta-fg: #000000;
+    --stage-bg: radial-gradient(circle at 50% 45%, #0D101A 0%, #000000 82%);
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap; }
-  header a { color:var(--muted); text-decoration:none; font-size:.9rem; font-weight:600; }
-  header a:hover { color:#fff; }
-  header h1 { margin:0; font-size:1.08rem; }
-  .layout { flex:1; display:grid; grid-template-columns:1fr minmax(300px,370px); min-height:0; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
+  body.crt::before {
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:99;
+    background-image:radial-gradient(rgba(255,255,255,0.045) 1px, transparent 1px); background-size:5px 5px;
+  }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 22px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .brand-row, .hdr-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  header h1 { margin:0 6px 0 0; font-size:15px; font-weight:700; letter-spacing:-0.02em; }
+  .btn {
+    height:34px; padding:0 13px; border-radius:999px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font:inherit; font-size:12.5px; font-weight:600;
+    text-decoration:none; display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+  }
+  .btn:hover { border-color:var(--line-hover); }
+  .btn.active { background:var(--cta-bg); color:var(--cta-fg); border-color:var(--cta-bg); }
+  body.crt #btn-crt { background:#FFFFFF; color:#000000; border-color:#FFFFFF; box-shadow:0 0 16px rgba(130,220,255,0.28); }
+  .layout { flex:1; display:grid; grid-template-columns:1fr minmax(310px,380px); min-height:0; }
   @media (max-width:860px) { .layout { grid-template-columns:1fr; } }
-  .stage { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:22px; background:radial-gradient(circle at 50% 42%, #23263A 0%, #12131C 72%); }
-  .stage canvas { width:min(460px,100%); aspect-ratio:1/1.15; border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.45); cursor:grab; }
+  .stage { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:22px; background:var(--stage-bg); }
+  .stage canvas { width:min(460px,100%); aspect-ratio:1/1.15; border-radius:20px; box-shadow:0 20px 55px rgba(0,0,0,.48); cursor:grab; }
   .stage canvas:active { cursor:grabbing; }
-  .hint { margin:0; font-size:.82rem; color:var(--muted); text-align:center; }
-  .panel { padding:18px 20px; background:var(--panel); border-left:1px solid var(--border); display:flex; flex-direction:column; gap:16px; overflow-y:auto; max-height:calc(100vh - 54px); }
-  @media (max-width:860px) { .panel { border-left:none; border-top:1px solid var(--border); max-height:none; } }
-  .block h2 { margin:0 0 8px; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
-  .row { display:flex; flex-wrap:wrap; gap:7px; }
+  .hint { margin:0; font-size:12px; color:#A8AEBF; text-align:center; }
+  .panel { padding:18px 20px; background:var(--panel); border-left:1px solid var(--line); display:flex; flex-direction:column; gap:16px; overflow-y:auto; max-height:calc(100vh - 59px); }
+  @media (max-width:860px) { .panel { border-left:none; border-top:1px solid var(--line); max-height:none; } }
+  .block h2 { margin:0 0 8px; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
   button { font:inherit; cursor:pointer; }
-  .chip { padding:6px 11px; border-radius:9px; border:1px solid var(--border); background:#222536; color:var(--ink); font-size:.82rem; font-weight:600; transition:border-color .15s,background .15s; }
-  .chip:hover { border-color:var(--accent); }
-  .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .slider-row { display:grid; grid-template-columns:108px 1fr 38px; align-items:center; gap:8px; margin-bottom:7px; font-size:.82rem; color:var(--muted); }
-  .slider-row input[type="range"] { width:100%; accent-color:var(--accent); }
-  .slider-row span.val { text-align:right; color:var(--ink); font-variant-numeric:tabular-nums; }
-  select { width:100%; padding:8px 10px; border-radius:9px; border:1px solid var(--border); background:#222536; color:var(--ink); font:inherit; font-size:.86rem; }
-  label.toggle { display:flex; align-items:center; gap:8px; font-size:.84rem; font-weight:600; cursor:pointer; color:var(--ink); }
+  .chip { height:30px; padding:0 11px; border-radius:9px; border:1px solid var(--line); background:var(--panel); color:var(--ink); font-size:12px; font-weight:600; transition:border-color .15s,background .15s; }
+  .chip:hover { border-color:var(--line-hover); }
+  .chip[aria-pressed="true"] { background:var(--cta-bg); border-color:var(--cta-bg); color:var(--cta-fg); }
+  .slider-row { display:grid; grid-template-columns:102px 1fr 40px; align-items:center; gap:8px; margin-bottom:7px; font-size:12px; color:var(--muted); }
+  .slider-row input[type="range"] { width:100%; accent-color:var(--ink); }
+  .slider-row span.val { text-align:right; color:var(--ink); font-variant-numeric:tabular-nums; font-weight:600; }
+  select { width:100%; height:34px; padding:0 10px; border-radius:9px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font:inherit; font-size:12.5px; font-weight:600; }
+  label.toggle { display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; cursor:pointer; color:var(--ink); }
   .colors { display:flex; gap:12px; flex-wrap:wrap; }
-  .colors label { display:flex; align-items:center; gap:6px; font-size:.8rem; color:var(--muted); }
-  .colors input[type="color"] { width:28px; height:24px; border:none; border-radius:6px; background:none; cursor:pointer; padding:0; }
+  .colors label { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); font-weight:600; }
+  .colors input[type="color"] { width:28px; height:26px; border:1px solid var(--line); border-radius:7px; background:none; cursor:pointer; padding:0; }
 </style>
 </head>
 <body>
 <header>
-  <div style="display:flex;align-items:center;gap:14px">
-    <a href="../index.html">&larr; Synapse</a>
-    <h1>Studio Lumière 3D</h1>
+  <div class="brand-row">
+    <a class="btn" href="../index.html">← Synapse</a>
+    <h1>Studio Lumière</h1>
+    <a class="btn" href="index.html">Éditeur</a>
+    <a class="btn active" href="studio-lumiere.html">Studio Lumière</a>
+    <a class="btn" href="mannequin.html">Mannequin nu</a>
   </div>
-  <a href="index.html">Ouvrir le customisateur &rarr;</a>
+  <div class="hdr-actions">
+    <button type="button" class="btn" id="btn-png">PNG</button>
+    <button type="button" class="btn" id="btn-crt">CRT</button>
+  </div>
 </header>
 
 <div class="layout">
@@ -152,6 +180,11 @@
       nom: "Clair-obscur", az: -60, el: 34, intensity: 1.25, rim: 1.15, spec: .62, flicker: 0,
       key: "#FFF8F0", rimCol: "#D6E6FF", amb: "#383C54", gnd: "#242636",
       bgTop: "#0D0E14", bgMid: "#1B1E2A", bgBot: "#10121A", halo: "rgba(255,255,255,0.16)"
+    },
+    phosphor: {
+      nom: "CRT Phosphore", az: -48, el: 28, intensity: 1.20, rim: 1.45, spec: .70, flicker: 0,
+      key: "#E2F6FF", rimCol: "#52F2FF", amb: "#1E2C42", gnd: "#141824",
+      bgTop: "#000000", bgMid: "#05070C", bgBot: "#000000", halo: "rgba(82,242,255,0.16)"
     }
   };
 
@@ -376,14 +409,22 @@
     origPose.call(this, x, w, h);
   };
 
-  /* ── Initialisation du personnage et de l'interface ── */
-  const tenue = { ...Perso.NU, morpho: "F", habit: "armureor", corps: "long", fond: "rond", tissu: 0 };
+  /* ── Initialisation du personnage synchronisé avec le Customisateur ── */
+  let tenue = { ...Perso.NU, morpho: "F", habit: "armureor", corps: "long", fond: "rond", tissu: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem("synapse_perso") || "null");
+    if (saved) tenue = { ...tenue, ...saved, fond: "rond" };
+  } catch (_) {}
+  const save = () => { try { localStorage.setItem("synapse_perso", JSON.stringify(tenue)); } catch (_) {} };
+
   const cv = document.getElementById("scene");
   const perso = Perso.monte(cv, tenue, { nu: true, yaw: .24 });
   if (!perso) {
     cv.replaceWith(Object.assign(document.createElement("p"), { textContent: "WebGL2 est requis pour le Studio Lumière." }));
     return;
   }
+  document.getElementById("m-F").setAttribute("aria-pressed", tenue.morpho !== "H");
+  document.getElementById("m-H").setAttribute("aria-pressed", tenue.morpho === "H");
 
   /* Remplit la liste des tenues */
   const sel = document.getElementById("sel-habit");
@@ -454,18 +495,40 @@
       tenue.morpho = m;
       document.getElementById("m-F").setAttribute("aria-pressed", m === "F");
       document.getElementById("m-H").setAttribute("aria-pressed", m === "H");
+      save();
       perso.habille(tenue, "saut");
     });
   });
   sel.addEventListener("change", () => {
     tenue.habit = sel.value;
+    save();
     perso.habille(tenue, "saut");
   });
 
-  /* Support URL ?preset=neon&habit=corpsF pour tester rapidement */
   const Q = new URLSearchParams(location.search);
+  const btnCrt = document.getElementById("btn-crt");
+  let crt = Q.has("crt") ? Q.get("crt") === "1" : localStorage.getItem("synapse-crt") === "1";
+  const applyCrt = () => {
+    document.body.classList.toggle("crt", crt);
+    btnCrt.textContent = crt ? "CRT · On" : "CRT";
+  };
+  btnCrt.onclick = () => {
+    crt = !crt;
+    localStorage.setItem("synapse-crt", crt ? "1" : "0");
+    applyCrt();
+    if (crt) applyPreset("phosphor");
+  };
+  applyCrt();
+
+  document.getElementById("btn-png").onclick = () => {
+    const a = document.createElement("a");
+    a.href = cv.toDataURL("image/png");
+    a.download = `synapse_lumiere_${L.preset}_${tenue.habit}.png`;
+    a.click();
+  };
+
   if (Q.get("habit")) { tenue.habit = Q.get("habit"); sel.value = tenue.habit; perso.habille(tenue); }
-  applyPreset(Q.get("preset") || "golden");
+  applyPreset(Q.get("preset") || (crt ? "phosphor" : "golden"));
 })();
 </script>
 </body>
