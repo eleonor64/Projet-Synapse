@@ -3,61 +3,210 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Synapse — Galerie des modèles 3D (DS)</title>
+<title>Synapse — Galerie des 243 Modèles DS</title>
 <style>
-  :root { --bg:#FAF8F4; --panel:#FFFFFF; --ink:#1B1D26; --muted:#636778; --accent:#6667AB; --border:#E4E0D6; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); }
-  header { position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--border); flex-wrap:wrap; }
-  header a { color:var(--muted); text-decoration:none; font-size:.9rem; font-weight:600; }
-  header a:hover { color:var(--accent); }
-  header h1 { margin:0; font-size:1.1rem; }
-  .search { padding:7px 12px; border:1px solid var(--border); border-radius:9px; font:inherit; font-size:.9rem; min-width:220px; }
-  .filters { display:flex; gap:6px; padding:10px 20px; background:#FBF9F5; border-bottom:1px solid var(--border); overflow-x:auto; }
-  .pill { padding:5px 12px; border-radius:999px; border:1px solid var(--border); background:var(--panel); color:var(--muted); font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap; }
-  .pill[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .stats { padding:10px 20px 0; font-size:.84rem; color:var(--muted); }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px; padding:16px 20px 48px; }
-  .card { display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px; border-radius:14px; border:1px solid var(--border); background:var(--panel); cursor:pointer; text-align:center; font:inherit; color:inherit; transition:transform .12s,border-color .12s; }
-  .card:hover { transform:translateY(-2px); border-color:var(--accent); }
-  .card img, .card .ph { width:132px; height:132px; object-fit:contain; image-rendering:pixelated; }
-  .card .ph { border-radius:10px; background:#F2EFE8; display:grid; place-items:center; color:var(--muted); font-size:.75rem; }
-  .card .name { font-size:.84rem; font-weight:600; line-height:1.25; }
-  .card .meta { font-size:.72rem; color:var(--muted); }
-  .modal { position:fixed; inset:0; z-index:100; background:rgba(20,20,28,.65); display:none; place-items:center; padding:16px; }
-  .modal.open { display:grid; }
-  .dialog { width:min(560px,100%); background:var(--panel); border-radius:18px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.25); }
-  .dialog-head { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border); }
-  .dialog-head h2 { margin:0; font-size:1.05rem; }
-  .close { border:none; background:#F2EFE8; border-radius:8px; padding:6px 11px; font:inherit; font-weight:700; cursor:pointer; }
-  .viewer { width:100%; aspect-ratio:4/3; background:#F7F5EF; position:relative; }
-  .viewer canvas { width:100%; height:100%; display:block; cursor:grab; }
-  .viewer canvas:active { cursor:grabbing; }
-  .dialog-foot { padding:12px 18px; font-size:.84rem; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
-  code { background:#F2EFE8; padding:2px 6px; border-radius:5px; color:var(--ink); }
+  :root {
+    --bg: #F9F8F5;
+    --panel: #FFFFFF;
+    --surface-2: #F2F0EB;
+    --ink: #12131A;
+    --muted: #646878;
+    --line: rgba(18, 19, 26, 0.10);
+    --line-hover: rgba(18, 19, 26, 0.30);
+    --cta-bg: #12131A;
+    --cta-fg: #FFFFFF;
+    --viewer-bg: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #EFECE4 100%);
+  }
+  body.crt {
+    --bg: #000000;
+    --panel: #09090C;
+    --surface-2: #12131A;
+    --ink: #F4F5F8;
+    --muted: #84899B;
+    --line: rgba(255, 255, 255, 0.13);
+    --line-hover: rgba(255, 255, 255, 0.42);
+    --cta-bg: #FFFFFF;
+    --cta-fg: #000000;
+    --viewer-bg: radial-gradient(circle at 50% 45%, #141724 0%, #000000 80%);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.crt::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 200;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 5px 5px;
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 12px 22px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .brand-row { display: flex; align-items: center; gap: 12px; }
+  header h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+  header h1 span { color: var(--muted); font-size: 12.5px; font-weight: 500; margin-left: 6px; }
+  .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    height: 34px; padding: 0 13px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .btn:hover { border-color: var(--line-hover); }
+  .btn.primary, .btn.on { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-bg); }
+  body.crt #btn-crt {
+    background: #FFFFFF; color: #000000; border-color: #FFFFFF;
+    box-shadow: 0 0 16px rgba(130, 220, 255, 0.28);
+  }
+  .search {
+    height: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface-2); color: var(--ink); font: inherit; font-size: 12.5px; min-width: 220px;
+  }
+  .search:focus { outline: none; border-color: var(--line-hover); }
+
+  .filters {
+    display: flex; gap: 6px; padding: 10px 22px; background: var(--bg);
+    border-bottom: 1px solid var(--line); overflow-x: auto;
+  }
+  .pill {
+    height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: all .14s;
+  }
+  .pill:hover { border-color: var(--line-hover); color: var(--ink); }
+  .pill[aria-pressed="true"] { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-fg); }
+
+  .stats {
+    padding: 12px 22px 0; font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+    gap: 14px; padding: 14px 22px 56px;
+  }
+  .card {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px;
+    border-radius: 16px; border: 1px solid var(--line); background: var(--panel);
+    cursor: pointer; text-align: center; font: inherit; color: inherit;
+    transition: transform .16s, border-color .16s;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--line-hover); }
+  .card img, .card .ph { width: 132px; height: 132px; object-fit: contain; image-rendering: pixelated; }
+  .card .ph { border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; color: var(--muted); font-size: 11px; }
+  .card .name { font-size: 13px; font-weight: 600; line-height: 1.25; }
+  .card .meta { font-size: 11px; color: var(--muted); }
+
+  /* Modale Studio d'inspection 3D */
+  .modal {
+    position: fixed; inset: 0; z-index: 100; background: rgba(10, 11, 16, 0.70);
+    backdrop-filter: blur(8px); display: none; place-items: center; padding: 16px;
+  }
+  .modal.open { display: grid; }
+  .dialog {
+    width: min(680px, 100%); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 22px; overflow: hidden; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+  }
+  .dialog-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 14px 18px; border-bottom: 1px solid var(--line);
+  }
+  .title-wrap h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+  .title-wrap .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .head-btns { display: flex; gap: 6px; align-items: center; }
+
+  .viewer { width: 100%; aspect-ratio: 16 / 11; background: var(--viewer-bg); position: relative; }
+  .viewer.nuit { background: radial-gradient(circle at 50% 42%, #23263B 0%, #0D0F1A 100%); }
+  .viewer.golden { background: radial-gradient(circle at 50% 42%, #FFF3E0 0%, #F4DEC8 100%); }
+  .viewer canvas { width: 100%; height: 100%; display: block; cursor: grab; image-rendering: pixelated; }
+  .viewer canvas:active { cursor: grabbing; }
+  .viewer-bar {
+    position: absolute; bottom: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .v-group { display: flex; gap: 5px; pointer-events: auto; }
+  .v-pill {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    height: 29px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; opacity: 0.92;
+  }
+  .v-pill:hover { opacity: 1; border-color: var(--line-hover); }
+  .v-pill.on { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-bg); }
+
+  .legends {
+    padding: 10px 18px; border-top: 1px solid var(--line); background: var(--surface-2);
+    display: none; flex-wrap: wrap; gap: 6px;
+  }
+  .legends.show { display: flex; }
+  .leg-chip {
+    font-size: 11.5px; padding: 3px 9px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-weight: 500;
+  }
+
+  .dialog-foot {
+    padding: 12px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  code { background: var(--surface-2); padding: 2px 7px; border-radius: 6px; color: var(--ink); font-size: 11.5px; }
 </style>
 </head>
 <body>
 <header>
-  <div style="display:flex;align-items:center;gap:14px">
-    <a href="../index.html">&larr; Synapse</a>
-    <h1>Galerie des modèles 3D</h1>
+  <div class="brand-row">
+    <a class="btn" href="../index.html">← Synapse</a>
+    <h1>Galerie DS <span>243 modèles 3D</span></h1>
   </div>
-  <input class="search" id="search" type="search" placeholder="Rechercher un modèle ou un id…">
+  <div class="hdr-right">
+    <input class="search" id="search" type="search" placeholder="Rechercher (/ : nom, famille, id)…">
+    <button type="button" class="btn" id="btn-rnd" title="Ouvrir un modèle au hasard (R)">Aléatoire</button>
+    <button type="button" class="btn" id="btn-crt" title="Mode CRT phosphore (C)">CRT</button>
+  </div>
 </header>
+
 <div class="filters" id="filters"></div>
-<div class="stats" id="stats"></div>
+<div class="stats">
+  <span id="stats">—</span>
+  <span>Clic : inspecter à 360° &amp; exporter .OBJ / .PNG · / : rechercher</span>
+</div>
 <main class="grid" id="grid"></main>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true">
   <div class="dialog">
     <div class="dialog-head">
-      <h2 id="m-title"></h2>
-      <button type="button" class="close" id="m-close">Fermer</button>
+      <div class="title-wrap">
+        <h2 id="m-title"></h2>
+        <div class="sub" id="m-sub"></div>
+      </div>
+      <div class="head-btns">
+        <button type="button" class="btn" id="m-prev" title="Modèle précédent (←)">←</button>
+        <button type="button" class="btn" id="m-next" title="Modèle suivant (→)">→</button>
+        <button type="button" class="btn" id="m-close">Fermer</button>
+      </div>
     </div>
-    <div class="viewer"><canvas id="m-canvas"></canvas></div>
+    <div class="viewer" id="m-viewer">
+      <div id="m-canvas-wrap" style="width:100%;height:100%"></div>
+      <div class="viewer-bar">
+        <div class="v-group" id="m-ambs">
+          <button type="button" class="v-pill on" data-amb="jour">Jour</button>
+          <button type="button" class="v-pill" data-amb="golden">Golden</button>
+          <button type="button" class="v-pill" data-amb="nuit">Nuit</button>
+          <button type="button" class="v-pill on" id="m-spin">↻ Auto</button>
+        </div>
+        <div class="v-group">
+          <button type="button" class="v-pill" id="m-png">PNG</button>
+          <button type="button" class="v-pill" id="m-obj">.OBJ</button>
+        </div>
+      </div>
+    </div>
+    <div class="legends" id="m-legends"></div>
     <div class="dialog-foot">
-      <span>ID : <code id="m-id"></code> &middot; <span id="m-fam"></span></span>
+      <span>ID : <code id="m-id"></code> · <span id="m-fam"></span></span>
       <span id="m-tris"></span>
     </div>
   </div>
@@ -71,12 +220,31 @@
 <script>
 (() => {
   const list = DS_MODELES;
+  /* Index des métadonnées historiques & légendes depuis 17-modeles.js */
+  const metaMap = new Map();
+  if (typeof MODELES !== "undefined") {
+    MODELES.forEach(([id, , , info]) => metaMap.set(id, info || {}));
+  }
+  const srcMap = typeof MODELES_SOURCES !== "undefined" ? MODELES_SOURCES : {};
+
   const fams = ["Tous", ...Array.from(new Set(list.map(m => m.fam)))];
   let activeFam = "Tous";
   let query = "";
+  let filteredList = list;
   const thumbCache = new Map();
   const builtCache = new Map();
   let texturesReady = false;
+
+  /* Mode CRT synchronisé */
+  const btnCrt = document.getElementById("btn-crt");
+  const params = new URLSearchParams(location.search);
+  let crt = params.has("crt") ? params.get("crt") === "1" : localStorage.getItem("synapse-crt") === "1";
+  const applyCrt = () => {
+    document.body.classList.toggle("crt", crt);
+    btnCrt.textContent = crt ? "CRT · On" : "CRT";
+  };
+  btnCrt.onclick = () => { crt = !crt; localStorage.setItem("synapse-crt", crt ? "1" : "0"); applyCrt(); };
+  applyCrt();
 
   const ensureImages = async () => {
     if (texturesReady || typeof DS_IMAGES === "undefined") return;
@@ -87,16 +255,36 @@
   const getBuilt = m => {
     if (!builtCache.has(m.id)) {
       builtCache.set(m.id, DS.modele(m.f));
-      if (builtCache.size > 40) builtCache.delete(builtCache.keys().next().value);
+      if (builtCache.size > 48) builtCache.delete(builtCache.keys().next().value);
     }
     return builtCache.get(m.id);
   };
 
-  /* Atelier hors écran pour générer les miniatures à la demande */
+  /* Export .OBJ universel depuis un maillage DS.Mod */
+  function modToOBJ(mod, name) {
+    const d = mod.d, n = mod.n;
+    const lines = [`# Synapse Galerie DS - ${name}`, `o ${name}`];
+    for (let i = 0; i < n; i++) {
+      const o = i * 16;
+      lines.push(`v ${d[o].toFixed(4)} ${d[o+1].toFixed(4)} ${d[o+2].toFixed(4)} ${d[o+9].toFixed(3)} ${d[o+10].toFixed(3)} ${d[o+11].toFixed(3)}`);
+    }
+    for (let i = 0; i < n; i++) {
+      const o = i * 16;
+      lines.push(`vt ${d[o+12].toFixed(4)} ${d[o+13].toFixed(4)}`);
+    }
+    for (let i = 0; i < n; i++) {
+      const o = i * 16;
+      lines.push(`vn ${d[o+3].toFixed(4)} ${d[o+4].toFixed(4)} ${d[o+5].toFixed(4)}`);
+    }
+    for (let i = 0; i < n; i += 3) lines.push(`f ${i+1}/${i+1}/${i+1} ${i+2}/${i+2}/${i+2} ${i+3}/${i+3}/${i+3}`);
+    return lines.join("\n");
+  }
+
+  /* Atelier hors écran accéléré (lots de 5 miniatures par frame) */
   let offVue = null, offCount = 0;
   function renderThumb(m) {
     if (thumbCache.has(m.id)) return thumbCache.get(m.id);
-    if (offVue && offCount >= 30) { offVue.fin(); offVue.cv.remove(); offVue = null; }
+    if (offVue && offCount >= 80) { offVue.fin(); offVue.cv.remove(); offVue = null; }
     if (!offVue) {
       const c = document.createElement("canvas");
       c.style.cssText = "position:fixed;left:-2000px;top:0;width:200px;height:200px";
@@ -125,25 +313,27 @@
     try {
       await ensureImages();
       for (;;) {
-        const ph = [...document.querySelectorAll(".ph[data-id]")].find(el => {
+        const visible = [...document.querySelectorAll(".ph[data-id]")].filter(el => {
           const r = el.getBoundingClientRect();
-          return r.bottom > -200 && r.top < innerHeight + 250;
-        });
-        if (!ph) break;
-        const m = list.find(x => x.id === ph.dataset.id);
-        if (m) {
-          try {
-            const url = renderThumb(m);
-            const img = document.createElement("img");
-            img.src = url;
-            img.alt = m.nom;
-            ph.replaceWith(img);
-          } catch (_) {
-            ph.textContent = "—";
-            ph.removeAttribute("data-id");
+          return r.bottom > -250 && r.top < innerHeight + 350;
+        }).slice(0, 5);
+        if (!visible.length) break;
+        for (const ph of visible) {
+          const m = list.find(x => x.id === ph.dataset.id);
+          if (m) {
+            try {
+              const url = renderThumb(m);
+              const img = document.createElement("img");
+              img.src = url;
+              img.alt = m.nom;
+              ph.replaceWith(img);
+            } catch (_) {
+              ph.textContent = "—";
+              ph.removeAttribute("data-id");
+            }
           }
         }
-        await new Promise(r => setTimeout(r, 0));
+        await new Promise(r => requestAnimationFrame(r));
       }
     } finally { busy = false; }
   }
@@ -158,12 +348,14 @@
 
   function renderGrid() {
     const q = query.trim().toLowerCase();
-    const filtered = list.filter(m =>
-      (activeFam === "Tous" || m.fam === activeFam) &&
-      (!q || m.nom.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) || m.fam.toLowerCase().includes(q))
-    );
-    document.getElementById("stats").textContent = `${filtered.length} modèle${filtered.length > 1 ? "s" : ""} affiché${filtered.length > 1 ? "s" : ""}`;
-    document.getElementById("grid").innerHTML = filtered.map(m => {
+    filteredList = list.filter(m => {
+      const inf = metaMap.get(m.id);
+      const de = (inf && inf.de ? inf.de : "").toLowerCase();
+      return (activeFam === "Tous" || m.fam === activeFam) &&
+        (!q || m.nom.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) || m.fam.toLowerCase().includes(q) || de.includes(q));
+    });
+    document.getElementById("stats").textContent = `${filteredList.length} modèle${filteredList.length > 1 ? "s" : ""} affiché${filteredList.length > 1 ? "s" : ""}`;
+    document.getElementById("grid").innerHTML = filteredList.map(m => {
       const cached = thumbCache.get(m.id);
       const media = cached
         ? `<img src="${cached}" alt="${m.nom}">`
@@ -173,47 +365,124 @@
     pumpThumbs();
   }
 
-  /* Modale interactive 3D */
-  let modalVue = null;
+  /* Modale Studio 3D */
+  const AMBS = {
+    jour:   { nuit: false, jour: { clair: [1.10, 1.05, 0.97], sombre: [0.50, 0.50, 0.74] } },
+    golden: { nuit: false, jour: { clair: [1.22, 0.95, 0.72], sombre: [0.52, 0.44, 0.68] } },
+    nuit:   { nuit: true,  jour: { clair: [0.82, 0.92, 1.18], sombre: [0.30, 0.34, 0.56] } }
+  };
+  let modalVue = null, modalCv = null, curModalItem = null, curModalBuilt = null;
+  let modalAmb = "jour", modalSpin = true;
   const modal = document.getElementById("modal");
+  const viewerEl = document.getElementById("m-viewer");
+
   function closeModal() {
     modal.classList.remove("open");
-    if (modalVue) { modalVue.fin(); modalVue = null; }
-    document.querySelector(".viewer").innerHTML = "";
+    if (modalVue) { modalVue.fin(); modalVue = null; modalCv = null; }
+    document.getElementById("m-canvas-wrap").innerHTML = "";
   }
+
   async function openModal(id) {
     const m = list.find(x => x.id === id);
     if (!m) return;
+    curModalItem = m;
     await ensureImages();
     if (modalVue) { modalVue.fin(); modalVue = null; }
+
+    const info = metaMap.get(m.id) || {};
+    const src = srcMap[m.id];
     document.getElementById("m-title").textContent = m.nom;
+    const subParts = [];
+    if (info.de) subParts.push(info.de);
+    if (src) subParts.push(`${src[0]} (${src[2]})`);
+    const subEl = document.getElementById("m-sub");
+    subEl.textContent = subParts.join(" · ");
+    subEl.style.display = subParts.length ? "block" : "none";
+
+    const legEl = document.getElementById("m-legends");
+    if (info.l && info.l.length) {
+      legEl.innerHTML = info.l.map(([txt]) => `<span class="leg-chip">${txt}</span>`).join("");
+      legEl.classList.add("show");
+    } else {
+      legEl.innerHTML = "";
+      legEl.classList.remove("show");
+    }
+
     document.getElementById("m-id").textContent = m.id;
     document.getElementById("m-fam").textContent = m.fam;
     modal.classList.add("open");
-    const viewer = document.querySelector(".viewer");
-    viewer.innerHTML = "";
-    const cv = document.createElement("canvas");
-    viewer.append(cv);
-    const M = getBuilt(m);
-    document.getElementById("m-tris").textContent = `${M.tris} triangles`;
-    const plat = !!M.image;
+
+    const wrap = document.getElementById("m-canvas-wrap");
+    wrap.innerHTML = "";
+    modalCv = document.createElement("canvas");
+    wrap.append(modalCv);
+    curModalBuilt = getBuilt(m);
+    document.getElementById("m-tris").textContent = `${Math.round(curModalBuilt.tris)} triangles`;
+    const plat = !!curModalBuilt.image;
     const v = { yaw: m.yaw === undefined ? .55 : m.yaw, pitch: m.pitch === undefined ? .2 : m.pitch };
-    modalVue = DS.vue(cv, {
+    viewerEl.className = "viewer" + (modalAmb === "jour" ? "" : " " + modalAmb);
+    modalVue = DS.vue(modalCv, {
       grain: Math.min(2, devicePixelRatio || 1) * (plat ? 1 : .85),
       trait: plat ? 2 : 1.4,
       place: [.88, .86],
-      tourne: plat ? 0 : .35,
-      etat: v
+      tourne: (!plat && modalSpin) ? .35 : 0,
+      etat: v,
+      ...AMBS[modalAmb]
     });
     if (modalVue) {
-      modalVue.charge(M);
-      cv.addEventListener("wheel", e => {
+      modalVue.charge(curModalBuilt);
+      modalCv.addEventListener("wheel", e => {
         e.preventDefault();
-        modalVue.but.zoom = Math.max(.4, Math.min(2, modalVue.but.zoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08)));
+        modalVue.but.zoom = Math.max(.4, Math.min(2.2, modalVue.but.zoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08)));
         modalVue.demande();
       }, { passive: false });
     }
   }
+
+  function stepModal(delta) {
+    if (!curModalItem || !filteredList.length) return;
+    const idx = filteredList.findIndex(x => x.id === curModalItem.id);
+    const next = filteredList[((idx < 0 ? 0 : idx) + delta + filteredList.length) % filteredList.length];
+    if (next) openModal(next.id);
+  }
+
+  document.getElementById("m-prev").onclick = () => stepModal(-1);
+  document.getElementById("m-next").onclick = () => stepModal(1);
+  document.getElementById("m-ambs").addEventListener("click", e => {
+    const b = e.target.closest("[data-amb]");
+    if (!b) return;
+    modalAmb = b.dataset.amb;
+    document.querySelectorAll("#m-ambs [data-amb]").forEach(el => el.classList.toggle("on", el === b));
+    viewerEl.className = "viewer" + (modalAmb === "jour" ? "" : " " + modalAmb);
+    if (modalVue) { modalVue.regle(AMBS[modalAmb]); modalVue.rendu(); }
+  });
+  document.getElementById("m-spin").onclick = e => {
+    modalSpin = !modalSpin;
+    e.target.classList.toggle("on", modalSpin);
+    if (modalVue && curModalBuilt) modalVue.regle({ tourne: (!curModalBuilt.image && modalSpin) ? .35 : 0 });
+  };
+  document.getElementById("m-obj").onclick = () => {
+    if (!curModalBuilt || !curModalItem) return;
+    const blob = new Blob([modToOBJ(curModalBuilt, curModalItem.id)], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `ds_${curModalItem.id}.obj`;
+    a.click();
+  };
+  document.getElementById("m-png").onclick = () => {
+    if (!modalVue || !modalCv || !curModalItem) return;
+    modalVue.rendu();
+    const a = document.createElement("a");
+    a.href = modalCv.toDataURL("image/png");
+    a.download = `ds_${curModalItem.id}.png`;
+    a.click();
+  };
+
+  document.getElementById("btn-rnd").onclick = () => {
+    const pool = filteredList.length ? filteredList : list;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pick) openModal(pick.id);
+  };
 
   document.getElementById("filters").addEventListener("click", e => {
     const b = e.target.closest("[data-fam]");
@@ -229,10 +498,22 @@
   });
   document.getElementById("m-close").addEventListener("click", closeModal);
   modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
-  addEventListener("keydown", e => { if (e.key === "Escape" && modal.classList.contains("open")) closeModal(); });
+  addEventListener("keydown", e => {
+    if (modal.classList.contains("open")) {
+      if (e.key === "Escape") closeModal();
+      else if (e.key === "ArrowLeft") stepModal(-1);
+      else if (e.key === "ArrowRight") stepModal(1);
+      return;
+    }
+    if (e.target.tagName === "INPUT") return;
+    if (e.key === "/") { e.preventDefault(); document.getElementById("search").focus(); }
+    else if (e.key === "c" || e.key === "C") btnCrt.click();
+    else if (e.key === "r" || e.key === "R") document.getElementById("btn-rnd").click();
+  });
 
   renderFilters();
   renderGrid();
+  if (params.has("open")) openModal(params.get("open"));
 })();
 </script>
 </body>
