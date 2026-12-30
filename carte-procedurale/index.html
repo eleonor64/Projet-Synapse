@@ -348,7 +348,7 @@
 
     CarteMoteur.drawMinimap(minimapCv, currentWorld);
     const st = currentWorld.stats;
-    hudBiome.textContent = currentWorld.biome.nom;
+    hudBiome.textContent = `${currentWorld.biome.nom} · ${currentWorld.archName}`;
     hudSeed.textContent = `#${state.seed}`;
     statsBox.textContent = `${st.houses} maisons · ${st.trees} arbres · ${st.rocks} rochers · ${st.grass.toLocaleString("fr-FR")} brins`;
   }
@@ -418,7 +418,8 @@
     applyThemeAndAmbiance();
   };
   document.getElementById("btn-rnd").onclick = () => {
-    state.seed = Math.floor(1 + Math.random() * 9999);
+    const nextArch = (Math.abs(state.seed) + 1) % 5;
+    state.seed = Math.floor(1 + Math.random() * 1900) * 5 + nextArch;
     seedIn.value = state.seed;
     rebuildWorld(false);
   };

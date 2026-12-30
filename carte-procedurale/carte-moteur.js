@@ -419,37 +419,88 @@ window.CarteMoteur = (() => {
     const rot = rng() * Math.PI * 2;
     const cosR = Math.cos(rot), sinR = Math.sin(rot);
     const riverPhase = rng() * 10;
+    const archIdx = Math.abs(seed) % 5;
+    const ARCH_NAMES = ["Vallée Fluviale", "Archipel", "Baie en Croissant", "Acropole Centrale", "Presqu'île"];
+    const archName = ARCH_NAMES[archIdx];
 
-    // 1. Hauteur de base
+    // 1. Hauteur de base selon 5 archétypes topologiques VRAIMENT différents par graine !
     for (let iz = 0; iz < N; iz++) {
       for (let ix = 0; ix < N; ix++) {
         const [wx, wz] = idxToWorld(ix, iz);
         const rx = wx * cosR - wz * sinR;
         const rz = wx * sinR + wz * cosR;
-
-        const rNorm = Math.hypot(wx, wz) / (HALF * 0.85);
-        const warp = (fbm(wx * 0.085, wz * 0.085, seed + 11, 3) - 0.5) * 0.38;
-        const islandMask = 1.0 - smoothstep(0.58, 1.08, rNorm + warp);
-
+        const warp = (fbm(wx * 0.085, wz * 0.085, seed + 11, 3) - 0.5) * 0.36;
         const nMacro = fbm(wx * 0.065, wz * 0.065, seed + 23, 4);
         const nDetail = fbm(wx * 0.20, wz * 0.20, seed + 47, 3) - 0.5;
-        const hillBump = Math.exp(-((rx + 8.5) ** 2 + (rz + 2.5) ** 2) / 56.0) * 2.15;
-        const ridgeBump = Math.exp(-((rx - 10.5) ** 2 + (rz + 8.5) ** 2) / 46.0) * 1.35;
-        const bayCut = Math.exp(-((rx - 6.5) ** 2 + (rz - 13.5) ** 2) / 34.0) * 1.45;
+        let h = -1.35;
 
-        let h = -1.25 + islandMask * (2.35 + nMacro * 1.85 + hillBump + ridgeBump) + nDetail * 0.28 * islandMask - bayCut;
-
-        const riverCenterX = -0.6 + Math.sin(rz * 0.14 + riverPhase) * 2.4 + (fbm(rz * 0.10, 3.1, seed + 71, 2) - 0.5) * 1.8;
-        const signedD = rx - riverCenterX;
-        const dRiver = Math.abs(signedD);
-        const bankSpread = signedD > 0 ? 5.0 : 4.1;
-        const channelW = 1.25 + smoothstep(-10, 12, rz) * 0.45;
-        if (dRiver < bankSpread) {
-          const valleyT = 1.0 - smoothstep(channelW * 0.6, bankSpread, dRiver);
-          const bedT = 1.0 - smoothstep(channelW * 0.55, channelW * 1.45, dRiver);
-          riverMask[iz * N + ix] = bedT;
-          h = h * (1 - valleyT * 0.72) + 0.35 * (valleyT * 0.72);
-          h = h * (1 - bedT) + (-0.42) * bedT;
+        if (archIdx === 0) {
+          // 0. Vallée Fluviale : grande île coupée par une rivière sinueuse
+          const rNorm = Math.hypot(wx, wz) / (HALF * 0.86);
+          const mask = 1.0 - smoothstep(0.58, 1.08, rNorm + warp);
+          const hill = Math.exp(-((rx + 9.2) ** 2 + (rz + 1.5) ** 2) / 58.0) * 2.1;
+          const ridge = Math.exp(-((rx - 10.5) ** 2 + (rz + 8.5) ** 2) / 46.0) * 1.3;
+          h = -1.25 + mask * (2.35 + nMacro * 1.75 + hill + ridge) + nDetail * 0.26 * mask;
+          const rc = -0.4 + Math.sin(rz * 0.14 + riverPhase) * 2.4;
+          const sd = rx - rc, dr = Math.abs(sd);
+          const bs = sd > 0 ? 5.2 : 4.4, cw = 1.30 + smoothstep(-10, 12, rz) * 0.40;
+          if (dr < bs) {
+            const vt = 1.0 - smoothstep(cw * 0.6, bs, dr);
+            const bt = 1.0 - smoothstep(cw * 0.55, cw * 1.45, dr);
+            riverMask[iz * N + ix] = bt;
+            h = h * (1 - vt * 0.72) + 0.42 * (vt * 0.72);
+            h = h * (1 - bt) + (-0.45) * bt;
+          }
+        } else if (archIdx === 1) {
+          // 1. Archipel : 2 îlots distincts séparés par un détroit turquoise franchi par un pont
+          const dA = Math.hypot(rx + 8.8, rz + 1.0) / 11.2;
+          const dB = Math.hypot(rx - 8.2, rz - 1.2) / 12.2;
+          const maskA = 1.0 - smoothstep(0.54, 1.04, dA + warp * 0.8);
+          const maskB = 1.0 - smoothstep(0.56, 1.05, dB + warp * 0.8);
+          const mask = Math.max(maskA, maskB);
+          h = -1.35 + maskA * (2.65 + nMacro * 1.65) + maskB * (2.10 + nMacro * 1.35) + nDetail * 0.24 * mask;
+          // Détroit marin entre les 2 îlots
+          const strait = Math.abs(rx - Math.sin(rz * 0.12 + riverPhase) * 1.5);
+          if (strait < 3.6) {
+            const bt = 1.0 - smoothstep(1.1, 3.5, strait);
+            riverMask[iz * N + ix] = bt;
+            h = h * (1 - bt) + (-0.52) * bt;
+          }
+        } else if (archIdx === 2) {
+          // 2. Baie en Croissant : lagon abrité creusé au sud-est, cap élevé au nord-ouest
+          const rNorm = Math.hypot(wx, wz) / (HALF * 0.88);
+          const mask = 1.0 - smoothstep(0.60, 1.08, rNorm + warp);
+          const bay = Math.exp(-((rx - 4.0) ** 2 + (rz - 7.5) ** 2) / 48.0) * 3.4;
+          const cape = Math.exp(-((rx + 7.5) ** 2 + (rz + 6.5) ** 2) / 56.0) * 2.25;
+          h = -1.25 + mask * (2.40 + nMacro * 1.70 + cape) + nDetail * 0.25 * mask - bay;
+          if (bay > 1.2) riverMask[iz * N + ix] = clamp((bay - 1.2) / 1.5, 0, 1);
+        } else if (archIdx === 3) {
+          // 3. Acropole Centrale : grand plateau central majestueux entouré de terrasses basses
+          const rNorm = Math.hypot(wx, wz) / (HALF * 0.86);
+          const mask = 1.0 - smoothstep(0.58, 1.08, rNorm + warp);
+          const acrop = Math.exp(-(rx * rx + rz * rz) / 46.0) * 2.45;
+          h = -1.25 + mask * (1.85 + nMacro * 1.15 + acrop) + nDetail * 0.22 * mask;
+          // Petit ruisseau côtier sur un flanc
+          const rc = 6.2 + Math.sin(rz * 0.16 + riverPhase) * 1.8;
+          const dr = Math.abs(rx - rc);
+          if (dr < 3.6 && rz > -6) {
+            const bt = 1.0 - smoothstep(0.75, 2.2, dr);
+            riverMask[iz * N + ix] = bt;
+            h = h * (1 - bt) + (-0.38) * bt;
+          }
+        } else {
+          // 4. Presqu'île & Cap : île allongée avec cap fortifié à l'ouest et village côtier à l'est
+          const rNorm = Math.hypot(rx * 0.78, rz * 1.18) / (HALF * 0.82);
+          const mask = 1.0 - smoothstep(0.55, 1.06, rNorm + warp);
+          const cape = Math.exp(-((rx + 10.0) ** 2 + rz * rz) / 54.0) * 2.35;
+          h = -1.28 + mask * (2.25 + nMacro * 1.55 + cape) + nDetail * 0.24 * mask;
+          const rc = -1.0 + Math.sin(rz * 0.18 + riverPhase) * 1.5;
+          const dr = Math.abs(rx - rc);
+          if (dr < 3.8) {
+            const bt = 1.0 - smoothstep(0.85, 2.4, dr);
+            riverMask[iz * N + ix] = bt;
+            h = h * (1 - bt) + (-0.42) * bt;
+          }
         }
         H[iz * N + ix] = h;
       }
@@ -494,27 +545,47 @@ window.CarteMoteur = (() => {
       }
     };
 
-    // 2. Monument & Place du village
+    // 2. Monument & Place du village avec VALIDATION ZÉRO-VIDE sur les 8 points du périmètre !
     const toWorldRot = (rx, rz) => [rx * cosR + rz * sinR, -rx * sinR + rz * cosR];
-    let landmarkPos = toWorldRot(-8.5, -2.5);
-    let bestLH = -9;
-    for (let dx = -3; dx <= 3; dx += 0.8) for (let dz = -3; dz <= 3; dz += 0.8) {
-      const [wx, wz] = toWorldRot(-8.5 + dx, -2.5 + dz);
-      const h = sampleH(wx, wz);
-      if (h > bestLH && Math.hypot(wx, wz) < 16) { bestLH = h; landmarkPos = [wx, wz]; }
-    }
-    const landmarkY = clamp(bestLH, 1.6, 3.4);
+    const minPerimeterH = (wx, wz, rad) => {
+      let mh = sampleH(wx, wz);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        mh = Math.min(mh, sampleH(wx + Math.cos(a) * rad, wz + Math.sin(a) * rad));
+      }
+      return mh;
+    };
 
-    let plazaPos = toWorldRot(6.8, 1.8);
-    let bestPScore = -99;
-    for (let dx = -3.0; dx <= 3.0; dx += 0.8) for (let dz = -3.0; dz <= 3.0; dz += 0.8) {
-      const [wx, wz] = toWorldRot(6.8 + dx, 1.8 + dz);
+    const landmarkAnchors = [[-9.2, -1.5], [-8.8, -1.0], [-7.5, -6.5], [0.0, 0.0], [-9.8, 0.0]];
+    const plazaAnchors    = [[ 7.5,  1.8], [ 8.2,  1.2], [ 8.5, -3.5], [-8.2, 6.2], [ 7.5, 0.5]];
+    const [laX, laZ] = landmarkAnchors[archIdx];
+    const [paX, paZ] = plazaAnchors[archIdx];
+
+    let landmarkPos = toWorldRot(laX, laZ);
+    let bestLScore = -999;
+    for (let dx = -4.2; dx <= 4.2; dx += 0.9) for (let dz = -4.2; dz <= 4.2; dz += 0.9) {
+      const [wx, wz] = toWorldRot(laX + dx, laZ + dz);
+      if (Math.hypot(wx, wz) > 15.5) continue;
       const h = sampleH(wx, wz);
-      const n = sampleNormal(wx, wz);
-      const score = (h > 0.75 && h < 2.2 ? 3 : -5) + n[1] * 4 - Math.abs(h - 1.25) * 2;
-      if (score > bestPScore && Math.hypot(wx, wz) < 14) { bestPScore = score; plazaPos = [wx, wz]; }
+      const pm = minPerimeterH(wx, wz, 3.8);
+      // Pénalise massivement tout bord de falaise ou rivière sous l'empreinte du temple !
+      const score = h + pm * 2.4 + (pm > 0.75 ? 6.0 : -12.0);
+      if (score > bestLScore) { bestLScore = score; landmarkPos = [wx, wz]; }
     }
-    const plazaY = clamp(sampleH(plazaPos[0], plazaPos[1]), 0.85, 1.85);
+    const landmarkY = clamp(sampleH(landmarkPos[0], landmarkPos[1]), 1.35, 3.2);
+
+    let plazaPos = toWorldRot(paX, paZ);
+    let bestPScore = -999;
+    for (let dx = -4.0; dx <= 4.0; dx += 0.9) for (let dz = -4.0; dz <= 4.0; dz += 0.9) {
+      const [wx, wz] = toWorldRot(paX + dx, paZ + dz);
+      if (Math.hypot(wx, wz) > 14.5 || Math.hypot(wx - landmarkPos[0], wz - landmarkPos[1]) < 9.5) continue;
+      const h = sampleH(wx, wz);
+      const pm = minPerimeterH(wx, wz, 3.0);
+      const n = sampleNormal(wx, wz);
+      const score = (h > 0.65 && h < 2.1 ? 4 : -6) + pm * 2.0 + n[1] * 4 - Math.abs(h - 1.15) * 1.5;
+      if (score > bestPScore) { bestPScore = score; plazaPos = [wx, wz]; }
+    }
+    const plazaY = clamp(sampleH(plazaPos[0], plazaPos[1]), 0.80, 1.85);
 
     // 3. Route A* + Pont 3D raccordé aux berges (P0.1)
     const [sx, sz] = worldToIdx(plazaPos[0], plazaPos[1]);
@@ -542,9 +613,9 @@ window.CarteMoteur = (() => {
       bridge = { x: cx, y: deckY, z: cz, ry, span, width: 1.45, p0, p1 };
     }
 
-    // 4. Terrassement local : Monument, Place, Rampes de pont graduées, Route A*
-    flattenDisk(landmarkPos[0], landmarkPos[1], 3.0, 5.6, landmarkY, 0.78, 1.9, 3.6, 0.45);
-    flattenDisk(plazaPos[0], plazaPos[1], 2.4, 4.6, plazaY, 0.88, 0.7, 1.6, 0.32);
+    // 4. Terrassement local GÉNÉREUX sous le monument (zéro vide sous le temple !) + Place + Rampes de pont
+    flattenDisk(landmarkPos[0], landmarkPos[1], 4.2, 7.2, landmarkY, 0.78, 2.2, 4.2, 0.45);
+    flattenDisk(plazaPos[0], plazaPos[1], 2.6, 5.0, plazaY, 0.88, 0.7, 1.6, 0.32);
 
     if (bridge) {
       // Rampe d'accès douce sur 4 paliers dans l'axe du pont pour raccorder parfaitement la place au tablier !
@@ -847,7 +918,7 @@ window.CarteMoteur = (() => {
     }
 
     return {
-      seed, biomeKey, biome: B, H, verts, indices, sdfRGBA,
+      seed, biomeKey, biome: B, archName, H, verts, indices, sdfRGBA,
       plazaPos, plazaY, landmarkPos, landmarkY, bridge, lanterns, benches, propClusters, pier, assets,
       grassData, grassCount, partData, partCount: PART_COUNT,
       stats: {

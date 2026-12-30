@@ -283,6 +283,40 @@ window.ChibiPieces = (() => {
       for (const [sx, sy, sz, rx, ry, sr] of spots) {
         B.ico(mat4.mul(Mc, mat4.trs([sx, sy, sz], rx, ry, 0)), sr, c2, { subdiv: 1, scale: [1.0, 0.96, 0.26], o: { jitter: 0.01 } });
       }
+    } else if (hat === "sorciere") {
+      /* Chapeau de sorcière pointu à large bord + ruban doré + pointe recourbée */
+      const Mw = mat4.mul(Mhead, mat4.trs([0, 0.24, -0.02], -0.08, 0, 0.06));
+      B.lathe(Mw, [[0.06, 0.88, 0.84], [0.00, 0.94, 0.90], [-0.05, 0.86, 0.82]], 16, c1);
+      B.tube(Mw, [
+        [0, 0.02, 0, 0.50, 0.48], [0, 0.16, 0, 0.46, 0.44],
+        [0.04, 0.48, -0.04, 0.30, 0.28], [0.14, 0.82, -0.10, 0.14, 0.13], [0.28, 1.06, -0.16, 0.03, 0.03]
+      ], 12, c1);
+      B.lathe(Mw, [[0.18, 0.47, 0.45], [0.06, 0.50, 0.48]], 14, c2);
+      B.box(mat4.mul(Mw, mat4.trs([0, 0.12, 0.48])), 0.16, 0.14, 0.06, "#F4CF58");
+    } else if (hat === "couronne") {
+      /* Couronne royale dorée à 6 pointes & gemmes */
+      const Mk = mat4.mul(Mhead, mat4.trs([0, 0.28, -0.01], -0.06, 0, 0));
+      B.lathe(Mk, [[0.22, 0.42, 0.40], [0.00, 0.38, 0.36]], 12, c1);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const px = Math.sin(a) * 0.39, pz = Math.cos(a) * 0.37;
+        B.tube(Mk, [[px, 0.18, pz, 0.08], [px * 1.06, 0.44, pz * 1.06, 0.02]], 5, c1);
+        B.ico(mat4.mul(Mk, mat4.trs([px * 1.06, 0.46, pz * 1.06])), 0.048, c2, { subdiv: 0 });
+      }
+      B.ico(mat4.mul(Mk, mat4.trs([0, 0.12, 0.41])), 0.065, c2, { subdiv: 0, scale: [0.9, 1.2, 0.6] });
+    } else if (hat === "casque") {
+      /* Casque audio cyber chunky avec arceau & écouteurs lumineux */
+      const Ma = mat4.mul(Mhead, mat4.trs([0, 0.04, 0.00]));
+      const arch = [];
+      for (let i = 0; i <= 10; i++) {
+        const t = -1 + (i / 10) * 2, ang = t * Math.PI * 0.46;
+        arch.push([Math.sin(ang) * 0.56, Math.cos(ang) * 0.56 + 0.02, 0.00, 0.075, 0.09]);
+      }
+      B.tube(Ma, arch, 8, c1);
+      for (const s of [-1, 1]) {
+        B.ico(mat4.mul(Ma, mat4.trs([s * 0.55, 0.02, 0.02])), 0.19, c1, { subdiv: 1, scale: [0.55, 1.15, 1.08] });
+        B.ico(mat4.mul(Ma, mat4.trs([s * 0.62, 0.02, 0.02])), 0.12, c2, { subdiv: 1, scale: [0.35, 0.92, 0.92] });
+      }
     }
   }
 
@@ -342,6 +376,50 @@ window.ChibiPieces = (() => {
           [s * 0.42, -0.34, 0.02, 0.055, 0.085]
         ], 6, c);
       }
+    } else if (style === "queue") {
+      /* Queue de cheval haute dynamique dans le dos */
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.16, -0.52])), 0.11, cfg.hatAcc || "#F2ECE0", { subdiv: 1 });
+      B.tube(Mhead, [
+        [0, 0.16, -0.52, 0.13, 0.12],
+        [sway * 1.4, -0.12, -0.68, 0.20, 0.16],
+        [sway * 2.2, -0.56, -0.74, 0.18, 0.14],
+        [sway * 2.8, -0.98, -0.68, 0.03, 0.03]
+      ], 7, c);
+    } else if (style === "long") {
+      /* Cheveux longs ondulés tombant dans le dos (3 nappes fluides) */
+      for (const ox of [-0.26, 0, 0.26]) {
+        B.tube(Mhead, [
+          [ox, 0.06, -0.38, 0.18, 0.12],
+          [ox * 1.15 + sway, -0.36, -0.44, 0.21, 0.13],
+          [ox * 1.25 + sway * 1.6, -0.86, -0.46, 0.19, 0.11],
+          [ox * 1.2 + sway * 2.0, -1.16, -0.42, 0.04, 0.03]
+        ], 6, c);
+      }
+    }
+  }
+
+  /* ── Accessoire dorsal procédural (Ailes, Sac à dos, Cape) ── */
+  function buildBackAcc(B, Mbust, cfg, time) {
+    const back = cfg.back || "rien";
+    const c1 = cfg.hatMain || "#8A7EB8", c2 = cfg.hatAcc || "#F4EFE6";
+    const flap = Math.sin(time * 3.0) * 0.12;
+    if (back === "ailes") {
+      for (const s of [-1, 1]) {
+        const Mw = mat4.mul(Mbust, mat4.trs([s * 0.14, 0.36, -0.22], 0.12, s * (-0.35 + flap), s * 0.22));
+        B.ico(mat4.mul(Mw, mat4.trs([s * 0.32, 0.16, 0])), 0.28, c2, { subdiv: 1, scale: [1.55, 0.72, 0.18] });
+        B.ico(mat4.mul(Mw, mat4.trs([s * 0.26, -0.10, 0.01])), 0.20, c1, { subdiv: 1, scale: [1.35, 0.60, 0.16] });
+      }
+    } else if (back === "sac") {
+      const Ms = mat4.mul(Mbust, mat4.trs([0, 0.30, -0.28]));
+      B.ico(Ms, 0.28, c1, { subdiv: 1, scale: [1.05, 1.18, 0.68] });
+      B.box(mat4.mul(Ms, mat4.trs([0, -0.08, -0.16])), 0.32, 0.20, 0.10, c2);
+      B.box(mat4.mul(Ms, mat4.trs([0, 0.04, -0.20])), 0.10, 0.08, 0.06, "#F4CF58");
+    } else if (back === "cape") {
+      const sway = Math.sin(time * 2.2) * 0.06;
+      B.lathe(mat4.mul(Mbust, mat4.trs([0, 0.56, -0.16], 0.22 + sway, 0, 0)), [
+        [0.00, 0.26, 0.10], [-0.32, 0.44, 0.14], [-0.74, 0.60, 0.18]
+      ], 10, c1, { capTop: false, capBot: false });
+      B.ico(mat4.mul(Mbust, mat4.trs([0, 0.56, 0.16])), 0.075, "#F4CF58", { subdiv: 0 });
     }
   }
 
@@ -442,7 +520,8 @@ window.ChibiPieces = (() => {
       }
     }
 
-    /* 4. Tête anime chibi (R = 0.46) + facePatch (R = 0.466) < Cheveux (R = 0.495) < Chapeau (R = 0.56) */
+    /* 4. Accessoire dos + Tête anime chibi */
+    buildBackAcc(B, Mbust, cfg, time);
     B.lathe(Mhead, [
       [0.41, 0.18, 0.17],
       [0.31, 0.42, 0.39],
@@ -505,18 +584,43 @@ window.ChibiPieces = (() => {
       hat: "champignon", hatMain: "#8A7EB8", hatAcc: "#F2ECE0",
       hair: "carre", hairCol: "#70C6A0",
       top: "robe", topCol: "#F4B49E", topAcc: "#F4ECE2", bottom: "short", botCol: "#F4B49E",
-      hands: "moufles", handCol: "#6A6894", pose: "a",
+      hands: "moufles", handCol: "#6A6894", pose: "a", back: "rien",
       shoeMain: "#E8C658", shoeSole: "#E8E4DA", shoeBot: "#7E78A4", shoeTongue: "#82A8C4", sock: "#86A4C2"
+    },
+    {
+      nom: "Sorcière Étoile", skin: "#F9E2CE", expr: "kawaii", eyeCol: "#6E52A8",
+      hat: "sorciere", hatMain: "#4A446E", hatAcc: "#F2CA5A",
+      hair: "long", hairCol: "#E8A6C4",
+      top: "robe", topCol: "#5C5488", topAcc: "#F4D478", bottom: "jupe", botCol: "#4A446E",
+      hands: "nues", handCol: "#F9E2CE", pose: "coucou", back: "cape",
+      shoeMain: "#524A7A", shoeSole: "#F0EAE0", shoeBot: "#3A3458", shoeTongue: "#F2CA5A", sock: "#C6B6E4"
+    },
+    {
+      nom: "Cyber Beat", skin: "#EAC0A2", expr: "blase", eyeCol: "#32A8B8",
+      hat: "casque", hatMain: "#384258", hatAcc: "#52E2D8",
+      hair: "queue", hairCol: "#3A4E74",
+      top: "hoodie", topCol: "#445472", topAcc: "#52E2D8", bottom: "short", botCol: "#2E384C", beltCol: "#52E2D8",
+      hands: "gants", handCol: "#384258", pose: "dynamique", back: "sac",
+      shoeMain: "#48C8C4", shoeSole: "#ECEAE6", shoeBot: "#344058", shoeTongue: "#F6D458", sock: "#3A4864"
+    },
+    {
+      nom: "Fée Royale", skin: "#F9E0CA", expr: "kawaii", eyeCol: "#D87A96",
+      hat: "couronne", hatMain: "#F4CC58", hatAcc: "#EC6E94",
+      hair: "couettes", hairCol: "#F6E2A2",
+      top: "robe", topCol: "#F4B4CC", topAcc: "#FFF8F0", bottom: "jupe", botCol: "#F4B4CC",
+      hands: "nues", handCol: "#F9E0CA", pose: "joyeux", back: "ailes",
+      shoeMain: "#F098B4", shoeSole: "#FFF8F2", shoeBot: "#C67E9A", shoeTongue: "#F4CC58", sock: "#F8DCE6"
     }
   ];
 
   const OPTIONS = {
-    hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champignon"],["rien","Aucun"]],
-    hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"]],
+    hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champi"],["sorciere","Sorcière"],["couronne","Couronne"],["casque","Casque"],["rien","Aucun"]],
+    hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"],["queue","Queue haute"],["long","Long ondulé"]],
     expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"]],
     top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"]],
     bottom: [["short","Mini-short"],["jupe","Mini-jupe"]],
-    hands: [["moufles","Moufles géantes"],["gants","Gants ronds"],["nues","Mains fines"]],
+    hands: [["moufles","Moufles"],["gants","Gants"],["nues","Mains fines"]],
+    back: [["rien","Aucun"],["ailes","Ailes"],["sac","Sac à dos"],["cape","Cape"]],
     pose: [["a","A-stance"],["coucou","Coucou"],["timide","Timide"],["dynamique","Dynamique"],["joyeux","Joyeux"]]
   };
 
@@ -539,7 +643,7 @@ window.ChibiPieces = (() => {
       skin: pick(SKINS),
       expr: pick(OPTIONS.expr)[0],
       eyeCol: "#4A424E",
-      hat: pick(OPTIONS.hat.slice(0, 6))[0],
+      hat: pick(OPTIONS.hat.slice(0, 9))[0],
       hatMain: pal[0], hatAcc: "#F0EAE0",
       hair: pick(OPTIONS.hair)[0],
       hairCol: pal[1],
@@ -549,6 +653,7 @@ window.ChibiPieces = (() => {
       botCol: pal[3], beltCol: pal[0],
       hands: pick(OPTIONS.hands)[0],
       handCol: pal[4],
+      back: pick(OPTIONS.back)[0],
       pose: pick(OPTIONS.pose)[0],
       shoeMain: pal[2], shoeSole: "#EAE6DE", shoeBot: pal[4], shoeTongue: pal[1], sock: pal[3]
     };
