@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Synapse — Carte 3D Procédurale (Moteur DS)</title>
+<title>Synapse — Carte 3D Procédurale (Moteur DS × Texturing Shadeland)</title>
 <style>
   :root {
     --bg: #FAF8F4; --panel: rgba(255,255,255,0.95); --line: #E5E1D8;
@@ -31,7 +31,7 @@
   .stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; min-height: 0; }
   #map-cv {
     width: 100%; height: 100%; border-radius: 20px; border: 1px solid var(--line);
-    background: linear-gradient(180deg, #D8ECF8 0%, #EFF6FA 55%, #F7F4EC 100%);
+    background: linear-gradient(180deg, #CFE8F6 0%, #EAF5FA 55%, #F7F4EC 100%);
     cursor: grab; display: block; image-rendering: pixelated;
   }
   #map-cv:active { cursor: grabbing; }
@@ -51,14 +51,16 @@
   .seed-row { display: flex; gap: 6px; align-items: center; }
   .seed-row input { width: 88px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; font-weight: 600; }
   .stats { font-size: 12px; line-height: 1.6; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .tex-prev { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; margin-top: 6px; }
   @media (max-width: 900px) { .main { grid-template-columns: 1fr; } aside { display: none; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Carte 3D Procédurale <span>Moteur DS · Biomes · Village · Forêt · Relief</span></h1>
+  <h1>Carte 3D Procédurale <span>Moteur DS × Texturing Gouache Shadeland</span></h1>
   <div class="nav">
     <button id="btn-rnd" class="primary">Nouvelle carte</button>
+    <button id="btn-zoom">Vue Village</button>
     <button id="btn-spin">Rotation auto</button>
     <a class="btn" href="../monde-procedural/index.html">Studio Assets</a>
     <a class="btn" href="../index.html">← Synapse</a>
@@ -104,6 +106,10 @@
       <h2>Composition générée</h2>
       <div class="stats" id="map-stats">—</div>
     </div>
+    <div class="sec">
+      <h2>Texture terrain peinte (Shadeland wash + dabs)</h2>
+      <canvas id="tex-mini" class="tex-prev" width="256" height="256"></canvas>
+    </div>
   </aside>
 </div>
 
@@ -117,28 +123,37 @@
   let biome = params.get("biome") || "verdoyant";
   let amb = params.get("amb") || "jour";
   let autoSpin = !params.has("static");
+  let zoomed = false;
 
   const BIOMES = {
     verdoyant: {
-      nom: "Île Verdoyante", grass: "#94C878", sand: "#EFE3C6", rock: "#A6A09C", water: "#74C4CE",
+      nom: "Île Verdoyante",
+      deep: [52, 134, 152], shallow: [108, 206, 204], wetSand: [198, 174, 132], drySand: [240, 226, 188],
+      grassA: [122, 182, 98], grassB: [164, 208, 114], cliff: [148, 140, 134], road: [208, 198, 182], water: "#6EC6CE",
       landmark: "chateau", houses: ["maison_bois", "maison_pierre"],
       trees: ["arbre_chene", "arbre_sapin", "arbre_bouleau"], coastTree: "arbre_palmier",
       bushes: ["buisson_rond", "buisson_fleurs", "buisson_baies"], rocks: ["pierre_mousse", "pierre_galets", "pierre_menhir"]
     },
     med: {
-      nom: "Côte Méditerranéenne", grass: "#B6CF82", sand: "#F4E6C8", rock: "#C4B4A2", water: "#62BCCB",
+      nom: "Côte Méditerranéenne",
+      deep: [44, 120, 156], shallow: [96, 198, 208], wetSand: [206, 176, 134], drySand: [246, 230, 192],
+      grassA: [152, 188, 102], grassB: [196, 212, 126], cliff: [186, 168, 148], road: [226, 216, 198], water: "#5EBCC9",
       landmark: "temple", houses: ["maison_marbre", "maison_pierre"],
       trees: ["arbre_chene", "arbre_palmier", "arbre_cerisier"], coastTree: "arbre_palmier",
       bushes: ["buisson_fleurs", "buisson_rond", "buisson_fougere"], rocks: ["pierre_falaise", "pierre_galets", "pierre_mousse"]
     },
     sakura: {
-      nom: "Vallée Sakura", grass: "#A2CE86", sand: "#F2E6D2", rock: "#9E9CA8", water: "#78C6D6",
+      nom: "Vallée Sakura",
+      deep: [58, 124, 156], shallow: [118, 202, 214], wetSand: [202, 178, 150], drySand: [244, 230, 206],
+      grassA: [134, 188, 114], grassB: [178, 214, 134], cliff: [148, 144, 158], road: [214, 204, 196], water: "#74C4D4",
       landmark: "palais", houses: ["maison_bois", "maison_marbre"],
       trees: ["arbre_cerisier", "arbre_saule", "arbre_bouleau"], coastTree: "arbre_saule",
       bushes: ["buisson_fleurs", "buisson_fougere", "buisson_rond"], rocks: ["pierre_mousse", "pierre_cristal", "pierre_menhir"]
     },
     nord: {
-      nom: "Hauts-Plateaux", grass: "#7EB278", sand: "#D6CBB8", rock: "#8E929C", water: "#5A9EB8",
+      nom: "Hauts-Plateaux",
+      deep: [44, 96, 128], shallow: [88, 162, 180], wetSand: [164, 152, 134], drySand: [212, 200, 178],
+      grassA: [98, 152, 102], grassB: [138, 178, 118], cliff: [132, 136, 148], road: [188, 184, 178], water: "#589EB6",
       landmark: "chateau", houses: ["maison_pierre", "maison_bois"],
       trees: ["arbre_sapin", "arbre_bouleau", "arbre_chene"], coastTree: "arbre_sapin",
       bushes: ["buisson_baies", "buisson_rond", "buisson_fougere"], rocks: ["pierre_menhir", "pierre_cristal", "pierre_falaise"]
@@ -146,9 +161,9 @@
   };
 
   const AMBS = {
-    jour:   { nuit: false, jour: { clair: [1.10, 1.05, 0.97], sombre: [0.50, 0.50, 0.74], air: [0.90, 0.94, 0.97, 0.35], loin: 32 } },
-    golden: { nuit: false, jour: { clair: [1.22, 0.95, 0.72], sombre: [0.54, 0.46, 0.70], air: [0.98, 0.86, 0.74, 0.42], loin: 30 } },
-    nuit:   { nuit: true,  jour: { clair: [0.80, 0.90, 1.18], sombre: [0.30, 0.32, 0.54], air: [0.12, 0.15, 0.28, 0.55], loin: 28 } }
+    jour:   { nuit: false, jour: { clair: [1.10, 1.05, 0.97], sombre: [0.50, 0.50, 0.74], air: [0.89, 0.94, 0.97, 0.30], loin: 34 } },
+    golden: { nuit: false, jour: { clair: [1.22, 0.95, 0.72], sombre: [0.54, 0.46, 0.70], air: [0.98, 0.86, 0.74, 0.38], loin: 32 } },
+    nuit:   { nuit: true,  jour: { clair: [0.80, 0.90, 1.18], sombre: [0.30, 0.32, 0.54], air: [0.12, 0.15, 0.28, 0.52], loin: 30 } }
   };
 
   const findItem = id => {
@@ -159,28 +174,35 @@
     return null;
   };
 
-  /* Bruit 2D continu déterministe (fBm) */
-  function makeHeightFn(s) {
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  /* Wash Shadeland (src/render/terrain.js) : bord net par endroits, fondu aquarelle à d'autres */
+  const wash = (v, t, bleed) => { const w = 0.025 + bleed * 0.18; return smoothstep(t - w, t + w, v); };
+
+  function makeNoise2D(s) {
     const r = DS.hasard(s * 13 + 7);
     const G = Array.from({ length: 256 }, () => r());
-    const n2 = (x, z) => {
+    return (x, z) => {
       const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
       const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
       const h = (i, j) => G[((i & 15) + ((j & 15) << 4))];
       return (h(xi, zi) * (1 - u) + h(xi + 1, zi) * u) * (1 - v) + (h(xi, zi + 1) * (1 - u) + h(xi + 1, zi + 1) * u) * v;
     };
+  }
+
+  function makeHeightFn(s) {
+    const n2 = makeNoise2D(s);
+    const r = DS.hasard(s * 29 + 3);
     const rx = (r() - 0.5) * 4, rz = (r() - 0.5) * 4;
     return (x, z) => {
-      const d = Math.hypot(x, z) / 14.2;
+      const d = Math.hypot(x, z) / 14.0;
       const island = Math.max(0, 1 - Math.pow(d, 2.35));
-      /* Relief colline douce + plateau au centre */
       const fbm = n2(x * 0.13 + rx, z * 0.13 + rz) * 2.4 + n2(x * 0.28 + 5, z * 0.28 + 9) * 0.85;
-      /* Rivière sinueuse creusée */
-      const rivX = Math.sin(z * 0.22 + s) * 3.2 + 2.4;
+      const rivX = Math.sin(z * 0.22 + s) * 3.1 + 2.4;
       const rivDist = Math.abs(x - rivX);
       const river = rivDist < 2.2 ? -Math.cos((rivDist / 2.2) * Math.PI * 0.5) * 1.15 : 0;
       let y = (fbm - 0.65) * island + island * 1.15 + river - 0.42;
-      /* Aplatir légèrement la place du village près du centre (-2.5, 1.5) */
       const dv = Math.hypot(x + 2.5, z - 1.5);
       if (dv < 4.5) {
         const k = Math.max(0, 1 - dv / 4.5);
@@ -190,56 +212,163 @@
     };
   }
 
-  /* Construction du terrain 3D DS (maillage 30×30 + eau animée + falaise sous-marine + chemin pavé) */
-  function buildTerrain(H, B) {
+  /* ── PROCEDURAL TEXTURING INSPIRÉ DE XIKHAR/SHADELAND (Wash + Gouache Brush Dabs + Shoreline Foam + Chemin Pavé) ── */
+  function paintShadelandTerrain(H, B, s, landmarkPos, villageCenter) {
+    const SZ = 512, HALF = 14;
+    const cv = document.createElement("canvas");
+    cv.width = SZ; cv.height = SZ;
+    const ctx = cv.getContext("2d");
+    const img = ctx.createImageData(SZ, SZ);
+    const data = img.data;
+    const n2 = makeNoise2D(s + 91);
+
+    /* Distance à la route sinueuse reliant le village au monument */
+    const distRoad = (x, z) => {
+      const [ax, az] = villageCenter, [bx, bz] = landmarkPos;
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+      const t = clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1);
+      const px = ax + dx * t + Math.sin(t * Math.PI) * 1.2;
+      const pz = az + dz * t - Math.sin(t * Math.PI) * 0.8;
+      return Math.hypot(x - px, z - pz);
+    };
+
+    /* 1. Couche de fond en Wash Shadeland (eau profonde -> lagon -> écume -> sable mouillé -> sable sec -> prairie -> falaise) */
+    for (let py = 0; py < SZ; py++) {
+      const z = -HALF + (py / (SZ - 1)) * (HALF * 2);
+      for (let px = 0; px < SZ; px++) {
+        const x = -HALF + (px / (SZ - 1)) * (HALF * 2);
+        const y = H(x, z);
+        const gx = H(x + 0.45, z) - H(x - 0.45, z), gz = H(x, z + 0.45) - H(x, z - 0.45);
+        const slope = Math.hypot(gx, gz);
+        const bleed = n2(x * 0.35 + 3, z * 0.35 + 7);
+        const tone = n2(x * 0.55 + 11, z * 0.55 + 19);
+
+        let col;
+        if (y < 0.04) {
+          /* Eau avec dégradé de profondeur façon Shadeland */
+          const shallowT = smoothstep(-0.65, 0.04, y);
+          col = lerp3(B.deep, B.shallow, shallowT);
+          /* Écume blanche organique au ras du rivage */
+          const foam = smoothstep(-0.14, 0.03, y + (bleed - 0.5) * 0.09);
+          col = lerp3(col, [246, 250, 252], foam * 0.72);
+        } else {
+          /* Sable mouillé (assombri près de l'eau) -> Sable sec -> Prairie wash -> Falaise */
+          const dryT = wash(y, 0.19, bleed);
+          col = lerp3(B.wetSand, B.drySand, dryT);
+          const grassT = wash(y, 0.38, bleed);
+          const meadow = lerp3(B.grassA, B.grassB, tone);
+          col = lerp3(col, meadow, grassT);
+          const cliffT = wash(slope * 0.9 + Math.max(0, y - 1.75) * 0.7, 0.48, bleed * 0.5);
+          col = lerp3(col, B.cliff, cliffT);
+          /* Place du village & chemin pavé */
+          const dr = distRoad(x, z) + (bleed - 0.5) * 0.35;
+          const dv = Math.hypot(x - villageCenter[0], z - villageCenter[1]) + (bleed - 0.5) * 0.5;
+          const roadT = Math.max(1 - smoothstep(0.55, 0.95, dr), 1 - smoothstep(1.35, 1.95, dv)) * grassT;
+          if (roadT > 0.05) {
+            /* Motifs de pavés Voronoi irréguliers */
+            const cob = n2(x * 3.8, z * 3.8);
+            const rCol = cob > 0.62 ? [B.road[0]+14, B.road[1]+12, B.road[2]+8] : (cob < 0.25 ? [B.road[0]-28, B.road[1]-26, B.road[2]-22] : B.road);
+            col = lerp3(col, rCol, roadT * 0.88);
+          }
+          /* Ombrage directionnel subtil cuit dans la texture peinte (relief gouache) */
+          const shade = clamp(1.0 + (-gx * 0.22 - gz * 0.16), 0.78, 1.18);
+          col = [col[0] * shade, col[1] * shade, col[2] * shade];
+        }
+        const i = (py * SZ + px) * 4;
+        data[i] = clamp(col[0], 0, 255);
+        data[i + 1] = clamp(col[1], 0, 255);
+        data[i + 2] = clamp(col[2], 0, 255);
+        data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    /* 2. Couche de coups de pinceau Gouache (Shadeland DAB_FS : touches orientées avec bordure pigmentée !) */
+    const r = DS.hasard(s * 73 + 5);
+    for (let k = 0; k < 650; k++) {
+      const px = r() * SZ, py = r() * SZ;
+      const x = -HALF + (px / SZ) * (HALF * 2), z = -HALF + (py / SZ) * (HALF * 2);
+      const y = H(x, z);
+      if (y < 0.06) continue;
+      const ang = (n2(x * 0.25, z * 0.25) - 0.5) * 1.4 + 0.35;
+      const rw = 5 + r() * 11, rh = 2.2 + r() * 4.5;
+      ctx.save();
+      ctx.translate(px, py); ctx.rotate(ang);
+      ctx.fillStyle = y < 0.35
+        ? (r() > 0.5 ? "rgba(255,248,224,0.18)" : "rgba(182,150,108,0.16)")
+        : (r() > 0.5 ? "rgba(220,244,158,0.18)" : "rgba(74,124,68,0.15)");
+      ctx.beginPath(); ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
+      /* Pigment rim subtil façon gouache Shadeland */
+      ctx.strokeStyle = "rgba(56,74,52,0.10)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    }
+
+    /* Aperçu miniature dans le panneau latéral */
+    const mini = document.getElementById("tex-mini");
+    if (mini) mini.getContext("2d").drawImage(cv, 0, 0, 256, 256);
+    return cv;
+  }
+
+  /* Construction du terrain 3D haute qualité mappé à la texture gouache Shadeland */
+  function buildTerrain(H, B, s, landmarkPos, villageCenter) {
     const m = new DS.Mod();
-    m.sansCreux = true; /* Terrain rapide, les assets gardent leur AO 3D cuite ! */
-    const N = 30, S = 28, step = S / N, half = S / 2;
+    m.sansCreux = true;
+    m.image = paintShadelandTerrain(H, B, s, landmarkPos, villageCenter);
+    const N = 36, S = 28, step = S / N, half = S / 2;
     const pts = [];
     for (let j = 0; j <= N; j++) {
       pts[j] = [];
       for (let i = 0; i <= N; i++) {
         const x = -half + i * step, z = -half + j * step;
-        pts[j][i] = [x, H(x, z), z];
+        pts[j][i] = [x, Math.max(-0.55, H(x, z)), z, i / N, 1 - j / N];
       }
     }
+    m.x = -2; m.nt = 1; m.e = 1;
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
         const a = pts[j][i], b = pts[j][i + 1], c = pts[j + 1][i + 1], d = pts[j + 1][i];
-        const ym = (a[1] + b[1] + c[1] + d[1]) * 0.25;
-        const slope = Math.max(Math.abs(a[1] - c[1]), Math.abs(b[1] - d[1]));
-        if (ym < -0.55) continue; /* Sous le fond marin */
-        if (slope > 0.52 || ym > 2.05) m.peint(B.rock, "falaise", { e: 0.7 });
-        else if (ym < 0.28) m.peint(B.sand, "sable", { e: 0.8 });
-        else m.peint(B.grass, "herbe", { e: 0.65 });
-        m.quad(a, d, c, b);
+        m.quad(a.slice(0, 3), d.slice(0, 3), c.slice(0, 3), b.slice(0, 3),
+          [[a[3], a[4]], [d[3], d[4]], [c[3], c[4]], [b[3], b[4]]], 1);
       }
     }
-    /* Plan d'eau animé (onde DS !) */
-    m.peint(B.water, "onde", { e: 0.25, net: 1 });
-    m.quad([-16, 0.05, -16], [-16, 0.05, 16], [16, 0.05, 16], [16, 0.05, -16]);
     m.fini();
-    return m;
+
+    /* Plan d'eau animé exactement aligné sur le terrain (zéro bordure carrée) */
+    const mw = new DS.Mod();
+    mw.sansCreux = true;
+    mw.peint(B.water, "onde", { e: 0.25, net: 1 });
+    mw.quad([-13.98, 0.02, -13.98], [-13.98, 0.02, 13.98], [13.98, 0.02, 13.98], [13.98, 0.02, -13.98]);
+    mw.fini();
+    return [m, mw];
   }
 
-  /* Génération complète de la carte + placement intelligent des assets par biome */
   function buildMap() {
     const B = BIOMES[biome] || BIOMES.verdoyant;
     const r = DS.hasard(seed * 31 + 17);
     const H = makeHeightFn(seed);
-    const pieces = [{ m: buildTerrain(H, B), pose: () => ({}), sansTrait: true }];
-    const placed = []; /* { x, z, rad } pour éviter tout chevauchement */
+    const placed = [];
     const canPlace = (x, z, rad, minY = 0.26, maxY = 2.6) => {
       const y = H(x, z);
       if (y < minY || y > maxY) return false;
       if (Math.hypot(x, z) > 12.2) return false;
-      /* Vérifier pente locale */
       const sl = Math.max(Math.abs(H(x + .6, z) - y), Math.abs(H(x, z + .6) - y));
       if (sl > 0.42) return false;
       return !placed.some(p => Math.hypot(p.x - x, p.z - z) < p.rad + rad);
     };
 
-    /* Cache de modèles DS générés (réutilisés en instances ultra-rapides !) */
+    /* 1. Trouver le point haut du monument avant de peindre la route ! */
+    let bestH = -9, lx = 0, lz = -3;
+    for (let k = 0; k < 60; k++) {
+      const x = (r() - 0.5) * 14, z = (r() - 0.5) * 14;
+      if (canPlace(x, z, 2.3, 0.7, 3.0) && H(x, z) > bestH) { bestH = H(x, z); lx = x; lz = z; }
+    }
+    const villageCenter = [-2.2, 1.4];
+    const [mTerr, mWater] = buildTerrain(H, B, seed, [lx, lz], villageCenter);
+    const pieces = [
+      { m: mTerr, pose: () => ({}), sansTrait: true },
+      { m: mWater, pose: () => ({}), sansTrait: true, alpha: 0.42 }
+    ];
+
     const cache = new Map();
     const getMod = (id, s) => {
       const k = id + "_" + s;
@@ -251,57 +380,50 @@
     const addAsset = (id, s, x, z, scale, rad, ry) => {
       const y = H(x, z) - 0.06;
       placed.push({ x, z, rad });
-      const mod = getMod(id, s);
-      pieces.push({ m: mod, pose: () => ({ x, y, z, s: scale, ry }) });
+      pieces.push({ m: getMod(id, s), pose: () => ({ x, y, z, s: scale, ry }) });
     };
 
-    /* 1. Grand Monument (Château / Temple / Palais) sur le point haut dominant */
-    let bestH = -9, lx = 0, lz = -3;
-    for (let k = 0; k < 60; k++) {
-      const x = (r() - 0.5) * 14, z = (r() - 0.5) * 14;
-      if (canPlace(x, z, 2.3, 0.7, 3.0) && H(x, z) > bestH) { bestH = H(x, z); lx = x; lz = z; }
-    }
-    addAsset(B.landmark, seed + 1, lx, lz, 0.88, 2.5, r() * Math.PI * 2);
+    addAsset(B.landmark, seed + 1, lx, lz, 0.88, 2.5, Math.atan2(villageCenter[0] - lx, villageCenter[1] - lz));
     counts.bat++;
 
-    /* 2. Village (5 maisons groupées en hameau autour de (-2.5, 1.5)) */
-    for (let i = 0; i < 40 && counts.bat < 6; i++) {
-      const a = r() * Math.PI * 2, d = 1.6 + r() * 5.8;
-      const x = -2.2 + Math.cos(a) * d, z = 1.4 + Math.sin(a) * d;
+    /* 2. Village autour de la place pavée */
+    for (let i = 0; i < 45 && counts.bat < 6; i++) {
+      const a = r() * Math.PI * 2, d = 1.9 + r() * 5.4;
+      const x = villageCenter[0] + Math.cos(a) * d, z = villageCenter[1] + Math.sin(a) * d;
       if (canPlace(x, z, 1.45, 0.36, 2.0)) {
         const hid = B.houses[counts.bat % B.houses.length];
-        addAsset(hid, seed + 10 + counts.bat, x, z, 0.72 + r() * 0.14, 1.55, Math.atan2(-2.2 - x, 1.4 - z) + (r() - 0.5) * 0.6);
+        addAsset(hid, seed + 10 + counts.bat, x, z, 0.72 + r() * 0.14, 1.55, Math.atan2(villageCenter[0] - x, villageCenter[1] - z) + (r() - 0.5) * 0.5);
         counts.bat++;
       }
     }
 
-    /* 3. Forêt & Palmiers côtiers (28 arbres par biome) */
-    for (let i = 0; i < 140 && counts.arb < 28; i++) {
+    /* 3. Forêt & Palmiers côtiers */
+    for (let i = 0; i < 150 && counts.arb < 30; i++) {
       const x = (r() - 0.5) * 23, z = (r() - 0.5) * 23;
       const y = H(x, z);
-      if (canPlace(x, z, 0.92, 0.14, 2.4)) {
+      if (canPlace(x, z, 0.90, 0.14, 2.4)) {
         const tid = y < 0.34 ? B.coastTree : B.trees[counts.arb % B.trees.length];
-        addAsset(tid, seed + 30 + (counts.arb % 4), x, z, 0.68 + r() * 0.28, 0.95, r() * Math.PI * 2);
+        addAsset(tid, seed + 30 + (counts.arb % 4), x, z, 0.68 + r() * 0.28, 0.92, r() * Math.PI * 2);
         counts.arb++;
       }
     }
 
-    /* 4. Buissons & Fougères (20) */
-    for (let i = 0; i < 100 && counts.buis < 20; i++) {
+    /* 4. Buissons & Fougères */
+    for (let i = 0; i < 100 && counts.buis < 22; i++) {
       const x = (r() - 0.5) * 22, z = (r() - 0.5) * 22;
-      if (canPlace(x, z, 0.55, 0.18, 2.2)) {
+      if (canPlace(x, z, 0.52, 0.18, 2.2)) {
         const bid = B.bushes[counts.buis % B.bushes.length];
-        addAsset(bid, seed + 70 + (counts.buis % 3), x, z, 0.56 + r() * 0.24, 0.55, r() * Math.PI * 2);
+        addAsset(bid, seed + 70 + (counts.buis % 3), x, z, 0.56 + r() * 0.24, 0.52, r() * Math.PI * 2);
         counts.buis++;
       }
     }
 
-    /* 5. Rochers, Galets & Cristaux (16) */
+    /* 5. Rochers, Galets & Cristaux */
     for (let i = 0; i < 90 && counts.roc < 16; i++) {
       const x = (r() - 0.5) * 23, z = (r() - 0.5) * 23;
-      if (canPlace(x, z, 0.62, 0.12, 2.6)) {
+      if (canPlace(x, z, 0.60, 0.12, 2.6)) {
         const rid = B.rocks[counts.roc % B.rocks.length];
-        addAsset(rid, seed + 90 + (counts.roc % 3), x, z, 0.58 + r() * 0.32, 0.62, r() * Math.PI * 2);
+        addAsset(rid, seed + 90 + (counts.roc % 3), x, z, 0.58 + r() * 0.32, 0.60, r() * Math.PI * 2);
         counts.roc++;
       }
     }
@@ -312,8 +434,8 @@
 
   const cv = document.getElementById("map-cv");
   const app = DS.vue(cv, {
-    grain: 0.72, tourne: autoSpin ? 0.12 : 0, fov: 0.56,
-    etat: { yaw: 0.68, pitch: 0.44, zoom: 0.82 },
+    grain: 0.75, tourne: autoSpin ? 0.12 : 0, fov: 0.56,
+    etat: { yaw: 0.68, pitch: 0.44, zoom: 0.80 },
     ...AMBS[amb]
   });
 
@@ -323,7 +445,7 @@
     const { pieces, counts, totalTris, biomeNom } = buildMap();
     app.charge(pieces);
     app.rendu();
-    document.getElementById("hud-info").textContent = `${biomeNom} · Seed #${seed} · ${pieces.length - 1} assets`;
+    document.getElementById("hud-info").textContent = `${biomeNom} · Seed #${seed} · ${pieces.length - 2} assets`;
     document.getElementById("map-stats").innerHTML =
       `<b>Biome :</b> ${biomeNom}<br>` +
       `<b>Bâtiments & Monument :</b> ${counts.bat}<br>` +
@@ -333,7 +455,6 @@
       `<b>Total rendu :</b> ${totalTris.toLocaleString("fr-FR")} tris`;
   }
 
-  /* Déplacement caméra ZQSD / Flèches */
   window.addEventListener("keydown", e => {
     const k = e.key.toLowerCase(), step = 0.85, y = app.etat.yaw;
     if (k === "z" || k === "w" || k === "arrowup")    app.va({ cx: app.but.cx - Math.sin(y) * step, cz: app.but.cz - Math.cos(y) * step });
@@ -351,6 +472,10 @@
   document.getElementById("seed-next").onclick = () => setSeed(seed + 1);
   seedInp.onchange = () => setSeed(+seedInp.value || 1);
   document.getElementById("btn-spin").onclick = () => { autoSpin = !autoSpin; app.regle({ tourne: autoSpin ? 0.12 : 0 }); };
+  document.getElementById("btn-zoom").onclick = () => {
+    zoomed = !zoomed;
+    app.va(zoomed ? { zoom: 0.42, pitch: 0.30, cx: -2.0, cz: 1.0 } : { zoom: 0.80, pitch: 0.44, cx: 0, cz: 0 });
+  };
 
   document.getElementById("biome-list").addEventListener("click", e => {
     const b = e.target.closest("[data-biome]"); if (!b) return;
