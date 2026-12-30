@@ -29,127 +29,120 @@ window.ChibiPieces = (() => {
     g.lineCap = "round"; g.lineJoin = "round";
 
     if (expr === "blase") {
-      /* Grands yeux demi-clos anime ultra-propres (placés à y=296, 100% sous la frange !) */
+      /* Grands yeux demi-clos anime (+35 % plus grands, plus bas & plus écartés comme la réf !) */
       for (const s of [-1, 1]) {
-        const cx = 256 + s * 108, cy = 296;
+        const cx = 256 + s * 124, cy = 324;
         g.save();
-        /* Blanc de l'œil en amande douce */
         g.fillStyle = "#FFFDFC";
         g.beginPath();
-        g.moveTo(cx - 64, cy - 18);
-        g.lineTo(cx + 64, cy - 18);
-        g.quadraticCurveTo(cx + 66, cy + 58, cx, cy + 62);
-        g.quadraticCurveTo(cx - 66, cy + 58, cx - 64, cy - 18);
+        g.moveTo(cx - 78, cy - 22);
+        g.lineTo(cx + 78, cy - 22);
+        g.quadraticCurveTo(cx + 80, cy + 72, cx, cy + 76);
+        g.quadraticCurveTo(cx - 80, cy + 72, cx - 78, cy - 22);
         g.closePath();
         g.fill();
         g.clip();
 
-        /* Iris dégradé riche */
-        const ig = g.createLinearGradient(cx, cy - 14, cx, cy + 58);
+        const ig = g.createLinearGradient(cx, cy - 18, cx, cy + 72);
         ig.addColorStop(0, "#241E22");
         ig.addColorStop(0.45, eyeCol);
         ig.addColorStop(1, "#ECD8AE");
         g.fillStyle = ig;
-        g.beginPath(); g.ellipse(cx, cy + 16, 44, 46, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx, cy + 20, 54, 56, 0, 0, Math.PI * 2); g.fill();
 
-        /* Pupille sombre */
         g.fillStyle = "#1E1922";
-        g.beginPath(); g.ellipse(cx, cy + 18, 20, 22, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx, cy + 22, 24, 26, 0, 0, Math.PI * 2); g.fill();
 
-        /* Reflets blancs nets */
         g.fillStyle = "#FFFFFF";
-        g.beginPath(); g.arc(cx - 18, cy + 4, 14, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(cx + 16, cy + 36, 6.5, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx - 22, cy + 6, 17, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + 20, cy + 44, 8, 0, Math.PI * 2); g.fill();
         g.restore();
 
-        /* Paupière supérieure lourde inclinée + cil externe net */
         g.fillStyle = "#2A222C";
         g.beginPath();
-        g.moveTo(cx - 72, cy - 28);
-        g.lineTo(cx + 72, cy - 28);
-        g.lineTo(cx + 68, cy - 6);
-        g.lineTo(cx - 68, cy - 6);
+        g.moveTo(cx - 88, cy - 36);
+        g.lineTo(cx + 88, cy - 36);
+        g.lineTo(cx + 82, cy - 4);
+        g.lineTo(cx - 82, cy - 4);
         g.closePath();
         g.fill();
 
-        /* Petit contour inférieur fin */
         g.strokeStyle = "rgba(60, 48, 58, 0.55)";
-        g.lineWidth = 5;
+        g.lineWidth = 6;
         g.beginPath();
-        g.moveTo(cx - 46, cy + 60);
-        g.quadraticCurveTo(cx, cy + 66, cx + 46, cy + 60);
+        g.moveTo(cx - 56, cy + 74);
+        g.quadraticCurveTo(cx, cy + 80, cx + 56, cy + 74);
         g.stroke();
       }
-      /* Petite bouche droite/boudeuse mignonne */
-      g.strokeStyle = "#5A4046"; g.lineWidth = 7;
-      g.beginPath(); g.moveTo(238, 396); g.quadraticCurveTo(256, 391, 274, 396); g.stroke();
+      g.strokeStyle = "#5A4046"; g.lineWidth = 8;
+      g.beginPath(); g.moveTo(234, 424); g.quadraticCurveTo(256, 418, 278, 424); g.stroke();
 
     } else if (expr === "xd" || expr === "xd_open") {
-      /* Expression >_< super nette et propre */
-      g.strokeStyle = "#2C222E"; g.lineWidth = 22;
-      g.beginPath(); g.moveTo(86, 266); g.lineTo(188, 306); g.lineTo(86, 346); g.stroke();
-      g.beginPath(); g.moveTo(426, 266); g.lineTo(324, 306); g.lineTo(426, 346); g.stroke();
+      /* Chevrons >_< grands, écartés et bien épais (1.5×) */
+      g.strokeStyle = "#2C222E"; g.lineWidth = 28;
+      g.beginPath(); g.moveTo(64, 276); g.lineTo(190, 326); g.lineTo(64, 376); g.stroke();
+      g.beginPath(); g.moveTo(448, 276); g.lineTo(322, 326); g.lineTo(448, 376); g.stroke();
       if (expr === "xd_open") {
         g.fillStyle = "#F06A7E";
         g.strokeStyle = "#48242C"; g.lineWidth = 9;
         g.beginPath();
-        g.moveTo(212, 378);
-        g.quadraticCurveTo(256, 368, 300, 378);
-        g.quadraticCurveTo(256, 434, 212, 378);
+        g.moveTo(212, 404);
+        g.quadraticCurveTo(256, 394, 300, 404);
+        g.quadraticCurveTo(256, 460, 212, 404);
         g.fill(); g.stroke();
       } else {
-        g.strokeStyle = "#5E424A"; g.lineWidth = 9;
+        g.strokeStyle = "#5E424A"; g.lineWidth = 10;
         g.beginPath();
-        g.moveTo(226, 392);
-        g.quadraticCurveTo(241, 382, 256, 392);
-        g.quadraticCurveTo(271, 382, 286, 392);
+        g.moveTo(222, 418);
+        g.quadraticCurveTo(239, 408, 256, 418);
+        g.quadraticCurveTo(273, 408, 290, 418);
         g.stroke();
       }
 
     } else if (expr === "clos") {
-      /* Yeux fermés paisibles en arcs courbes avec cils fins */
-      g.strokeStyle = "#42323A"; g.lineWidth = 14;
+      /* Yeux fermés paisibles plus larges & plus bas */
+      g.strokeStyle = "#42323A"; g.lineWidth = 16;
       for (const s of [-1, 1]) {
-        const cx = 256 + s * 108;
+        const cx = 256 + s * 124;
         g.beginPath();
-        g.moveTo(cx - 56, 298);
-        g.quadraticCurveTo(cx, 346, cx + 56, 298);
+        g.moveTo(cx - 66, 318);
+        g.quadraticCurveTo(cx, 372, cx + 66, 318);
         g.stroke();
-        g.lineWidth = 8;
+        g.lineWidth = 9;
         g.beginPath();
-        g.moveTo(cx + s * 52, 306);
-        g.lineTo(cx + s * 66, 296);
+        g.moveTo(cx + s * 62, 328);
+        g.lineTo(cx + s * 78, 316);
         g.stroke();
-        g.lineWidth = 14;
+        g.lineWidth = 16;
       }
-      g.lineWidth = 8;
-      g.beginPath(); g.arc(256, 386, 13, 0.2, Math.PI - 0.2); g.stroke();
+      g.lineWidth = 9;
+      g.beginPath(); g.arc(256, 414, 15, 0.2, Math.PI - 0.2); g.stroke();
 
     } else if (expr === "surpris") {
-      /* Grands yeux ronds blancs O_O ultra-nets */
+      /* Grands yeux ronds blancs O_O bien écartés */
       for (const s of [-1, 1]) {
-        const cx = 256 + s * 108, cy = 306;
+        const cx = 256 + s * 124, cy = 326;
         g.fillStyle = "#FFFFFF";
-        g.strokeStyle = "#36201E"; g.lineWidth = 13;
-        g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.strokeStyle = "#36201E"; g.lineWidth = 15;
+        g.beginPath(); g.arc(cx, cy, 66, 0, Math.PI * 2); g.fill(); g.stroke();
       }
       g.fillStyle = "#3A2226";
-      g.beginPath(); g.arc(256, 394, 13, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(256, 422, 16, 0, Math.PI * 2); g.fill();
 
     } else {
       /* Grands yeux kawaii brillants */
       for (const s of [-1, 1]) {
-        const cx = 256 + s * 108, cy = 302;
+        const cx = 256 + s * 124, cy = 322;
         g.fillStyle = "#261E2C";
-        g.beginPath(); g.ellipse(cx, cy, 48, 58, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx, cy, 58, 70, 0, 0, Math.PI * 2); g.fill();
         g.fillStyle = eyeCol;
-        g.beginPath(); g.ellipse(cx, cy + 8, 35, 42, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx, cy + 10, 42, 50, 0, 0, Math.PI * 2); g.fill();
         g.fillStyle = "#FFFFFF";
-        g.beginPath(); g.arc(cx - 16, cy - 18, 15, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(cx + 14, cy + 16, 8, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx - 18, cy - 20, 18, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + 16, cy + 20, 9, 0, Math.PI * 2); g.fill();
       }
-      g.strokeStyle = "#48343E"; g.lineWidth = 9;
-      g.beginPath(); g.arc(256, 388, 16, 0.2, Math.PI - 0.2); g.stroke();
+      g.strokeStyle = "#48343E"; g.lineWidth = 10;
+      g.beginPath(); g.arc(256, 418, 18, 0.2, Math.PI - 0.2); g.stroke();
     }
 
     faceCache.set(key, cv);
@@ -170,42 +163,40 @@ window.ChibiPieces = (() => {
     B.quad(bO, cO, cI, bI, colorHex);
   }
 
-  /* ── Sneakers MASSIVES haute définition en V naturel ── */
+  /* ── Sneakers MASSIVES A-stance (yaw 11°, vraie boucle carrée creuse blanche □) ── */
   function buildSneaker(B, side, cfg, Mleg) {
-    const x0 = side * 0.42, y0 = 0.0;
-    const baseM = mat4.mul(Mleg, mat4.trs([x0, y0, 0.08], 0, side * 0.26, 0, [1.28, 1.06, 1.22]));
+    const x0 = side * 0.31, y0 = 0.0;
+    const baseM = mat4.mul(Mleg, mat4.trs([x0, y0, 0.06], 0, side * 0.19, 0, [1.08, 1.16, 1.18]));
     const cMain = cfg.shoeMain, cSole = cfg.shoeSole || "#EFECE4", cBot = cfg.shoeBot || cMain, cTongue = cfg.shoeTongue || "#F2C864", cSock = cfg.sock || "#8AA8C0";
 
-    /* Semelle 3 strates bicolores nettes */
     B.lathe(mat4.mul(baseM, mat4.trs([0, 0, 0.05])), [
-      [0.18, 0.29, 0.41], [0.10, 0.30, 0.42], [0.05, 0.29, 0.40], [0.005, 0.27, 0.37]
+      [0.18, 0.28, 0.40], [0.10, 0.29, 0.41], [0.05, 0.28, 0.39], [0.005, 0.26, 0.36]
     ], 10, (i, j) => j < 2 ? cSole : cBot, { o: { ao: (x, y) => y < 0.06 ? -0.10 : 0 } });
 
-    /* Tige chunky */
     B.lathe(mat4.mul(baseM, mat4.trs([0, 0, 0.02])), [
-      [0.50, 0.19, 0.23], [0.35, 0.25, 0.31], [0.18, 0.28, 0.38]
+      [0.52, 0.18, 0.22], [0.36, 0.24, 0.30], [0.18, 0.27, 0.37]
     ], 10, cMain);
 
-    /* Bout arrondi bombé */
-    B.ico(mat4.mul(baseM, mat4.trs([0, 0.24, 0.24])), 0.22, cMain, { subdiv: 1, scale: [1.20, 0.72, 0.94] });
+    B.ico(mat4.mul(baseM, mat4.trs([0, 0.24, 0.24])), 0.21, cMain, { subdiv: 1, scale: [1.18, 0.74, 0.94] });
 
-    /* Empiècements latéraux contrastés */
     for (const s2 of [-1, 1]) {
-      B.box(mat4.mul(baseM, mat4.trs([s2 * 0.24, 0.28, 0.04], 0, 0, s2 * -0.14)), 0.055, 0.17, 0.28, cSole);
+      B.box(mat4.mul(baseM, mat4.trs([s2 * 0.23, 0.28, 0.04], 0, 0, s2 * -0.14)), 0.055, 0.17, 0.28, cSole);
     }
 
-    /* Languette épaisse haute */
-    B.box(mat4.mul(baseM, mat4.trs([0, 0.47, 0.18], 0.32, 0, 0)), 0.25, 0.30, 0.10, cTongue);
+    B.box(mat4.mul(baseM, mat4.trs([0, 0.49, 0.18], 0.30, 0, 0)), 0.24, 0.30, 0.10, cTongue);
 
-    /* Vraie boucle carrée creuse □ bien détachée devant la languette */
-    B.box(mat4.mul(baseM, mat4.trs([0, 0.35, 0.295], 0.22, 0, 0)), 0.24, 0.20, 0.08, "#FFFFFF", { jitter: 0 });
-    B.box(mat4.mul(baseM, mat4.trs([0, 0.35, 0.342], 0.22, 0, 0)), 0.11, 0.095, 0.022, cMain, { jitter: 0 });
-    B.box(mat4.mul(baseM, mat4.trs([0, 0.18, 0.375], 0.46, 0, 0)), 0.22, 0.095, 0.06, "#FFFFFF", { jitter: 0 });
+    /* VRAIE boucle carrée creuse blanche □ bien avancée & contrastée face caméra ! */
+    const Mb = mat4.mul(baseM, mat4.trs([0, 0.35, 0.345], 0.20, 0, 0));
+    B.box(mat4.mul(Mb, mat4.trs([0,  0.092, 0])), 0.26, 0.062, 0.058, "#FFFFFF", { jitter: 0 });
+    B.box(mat4.mul(Mb, mat4.trs([0, -0.092, 0])), 0.26, 0.062, 0.058, "#FFFFFF", { jitter: 0 });
+    B.box(mat4.mul(Mb, mat4.trs([-0.10, 0, 0])), 0.062, 0.185, 0.058, "#FFFFFF", { jitter: 0 });
+    B.box(mat4.mul(Mb, mat4.trs([ 0.10, 0, 0])), 0.062, 0.185, 0.058, "#FFFFFF", { jitter: 0 });
+    B.box(mat4.mul(baseM, mat4.trs([0, 0.18, 0.39], 0.46, 0, 0)), 0.22, 0.09, 0.055, "#FFFFFF", { jitter: 0 });
 
-    /* Chaussette bouffante (leg-warmer épais) */
+    /* Revers de chaussette plus fin & plus haut (-20 % diamètre) */
     B.lathe(mat4.mul(baseM, mat4.trs([0, 0, -0.02])), [
-      [0.70, 0.13, 0.14], [0.62, 0.22, 0.23], [0.53, 0.24, 0.25], [0.46, 0.19, 0.21]
-    ], 10, cSock, { o: { ao: (x, y) => y < 0.50 ? -0.10 : 0 } });
+      [0.74, 0.12, 0.13], [0.64, 0.18, 0.19], [0.54, 0.19, 0.20], [0.48, 0.16, 0.18]
+    ], 10, cSock, { o: { ao: (x, y) => y < 0.52 ? -0.10 : 0 } });
   }
 
   /* ── Chapeaux couche externe (R >= 0.55, posés AU-DESSUS de la frange, ZERO CLIPPING !) ── */
@@ -214,71 +205,67 @@ window.ChibiPieces = (() => {
     if (hat === "rien") return;
 
     if (hat === "lapin") {
-      /* Bonnet lapin rond & englobant (R=0.56) + oreilles aplaties en V + grandes croix brunes */
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.30, -0.02])), 0.56, c1, { subdiv: 2, scale: [1.10, 0.68, 1.06], noise: 0.015 });
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.18, -0.01])), [
+      /* Bonnet lapin low-poly + 2 PATCHES BLANCS derrière les croix brunes (signature réf!) + longues oreilles */
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.32, -0.02])), 0.58, c1, { subdiv: 1, scale: [1.06, 0.78, 1.04], noise: 0.025 });
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.17, -0.01])), [
         [0.16, 0.56, 0.54], [0.05, 0.59, 0.56], [-0.02, 0.54, 0.52]
-      ], 14, c1);
+      ], 10, c1);
       for (const s of [-1, 1]) {
-        /* Oreilles lapin larges, aplaties et inclinées vers l'extérieur */
-        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.42, 0.72, -0.04], -0.05, 0, s * -0.42)), 0.26, c1, { subdiv: 2, scale: [1.02, 1.26, 0.58], noise: 0.02 });
-        const Mc = mat4.mul(Mhead, mat4.trs([s * 0.30, 0.26, 0.54], 0, s * 0.36, 0));
-        B.box(Mc, 0.26, 0.09, 0.055, c2);
-        B.box(Mc, 0.09, 0.26, 0.055, c2);
+        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.42, 0.84, -0.04], -0.05, 0, s * -0.32)), 0.28, c1, { subdiv: 1, scale: [0.88, 1.48, 0.54], noise: 0.03 });
+        const Mp = mat4.mul(Mhead, mat4.trs([s * 0.30, 0.26, 0.51], 0, s * 0.36, 0));
+        B.ico(Mp, 0.19, "#F6F2EA", { subdiv: 1, scale: [1.05, 1.05, 0.28], o: { jitter: 0.01 } });
+        const Mc = mat4.mul(Mhead, mat4.trs([s * 0.31, 0.26, 0.555], 0, s * 0.36, 0));
+        B.box(Mc, 0.25, 0.085, 0.05, c2);
+        B.box(Mc, 0.085, 0.25, 0.05, c2);
       }
     } else if (hat === "chat") {
-      /* Bonnet chat 3 bandes (rose / blanc / corail) posé proprement AU-DESSUS de la frange (y >= 0.17) */
       const c3 = cfg.hatBot || "#DF747E";
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.18, -0.02])), [
-        [0.48, 0.36, 0.34], [0.34, 0.53, 0.50], [0.20, 0.58, 0.55], [0.09, 0.60, 0.57], [-0.01, 0.54, 0.52]
-      ], 14, (i, j) => j === 2 ? c2 : (j === 3 ? c3 : c1));
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.17, -0.02])), [
+        [0.60, 0.28, 0.26], [0.46, 0.50, 0.48], [0.28, 0.58, 0.55], [0.12, 0.60, 0.57], [-0.02, 0.54, 0.52]
+      ], 10, (i, j) => j === 2 ? c2 : (j === 3 ? c3 : c1));
       for (const s of [-1, 1]) {
         B.tube(Mhead, [
-          [s * 0.30, 0.50, 0.00, 0.20, 0.14],
-          [s * 0.40, 0.74, 0.02, 0.12, 0.08],
-          [s * 0.44, 0.86, 0.03, 0.03, 0.03]
-        ], 6, c1);
+          [s * 0.30, 0.54, 0.00, 0.21, 0.14],
+          [s * 0.40, 0.84, 0.02, 0.12, 0.08],
+          [s * 0.44, 0.96, 0.03, 0.03, 0.03]
+        ], 5, c1);
       }
     } else if (hat === "beret") {
-      /* Grand béret mou & drapé qui tombe sur le côté */
-      const Mb = mat4.mul(Mhead, mat4.trs([-0.08, 0.36, -0.02], -0.14, 0.08, 0.24));
-      B.ico(Mb, 0.67, c1, { subdiv: 2, scale: [1.22, 0.44, 1.10], noise: 0.025 });
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.18, -0.01])), [
-        [0.12, 0.54, 0.52], [0.00, 0.52, 0.50]
-      ], 14, c1);
-      B.tube(Mb, [[0, 0.26, 0, 0.035], [0.04, 0.46, 0, 0.020]], 6, c1);
+      const Mb = mat4.mul(Mhead, mat4.trs([-0.06, 0.40, -0.02], -0.10, 0.06, 0.18));
+      B.ico(Mb, 0.58, c1, { subdiv: 1, scale: [1.18, 0.66, 1.12], noise: 0.03 });
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.17, -0.01])), [
+        [0.14, 0.54, 0.52], [0.00, 0.52, 0.50]
+      ], 10, c1);
+      B.tube(Mb, [[0, 0.34, 0, 0.038], [0.04, 0.52, 0, 0.020]], 5, c1);
     } else if (hat === "ours") {
-      /* Bonnet ours rond & compact (y >= 0.16, zéro clipping avec la frange) */
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.34, -0.02])), 0.60, c1, { subdiv: 2, scale: [1.16, 0.68, 1.06], noise: 0.015 });
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.34, -0.02])), 0.57, c1, { subdiv: 1, scale: [1.04, 0.88, 1.02], noise: 0.025 });
       for (const s of [-1, 1]) {
-        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.46, 0.68, -0.02])), 0.21, c1, { subdiv: 1 });
-        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.27, 0.42, 0.55])), 0.048, "#342624", { subdiv: 0 });
+        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.44, 0.74, -0.02])), 0.22, c1, { subdiv: 1, noise: 0.02 });
+        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.24, 0.44, 0.54])), 0.046, "#342624", { subdiv: 0 });
       }
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.36, 0.58])), 0.175, c2, { subdiv: 1, scale: [1.45, 0.85, 0.48] });
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.39, 0.65])), 0.055, "#4E3A34", { subdiv: 0, scale: [1.3, 0.82, 0.7] });
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.38, 0.56])), 0.145, c2, { subdiv: 1, scale: [1.22, 0.90, 0.45] });
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.40, 0.62])), 0.048, "#4E3A34", { subdiv: 0, scale: [1.2, 0.82, 0.7] });
     } else if (hat === "pompon") {
-      /* Bonnet tricot crème posé proprement AU-DESSUS de la frange (y >= 0.18) */
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.18, -0.02])), [
-        [0.46, 0.22, 0.22], [0.32, 0.49, 0.47], [0.18, 0.57, 0.55], [0.07, 0.60, 0.57], [-0.01, 0.54, 0.52]
-      ], 14, (i, j) => j >= 2 ? c2 : c1);
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.68, -0.02])), 0.17, c1, { subdiv: 1, noise: 0.05 });
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.17, -0.02])), [
+        [0.58, 0.22, 0.22], [0.42, 0.49, 0.47], [0.24, 0.57, 0.55], [0.10, 0.60, 0.57], [-0.02, 0.54, 0.52]
+      ], 10, (i, j) => j >= 2 ? c2 : c1);
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.82, -0.02])), 0.23, c1, { subdiv: 1, noise: 0.06 });
     } else if (hat === "champignon") {
-      /* Cloche champignon bombée, emboîtée proprement AU-DESSUS de la frange + gros pois plats */
-      const Mc = mat4.mul(Mhead, mat4.trs([-0.02, 0.30, -0.01], -0.06, 0, 0.13));
+      const Mc = mat4.mul(Mhead, mat4.trs([-0.03, 0.32, -0.01], -0.05, 0, 0.14));
       B.lathe(Mc, [
-        [0.62, 0.20, 0.20],
-        [0.52, 0.54, 0.51],
-        [0.34, 0.76, 0.72],
-        [0.10, 0.82, 0.77],
-        [-0.08, 0.76, 0.72],
-        [-0.16, 0.54, 0.52]
-      ], 16, (i, j) => j === 4 ? c2 : c1);
+        [0.86, 0.18, 0.18],
+        [0.72, 0.52, 0.50],
+        [0.46, 0.74, 0.71],
+        [0.14, 0.78, 0.74],
+        [-0.08, 0.70, 0.68],
+        [-0.18, 0.52, 0.50]
+      ], 11, (i, j) => j === 4 ? c2 : c1);
       const spots = [
-        [ 0.00, 0.38, 0.65, -0.50,  0.00, 0.19],
-        [-0.50, 0.16, 0.58, -0.22, -0.66, 0.17],
-        [ 0.50, 0.18, 0.58, -0.24,  0.66, 0.17],
-        [-0.28, 0.50, -0.34, -0.82, -0.45, 0.15],
-        [ 0.28, 0.48, -0.36, -0.78,  0.48, 0.15]
+        [ 0.00, 0.56, 0.63, -0.58,  0.00, 0.19],
+        [-0.50, 0.26, 0.54, -0.25, -0.68, 0.17],
+        [ 0.50, 0.26, 0.54, -0.25,  0.68, 0.17],
+        [-0.26, 0.64, -0.34, -0.82, -0.45, 0.15],
+        [ 0.26, 0.62, -0.36, -0.78,  0.48, 0.15]
       ];
       for (const [sx, sy, sz, rx, ry, sr] of spots) {
         B.ico(mat4.mul(Mc, mat4.trs([sx, sy, sz], rx, ry, 0)), sr, c2, { subdiv: 1, scale: [1.0, 0.96, 0.26], o: { jitter: 0.01 } });
@@ -363,10 +350,15 @@ window.ChibiPieces = (() => {
         }
       }
     } else if (style === "macarons") {
-      /* Chignons placés proprement sur les côtés-arrière (z=-0.08) -> zéro collision avec sidelocks devant ! */
+      /* Chignons placés proprement sur les côtés-arrière (z=-0.08) + 2 fines mèches encadrant les joues */
       const mr = cfg.macaronR || 0.22;
       for (const s of [-1, 1]) {
         B.ico(mat4.mul(Mhead, mat4.trs([s * 0.58, -0.10, -0.08])), mr, c, { subdiv: 2, noise: 0.025 });
+        B.tube(Mhead, [
+          [s * 0.44,  0.08, 0.14, 0.055, 0.045],
+          [s * 0.47, -0.14, 0.16, 0.052, 0.042],
+          [s * 0.44, -0.36, 0.15, 0.018, 0.018]
+        ], 5, c);
       }
     } else if (style === "carre") {
       for (const s of [-1, 1]) {
@@ -429,18 +421,18 @@ window.ChibiPieces = (() => {
     const skin = cfg.skin || "#FAE0C8";
     const breath = Math.sin(time * 2.4) * 0.018;
     const Mroot = mat4.trs([0, 0, 0]);
-    const Mbust = mat4.trs([0, 1.18 + breath, 0]);
-    const Mhead = mat4.trs([0, 1.98 + breath * 1.4, 0.02], Math.sin(time * 1.4) * 0.02, Math.sin(time * 0.9) * 0.03, 0);
+    const Mbust = mat4.trs([0, 1.40 + breath, 0]);
+    const Mhead = mat4.trs([0, 2.18 + breath * 1.4, 0.02], Math.sin(time * 1.4) * 0.02, Math.sin(time * 0.9) * 0.03, 0);
 
-    /* 1. Jambes fines & élégantes en A-stance + sneakers MASSIVES en V */
+    /* 1. Jambes PLUS LONGUES en A-stance léger (+18 % écartement) + cœur rose net sur le genou */
     for (const s of [-1, 1]) {
       B.tube(Mroot, [
-        [s * 0.165, 1.18, 0.00, 0.114, 0.108],
-        [s * 0.275, 0.92, 0.02, 0.096, 0.094],
-        [s * 0.385, 0.64, 0.03, 0.086, 0.086]
-      ], 8, skin, { o: { ao: (x, y) => y > 1.08 ? -0.09 : (y < 0.72 ? -0.07 : 0) } });
+        [s * 0.145, 1.42, 0.00, 0.098, 0.095],
+        [s * 0.225, 1.06, 0.015, 0.086, 0.084],
+        [s * 0.305, 0.68, 0.025, 0.080, 0.078]
+      ], 8, skin, { o: { ao: (x, y) => y > 1.30 ? -0.07 : (y < 0.78 ? -0.06 : 0) } });
       if (s === 1) {
-        B.box(mat4.trs([0.275, 0.89, 0.112], 0, 0, 0.78), 0.042, 0.042, 0.012, "#F6C2CC", { jitter: 0 });
+        B.box(mat4.trs([0.225, 1.02, 0.102], 0, 0, 0.78), 0.052, 0.052, 0.014, "#F69EB2", { jitter: 0 });
       }
       buildSneaker(B, s, cfg, Mroot);
     }
@@ -460,6 +452,9 @@ window.ChibiPieces = (() => {
         [-0.06, 0.36, 0.29],
         [-0.28, 0.46, 0.37]
       ], 10, cfg.topCol, { o: { ao: (x, y) => y < 0.96 ? -0.08 : 0 } });
+      if (cfg.collar) {
+        B.lathe(Mbust, [[0.42, 0.155, 0.130], [0.35, 0.205, 0.168]], 10, cfg.topAcc || "#FAF8F4");
+      }
     } else {
       if (cfg.bottom === "jupe") {
         B.lathe(Mbust, [
@@ -468,7 +463,7 @@ window.ChibiPieces = (() => {
       } else {
         B.lathe(Mbust, [[0.08, 0.205, 0.165], [-0.10, 0.24, 0.195]], 10, cfg.botCol);
         for (const s of [-1, 1]) {
-          B.tube(Mroot, [[s * 0.165, 1.18, 0, 0.135], [s * 0.225, 1.00, 0.01, 0.145]], 8, cfg.botCol);
+          B.tube(Mbust, [[s * 0.145, -0.02, 0.00, 0.132], [s * 0.178, -0.22, 0.008, 0.142]], 8, cfg.botCol);
         }
       }
       B.lathe(Mbust, [[0.10, 0.22, 0.175], [0.02, 0.225, 0.18]], 10, cfg.beltCol || "#D88278");
@@ -509,12 +504,13 @@ window.ChibiPieces = (() => {
       B.tube(Mbust, pts, 6, armCol);
       const end = pts[pts.length - 1];
       if (cfg.hands === "moufles") {
-        const mr = pose === "timide" ? 0.165 : 0.22;
-        const scY = pose === "a" ? 1.24 : 1.14;
-        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), mr, cfg.handCol || cfg.hatMain, { subdiv: 2, scale: [1.02, scY, 0.94], noise: 0.03 });
-        B.ico(mat4.mul(Mbust, mat4.trs([end[0] - s * mr * 0.72, end[1] + mr * 0.22, end[2] + 0.05])), mr * 0.42, cfg.handCol || cfg.hatMain, { subdiv: 1 });
+        const mr = pose === "timide" ? 0.175 : 0.235;
+        const scY = pose === "a" ? 1.38 : 1.26;
+        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), mr, cfg.handCol || cfg.hatMain, { subdiv: 1, scale: [0.94, scY, 0.88], noise: 0.04 });
+        B.ico(mat4.mul(Mbust, mat4.trs([end[0] - s * mr * 0.76, end[1] + mr * 0.28, end[2] + 0.08])), mr * 0.48, cfg.handCol || cfg.hatMain, { subdiv: 0, scale: [0.85, 1.22, 0.85] });
       } else if (cfg.hands === "gants") {
-        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), 0.135, cfg.handCol || cfg.hatMain, { subdiv: 1, noise: 0.03 });
+        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), 0.145, cfg.handCol || cfg.hatMain, { subdiv: 1, scale: [0.94, 1.24, 0.88], noise: 0.035 });
+        B.ico(mat4.mul(Mbust, mat4.trs([end[0] - s * 0.10, end[1] + 0.05, end[2] + 0.05])), 0.062, cfg.handCol || cfg.hatMain, { subdiv: 0 });
       } else {
         B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), 0.066, skin, { subdiv: 1, scale: [0.85, 1.30, 0.68] });
       }
@@ -561,15 +557,15 @@ window.ChibiPieces = (() => {
       hair: "tresses", hairCol: "#F2ECE4",
       top: "robe", topCol: "#82A2BC", topAcc: "#F4EEE2", bottom: "short", botCol: "#82A2BC",
       hands: "nues", handCol: "#F9E0CA", pose: "a",
-      shoeMain: "#76A0C4", shoeSole: "#E8E2DA", shoeBot: "#B49078", shoeTongue: "#E8C468", sock: "#C4A888"
+      shoeMain: "#76A0C4", shoeSole: "#E8E2DA", shoeBot: "#B49078", shoeTongue: "#ECE4D4", sock: "#C4A888"
     },
     {
-      nom: "Ourson Rose", skin: "#F9DEC8", expr: "xd_open", eyeCol: "#443440",
+      nom: "Ourson Rose", skin: "#F9DEC8", expr: "xd", eyeCol: "#443440",
       hat: "ours", hatMain: "#7AA27E", hatAcc: "#EEE2CE",
       hair: "macarons", hairCol: "#F296B2", macaronR: 0.22,
-      top: "crop", topCol: "#AA4E5A", topAcc: "#F0C860", bottom: "jupe", botCol: "#EAD284", beltCol: "#D4A060",
+      top: "crop", topCol: "#AA4E5A", topAcc: "#F0C860", bottom: "jupe", botCol: "#E6D49C", beltCol: "#D4A060",
       hands: "nues", handCol: "#F9DEC8", pose: "dynamique",
-      shoeMain: "#D86A6A", shoeSole: "#EEE6DC", shoeBot: "#8A6E68", shoeTongue: "#F0CC78", sock: "#C8A498"
+      shoeMain: "#D86A6A", shoeSole: "#EEE6DC", shoeBot: "#8A6E68", shoeTongue: "#EFE4D4", sock: "#C8A498"
     },
     {
       nom: "Neige O_O", skin: "#BC8264", expr: "surpris", eyeCol: "#2E2226",
@@ -583,9 +579,9 @@ window.ChibiPieces = (() => {
       nom: "Champi Menthe", skin: "#F8DEC6", expr: "blase", eyeCol: "#584E70",
       hat: "champignon", hatMain: "#8A7EB8", hatAcc: "#F2ECE0",
       hair: "carre", hairCol: "#70C6A0",
-      top: "robe", topCol: "#F4B49E", topAcc: "#F4ECE2", bottom: "short", botCol: "#F4B49E",
+      top: "robe", topCol: "#F4B49E", topAcc: "#FAF6EE", collar: true, bottom: "short", botCol: "#F4B49E",
       hands: "moufles", handCol: "#6A6894", pose: "a", back: "rien",
-      shoeMain: "#E8C658", shoeSole: "#E8E4DA", shoeBot: "#7E78A4", shoeTongue: "#82A8C4", sock: "#86A4C2"
+      shoeMain: "#E8C658", shoeSole: "#E8E4DA", shoeBot: "#7E78A4", shoeTongue: "#9E94C4", sock: "#9E94C4"
     },
     {
       nom: "Sorcière Étoile", skin: "#F9E2CE", expr: "kawaii", eyeCol: "#6E52A8",

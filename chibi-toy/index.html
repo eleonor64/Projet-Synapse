@@ -98,8 +98,8 @@
   <aside id="controls"></aside>
 </section>
 
-<script src="moteur.js?v=9"></script>
-<script src="pieces.js?v=9"></script>
+<script src="moteur.js?v=13"></script>
+<script src="pieces.js?v=13"></script>
 <script>
 (() => {
   const { PRESETS, OPTIONS, buildCharacter, randomConfig } = ChibiPieces;
@@ -128,7 +128,7 @@
     viewGal.appendChild(card);
 
     const app = ChibiMoteur.mount(cv, buildCharacter, {
-      config: p, yaw: idx % 2 === 0 ? 0.12 : -0.08, pitch: 0.06, dist: 6.7, static: isStatic
+      config: p, yaw: idx % 2 === 0 ? 0.12 : -0.08, pitch: 0.06, dist: 7.75, static: isStatic
     });
     galApps.push(app);
     card.addEventListener("click", () => { cur = { ...p }; openStudio(); });
@@ -145,7 +145,7 @@
     setMode("stu");
     if (!studioApp) {
       studioApp = ChibiMoteur.mount(document.getElementById("studio-cv"), buildCharacter, {
-        config: cur, yaw: 0.16, pitch: 0.08, dist: 6.5
+        config: cur, yaw: 0.16, pitch: 0.08, dist: 7.5
       });
     } else {
       studioApp.setConfig(cur);

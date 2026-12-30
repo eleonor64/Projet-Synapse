@@ -77,8 +77,8 @@ window.ChibiMoteur = (() => {
     tri(a, b, c, colorHex, o = {}) {
       const base = Array.isArray(colorHex) ? colorHex : hexToRgb(colorHex);
       const cx = (a[0]+b[0]+c[0])/3, cy = (a[1]+b[1]+c[1])/3, cz = (a[2]+b[2]+c[2])/3;
-      const jitter = o.jitter ?? 0.015;
-      const h = (hash3(Math.round(cx*36), Math.round(cy*36), Math.round(cz*36)) - 0.5) * 2 * jitter;
+      const jitter = o.jitter ?? 0.042;
+      const h = (hash3(Math.round(cx*32), Math.round(cy*32), Math.round(cz*32)) - 0.5) * 2 * jitter;
       const ao = o.ao ? o.ao(cx, cy, cz) : 0;
       const rgb = [
         clamp(base[0] + h + ao, 0, 1),
@@ -333,40 +333,38 @@ window.ChibiMoteur = (() => {
       base = mix(base, f.rgb, f.a);
     }
 
-    /* Normale facettée douce (toucher figurine vinyle/argile soyeux) */
+    /* Normale facettée franche (vrai rendu low-poly sculpté façon référence Blender) */
     vec3 N = normalize(cross(dFdx(vPos), dFdy(vPos)));
     vec3 L = normalize(uLightDir);
     vec3 V = normalize(uCamPos - vPos);
 
     float ndl = dot(N, L);
-    float diff = smoothstep(-0.55, 0.96, ndl);
+    float diff = smoothstep(-0.35, 0.88, ndl);
     float sh = shadowFactor(vLightPos);
-    float lit = diff * mix(0.79, 1.0, sh);
+    float lit = diff * mix(0.62, 1.0, sh);
 
-    /* Toucher argile / vinyle soyeux & chaud (+6% richesse chromatique) */
-    vec3 shadowTint = vec3(0.85, 0.83, 0.92);
-    vec3 keyTint = vec3(1.06, 1.02, 0.96);
-    vec3 hemi = mix(vec3(0.92, 0.90, 0.95), vec3(1.03, 1.02, 1.01), N.y * 0.5 + 0.5);
+    /* Vrai contraste chaud (soleil crème) vs ombre douce lavande + rebond sol pêche chaud (zéro menton gris !) */
+    vec3 shadowTint = vec3(0.68, 0.65, 0.80);
+    vec3 keyTint = vec3(1.10, 1.05, 0.98);
+    vec3 hemi = mix(vec3(0.95, 0.87, 0.85), vec3(1.05, 1.03, 1.00), N.y * 0.5 + 0.5);
 
     vec3 col = base * mix(shadowTint, keyTint, lit) * hemi;
-    /* Légère hausse de saturation (+7%) pour égaler la richesse pastel de la référence */
     float lum = dot(col, vec3(0.299, 0.587, 0.114));
-    col = mix(vec3(lum), col, 1.08);
+    col = mix(vec3(lum), col, 1.12);
 
-    /* Spéculaire doux */
+    /* Spéculaire doux + léger rim-light pastel */
     vec3 H = normalize(L + V);
-    float spec = pow(max(0.0, dot(N, H)), 18.0) * 0.05 * sh;
-    col += vec3(1.0, 0.98, 0.95) * spec;
+    float spec = pow(max(0.0, dot(N, H)), 16.0) * 0.05 * sh;
+    col += vec3(1.0, 0.98, 0.94) * spec;
 
-    /* Micro rim-light pastel */
-    float rim = pow(1.0 - max(0.0, dot(N, V)), 3.4) * max(0.0, N.y * 0.5 + 0.55);
-    col += vec3(0.99, 0.98, 1.0) * rim * 0.09;
+    float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0) * max(0.0, N.y * 0.5 + 0.5);
+    col += vec3(0.98, 0.97, 1.0) * rim * 0.08;
 
-    /* Visage 2D : uniformément pêche & lumineux jusqu'au menton (zéro masque gris !) */
+    /* Visage 2D : chaud, pêche et lumineux jusqu'au menton, avec douce ombre de frange en haut */
     if (vMode > 0.5) {
-      float softDiff = smoothstep(-0.6, 0.9, ndl);
-      vec3 faceLit = base * mix(vec3(0.94, 0.92, 0.96), vec3(1.02, 1.01, 0.99), softDiff);
-      col = mix(col, faceLit, 0.92);
+      float softDiff = smoothstep(-0.55, 0.85, ndl) * mix(0.84, 1.0, sh);
+      vec3 faceLit = base * mix(vec3(0.97, 0.90, 0.88), vec3(1.04, 1.02, 0.99), softDiff);
+      col = mix(col, faceLit, 0.96);
     }
 
     outCol = vec4(clamp(col, 0.0, 1.0), 1.0);
@@ -508,7 +506,7 @@ window.ChibiMoteur = (() => {
       mat4.lookAt([-2.2, 5.4, 2.5], [0, 1.4, 0], [0, 1, 0])
     );
 
-    let yaw = opts.yaw ?? 0.08, pitch = opts.pitch ?? 0.06, dist = opts.dist ?? 6.4;
+    let yaw = opts.yaw ?? 0.08, pitch = opts.pitch ?? 0.06, dist = opts.dist ?? 8.25;
     let dragging = false, lx = 0, ly = 0;
     let curConfig = opts.config || {};
     let t0 = performance.now(), animId = 0;
@@ -546,8 +544,8 @@ window.ChibiMoteur = (() => {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       const asp = canvas.width / canvas.height;
-      const camPos = [Math.sin(yaw) * Math.cos(pitch) * dist, 1.56 + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist];
-      const vp = mat4.mul(mat4.persp(0.50, asp, 0.2, 40), mat4.lookAt(camPos, [0, 1.48, 0], [0, 1, 0]));
+      const camPos = [Math.sin(yaw) * Math.cos(pitch) * dist, 1.78 + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist];
+      const vp = mat4.mul(mat4.persp(0.50, asp, 0.2, 40), mat4.lookAt(camPos, [0, 1.72, 0], [0, 1, 0]));
 
       /* Sol + ombre portée lavande */
       gl.enable(gl.BLEND);
