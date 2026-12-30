@@ -336,6 +336,36 @@
       const W = DS.V.pose({ x: br.x, y: br.y, z: br.z, ry: br.ry });
       pieces.push({ m: brMod, pose: () => ({ W }) });
     }
+    if (currentWorld.marketStalls && currentWorld.marketStalls.length) {
+      currentWorld.marketStalls.forEach(ms => {
+        const stMod = CarteMoteur.buildMarketStallMod(ms.col);
+        const W = DS.V.pose({ x: ms.x, y: ms.y, z: ms.z, ry: ms.ry, s: 0.92 });
+        pieces.push({ m: stMod, pose: () => ({ W }) });
+      });
+    }
+    // Villageois animés se promenant sur la route A*, le pont et la place !
+    if (currentWorld.villagers && currentWorld.road3D && currentWorld.road3D.length > 2) {
+      const pts = currentWorld.road3D;
+      currentWorld.villagers.forEach(vl => {
+        const vMod = CarteMoteur.buildVillagerMod(vl.tunic, vl.hat);
+        pieces.push({
+          m: vMod,
+          pose: (_etat, t) => {
+            const raw = (vl.phase + t * vl.speed * vl.dir) % 2;
+            const u = raw < 0 ? raw + 2 : raw;
+            const f = u <= 1 ? u : 2 - u; // Aller-retour doux entre village et monument
+            const idx = Math.min(pts.length - 2, Math.floor(f * (pts.length - 1)));
+            const frac = f * (pts.length - 1) - idx;
+            const a = pts[idx], b = pts[idx + 1];
+            const x = a[0] + (b[0] - a[0]) * frac;
+            const y = a[1] + (b[1] - a[1]) * frac + Math.abs(Math.sin(t * 7.5 + vl.phase * 10)) * 0.06;
+            const z = a[2] + (b[2] - a[2]) * frac;
+            const ry = Math.atan2(b[0] - a[0], b[2] - a[2]) + (u > 1 ? Math.PI : 0);
+            return { W: DS.V.pose({ x, y, z, ry, s: 0.85 }) };
+          }
+        });
+      });
+    }
 
     if (worldRenderer) worldRenderer.uploadWorld(currentWorld);
     view.charge(pieces, true);

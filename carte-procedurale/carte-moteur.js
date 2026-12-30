@@ -398,6 +398,35 @@ window.CarteMoteur = (() => {
     return m;
   }
 
+  /* Étal de marché à auvent rayé (inspiré du Market de gothic-world) */
+  function buildMarketStallMod(col = "#C85448") {
+    const m = new DS.Mod();
+    m.peint("#8E6548", "bois", { e: 1.8 }).boite(0, 0, 0, 1.28, 0.48, 0.62);
+    [-0.58, 0.58].forEach(x => [-0.26, 0.26].forEach(z => m.peint("#6E4E38", "bois").boite(x, 0.46, z, 0.07, 0.72, 0.07)));
+    m.dans({ x: 0, y: 1.16, z: 0.04, rx: 0.22 }, q => q.peint(col, "rayures", { e: 2.2 }).boite(0, 0, 0, 1.44, 0.06, 0.84));
+    // Petits paniers de fruits/pains sur l'étal
+    [[-0.36, "#E6B84C"], [0.0, "#D8584A"], [0.36, "#74B85E"]].forEach(([x, c]) => {
+      m.peint("#B88C5E", "bois").boite(x, 0.48, 0.04, 0.28, 0.10, 0.26);
+      m.peint(c, "uni").boule(x, 0.60, 0.04, 0.11, 0.08, 0.10, 6);
+    });
+    m.fini();
+    return m;
+  }
+
+  /* Petit habitant animé DS (échelle humaine ~0.68 unité sur la carte, inspiré des folk_* de gothic-world) */
+  function buildVillagerMod(tunicCol = "#5278A8", hatCol = "#D8B468") {
+    const m = new DS.Mod();
+    // Bottes & jambes
+    [-0.07, 0.07].forEach(x => m.peint("#4E4246", "uni").boite(x, 0, 0, 0.08, 0.20, 0.08));
+    // Tunique / manteau évasé
+    m.peint(tunicCol, "tissu").loft([[0.16, 0.15, 0.13], [0.46, 0.11, 0.10]], 8);
+    // Tête + chapeau
+    m.peint("#F6DEC6", "uni").boule(0, 0.56, 0, 0.11, 0.11, 0.11, 8);
+    m.peint(hatCol, "uni").loft([[0.61, 0.16, 0.16], [0.65, 0.13, 0.13], [0.74, 0.05, 0.05]], 8);
+    m.fini();
+    return m;
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════════
      Génération complète d'un Monde (V2.2 : Pont aligné, 16-20 Rochers, Bancs, Ponton, Pétales)
      ═══════════════════════════════════════════════════════════════════════════ */
@@ -662,8 +691,10 @@ window.CarteMoteur = (() => {
     const isOccupied = (x, z, r) => occupied.some(o => Math.hypot(x - o.x, z - o.z) < o.r + r);
 
     const assets = [];
+    // En Bocage / Alpin, alterne Château fort & Cathédrale gothique selon la graine !
+    const monId = (biomeKey === "bocage" && seed % 2 === 0) ? "cathedrale" : B.monument;
     assets.push({
-      kind: "monument", id: B.monument, x: landmarkPos[0], y: landmarkY - 0.06, z: landmarkPos[1],
+      kind: "monument", id: monId, x: landmarkPos[0], y: landmarkY - 0.06, z: landmarkPos[1],
       ry: Math.atan2(plazaPos[0] - landmarkPos[0], plazaPos[1] - landmarkPos[1]), s: 1.12, seed: seed + 101
     });
 
@@ -740,7 +771,32 @@ window.CarteMoteur = (() => {
       }
     }
 
-    // Petit Ponton & Barque amarrée sur une berge calme (P2)
+    // Petit Ponton & Barque amarrée + 1-2 Étals de marché sur la place + 6 Villageois animés !
+    const marketStalls = [];
+    for (let i = 0; i < 2; i++) {
+      const ang = i * 2.5 + 1.1;
+      const mx = plazaPos[0] + Math.cos(ang) * 3.05;
+      const mz = plazaPos[1] + Math.sin(ang) * 3.05;
+      const mh = sampleH(mx, mz);
+      if (mh > 0.55 && !isOccupied(mx, mz, 1.0) && !isNearRoad(mx, mz, 1.0)) {
+        marketStalls.push({ x: mx, y: mh - 0.02, z: mz, ry: Math.atan2(plazaPos[0] - mx, plazaPos[1] - mz), col: i === 0 ? "#C85448" : "#4E82A8" });
+        occupied.push({ x: mx, z: mz, r: 1.1 });
+      }
+    }
+
+    // 6 Villageois animés le long de la route A* (avec hauteur précalculée)
+    const road3D = roadSpline.map(([wx, wz]) => {
+      let wy = sampleH(wx, wz);
+      if (bridge && Math.hypot(wx - bridge.x, wz - bridge.z) < bridge.span * 0.54) {
+        wy = bridge.y + 0.34;
+      }
+      return [wx, wy, wz];
+    });
+    const villagerCols = [["#C85648","#E6C874"],["#4E7AA8","#F2ECE0"],["#589464","#D4A862"],["#8A62A4","#F0DCE4"],["#D48844","#5E4A42"],["#4A8A8E","#F2E4B8"]];
+    const villagers = villagerCols.map(([tunic, hat], i) => ({
+      tunic, hat, phase: i / villagerCols.length, speed: 0.028 + (i % 3) * 0.008, dir: i % 2 ? 1 : -1
+    }));
+
     let pier = null;
     for (let tries = 0; tries < 90 && !pier; tries++) {
       const px = (rng() * 2 - 1) * HALF * 0.82;
@@ -919,7 +975,7 @@ window.CarteMoteur = (() => {
 
     return {
       seed, biomeKey, biome: B, archName, H, verts, indices, sdfRGBA,
-      plazaPos, plazaY, landmarkPos, landmarkY, bridge, lanterns, benches, propClusters, pier, assets,
+      plazaPos, plazaY, landmarkPos, landmarkY, bridge, lanterns, benches, propClusters, marketStalls, road3D, villagers, pier, assets,
       grassData, grassCount, partData, partCount: PART_COUNT,
       stats: {
         houses: houses.length,
@@ -1712,7 +1768,7 @@ window.CarteMoteur = (() => {
         for (let i = 0; i < dsPieces.length; i++) {
           const pc = dsPieces[i];
           if (!pc.m || !pc.m.d) continue;
-          const pose = pc.pose ? pc.pose() : {};
+          const pose = pc.pose ? pc.pose(null, cam.t) : {};
           gl.uniformMatrix4fv(progShadow.u("uModel"), false, pose.W || DS.V.pose(pose));
           gl.bindVertexArray(getShadowVao(pc.m));
           gl.drawArrays(gl.TRIANGLES, 0, pc.m.n);
@@ -1916,7 +1972,7 @@ window.CarteMoteur = (() => {
 
   return {
     BIOMES, AMBIANCES, HALF, generateWorld,
-    buildBridgeMod, buildPlazaFocalMod, buildLanternMod, buildBenchMod, buildPropsClusterMod, buildPierBoatMod,
+    buildBridgeMod, buildPlazaFocalMod, buildLanternMod, buildBenchMod, buildPropsClusterMod, buildPierBoatMod, buildMarketStallMod, buildVillagerMod,
     createRenderer, drawMinimap
   };
 })();
