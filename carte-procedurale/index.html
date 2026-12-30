@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Synapse — Carte 3D Procédurale (Moteur DS × Texturing Shadeland)</title>
+<title>Synapse — Carte 3D Procédurale WebGL2 V2</title>
 <style>
   :root {
     --bg: #FAF8F4; --panel: rgba(255,255,255,0.95); --line: #E5E1D8;
@@ -26,41 +26,50 @@
   button:hover, a.btn:hover { border-color: var(--acc); color: var(--acc); }
   button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
   button.primary:hover { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.on { background: var(--acc); color: #fff; border-color: var(--acc); }
 
   .main { flex: 1; display: grid; grid-template-columns: 1fr 310px; min-height: 0; }
   .stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; min-height: 0; }
   #map-cv {
     width: 100%; height: 100%; border-radius: 20px; border: 1px solid var(--line);
-    background: linear-gradient(180deg, #CFE8F6 0%, #EAF5FA 55%, #F7F4EC 100%);
-    cursor: grab; display: block; image-rendering: pixelated;
+    background: linear-gradient(180deg, #B5DEF2 0%, #D9EFF8 58%, #EBF5F8 100%);
+    cursor: grab; display: block;
   }
+  #map-cv.pixel { image-rendering: pixelated; }
   #map-cv:active { cursor: grabbing; }
-  #map-cv.golden { background: linear-gradient(180deg, #F8C496 0%, #FDE2BE 55%, #F6E6D4 100%); }
-  #map-cv.nuit { background: linear-gradient(180deg, #161A2E 0%, #242A48 65%, #2E3454 100%); }
+  #map-cv.golden { background: linear-gradient(180deg, #F4B98A 0%, #FCDCB5 58%, #F6E6D4 100%) !important; }
+  #map-cv.nuit { background: linear-gradient(180deg, #161A2E 0%, #242A48 65%, #2E3454 100%) !important; }
   .hud {
-    position: absolute; bottom: 26px; left: 28px; padding: 7px 13px; border-radius: 999px;
+    position: absolute; bottom: 26px; left: 28px; padding: 7px 14px; border-radius: 999px;
     background: rgba(255,255,255,0.88); border: 1px solid var(--line); font-size: 12px; color: var(--ink);
     backdrop-filter: blur(6px); display: flex; gap: 12px;
   }
   aside { border-left: 1px solid var(--line); background: var(--panel); padding: 16px; overflow-y: auto; }
-  .sec { margin-bottom: 16px; }
+  .sec { margin-bottom: 15px; }
   .sec h2 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { border: 1px solid var(--line); background: #fff; padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
   .seed-row { display: flex; gap: 6px; align-items: center; }
   .seed-row input { width: 88px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; font-weight: 600; }
-  .stats { font-size: 12px; line-height: 1.6; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  .tex-prev { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; margin-top: 6px; }
+  .stats { font-size: 12px; line-height: 1.65; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .minimap { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; margin-top: 6px; image-rendering: pixelated; }
+  .legend { display: flex; gap: 10px; font-size: 11px; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; border: 1px solid #444; }
+  .legend .l-mon::before { background: #F5D24D; }
+  .legend .l-vil::before { background: #E46A52; }
+  .legend .l-br::before { background: #FFFFFF; }
   @media (max-width: 900px) { .main { grid-template-columns: 1fr; } aside { display: none; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Carte 3D Procédurale <span>Moteur DS × Texturing Gouache Shadeland</span></h1>
+  <h1>Carte 3D Procédurale <span>WebGL2 V2 · Gouache Hex-Tiled × Eau SDF × Assets DS</span></h1>
   <div class="nav">
     <button id="btn-rnd" class="primary">Nouvelle carte</button>
-    <button id="btn-zoom">Vue Village</button>
+    <button id="btn-island">Vue Île</button>
+    <button id="btn-village">Vue Village</button>
+    <button id="btn-bridge">Vue Pont</button>
     <button id="btn-spin">Rotation auto</button>
     <a class="btn" href="../monde-procedural/index.html">Studio Assets</a>
     <a class="btn" href="../index.html">← Synapse</a>
@@ -71,427 +80,329 @@
   <div class="stage">
     <canvas id="map-cv"></canvas>
     <div class="hud">
-      <span id="hud-info">Génération...</span>
+      <span id="hud-info">Initialisation WebGL2...</span>
       <span>Glisser : tourner · Molette : zoomer · ZQSD/Flèches : déplacer</span>
     </div>
   </div>
   <aside>
     <div class="sec">
       <h2>Biome de l'île</h2>
-      <div class="chips" id="biome-list">
-        <button class="chip on" data-biome="verdoyant">Île Verdoyante</button>
-        <button class="chip" data-biome="med">Côte Méditerranéenne</button>
-        <button class="chip" data-biome="sakura">Vallée Sakura</button>
-        <button class="chip" data-biome="nord">Hauts-Plateaux</button>
+      <div class="chips" id="biome-chips"></div>
+    </div>
+    <div class="sec">
+      <h2>Ambiance lumineuse</h2>
+      <div class="chips" id="amb-chips"></div>
+    </div>
+    <div class="sec">
+      <h2>Rendu WebGL2</h2>
+      <div class="chips">
+        <button class="chip on" id="tog-grass">Herbe GPU</button>
+        <button class="chip on" id="tog-dither">Tramage DS</button>
+        <button class="chip" id="tog-pixel">Pixel-art</button>
       </div>
     </div>
     <div class="sec">
       <h2>Graine (Seed)</h2>
       <div class="seed-row">
-        <input id="seed-inp" type="number" value="108" min="1" max="99999">
-        <button id="seed-prev">−1</button>
-        <button id="seed-next">+1</button>
-        <button id="seed-rnd">Aléa</button>
+        <input id="seed-in" type="number" value="42" min="1" max="99999">
+        <button id="btn-seed">Générer</button>
       </div>
     </div>
     <div class="sec">
-      <h2>Ambiance lumineuse</h2>
-      <div class="chips" id="amb-list">
-        <button class="chip on" data-amb="jour">Jour DS</button>
-        <button class="chip" data-amb="golden">Golden Hour</button>
-        <button class="chip" data-amb="nuit">Clair de lune</button>
+      <h2>Statistiques du monde</h2>
+      <div class="stats" id="stats-box">...</div>
+    </div>
+    <div class="sec">
+      <h2>Carte EDT · Route A* · Contact AO</h2>
+      <canvas id="minimap-cv" class="minimap" width="180" height="180"></canvas>
+      <div class="legend">
+        <span class="l-mon">Monument</span>
+        <span class="l-vil">Village</span>
+        <span class="l-br">Pont 3D</span>
       </div>
-    </div>
-    <div class="sec">
-      <h2>Composition générée</h2>
-      <div class="stats" id="map-stats">—</div>
-    </div>
-    <div class="sec">
-      <h2>Texture terrain peinte (Shadeland wash + dabs)</h2>
-      <canvas id="tex-mini" class="tex-prev" width="256" height="256"></canvas>
     </div>
   </aside>
 </div>
 
 <script src="../modeles-3d/ds/moteur.js"></script>
-<script src="../monde-procedural/generateurs.js?v=10"></script>
+<script src="../monde-procedural/generateurs.js"></script>
+<script src="./carte-moteur.js"></script>
 <script>
 (() => {
-  const { CATALOG, generate } = MondeGenerateurs;
+  const cv = document.getElementById("map-cv");
+  const minimapCv = document.getElementById("minimap-cv");
+  const hudInfo = document.getElementById("hud-info");
+  const statsBox = document.getElementById("stats-box");
+  const seedIn = document.getElementById("seed-in");
+
+  // Index des générateurs DS par id
+  const ITEM_BY_ID = {};
+  Object.values(MondeGenerateurs.CATALOG).forEach(cat =>
+    cat.items.forEach(it => { ITEM_BY_ID[it.id] = it; })
+  );
+
+  // Paramètres URL pour tests automatisés (?biome=med&seed=42&view=village&amb=jour)
   const params = new URLSearchParams(location.search);
-  let seed = +(params.get("seed") || 108);
-  let biome = params.get("biome") || "verdoyant";
-  let amb = params.get("amb") || "jour";
-  let autoSpin = !params.has("static");
-  let zoomed = false;
-
-  const BIOMES = {
-    verdoyant: {
-      nom: "Île Verdoyante",
-      deep: [52, 134, 152], shallow: [108, 206, 204], wetSand: [198, 174, 132], drySand: [240, 226, 188],
-      grassA: [122, 182, 98], grassB: [164, 208, 114], cliff: [148, 140, 134], road: [208, 198, 182], water: "#6EC6CE",
-      landmark: "chateau", houses: ["maison_bois", "maison_pierre"],
-      trees: ["arbre_chene", "arbre_sapin", "arbre_bouleau"], coastTree: "arbre_palmier",
-      bushes: ["buisson_rond", "buisson_fleurs", "buisson_baies"], rocks: ["pierre_mousse", "pierre_galets", "pierre_menhir"]
-    },
-    med: {
-      nom: "Côte Méditerranéenne",
-      deep: [44, 120, 156], shallow: [96, 198, 208], wetSand: [206, 176, 134], drySand: [246, 230, 192],
-      grassA: [152, 188, 102], grassB: [196, 212, 126], cliff: [186, 168, 148], road: [226, 216, 198], water: "#5EBCC9",
-      landmark: "temple", houses: ["maison_marbre", "maison_pierre"],
-      trees: ["arbre_chene", "arbre_palmier", "arbre_cerisier"], coastTree: "arbre_palmier",
-      bushes: ["buisson_fleurs", "buisson_rond", "buisson_fougere"], rocks: ["pierre_falaise", "pierre_galets", "pierre_mousse"]
-    },
-    sakura: {
-      nom: "Vallée Sakura",
-      deep: [58, 124, 156], shallow: [118, 202, 214], wetSand: [202, 178, 150], drySand: [244, 230, 206],
-      grassA: [134, 188, 114], grassB: [178, 214, 134], cliff: [148, 144, 158], road: [214, 204, 196], water: "#74C4D4",
-      landmark: "palais", houses: ["maison_bois", "maison_marbre"],
-      trees: ["arbre_cerisier", "arbre_saule", "arbre_bouleau"], coastTree: "arbre_saule",
-      bushes: ["buisson_fleurs", "buisson_fougere", "buisson_rond"], rocks: ["pierre_mousse", "pierre_cristal", "pierre_menhir"]
-    },
-    nord: {
-      nom: "Hauts-Plateaux",
-      deep: [44, 96, 128], shallow: [88, 162, 180], wetSand: [164, 152, 134], drySand: [212, 200, 178],
-      grassA: [98, 152, 102], grassB: [138, 178, 118], cliff: [132, 136, 148], road: [188, 184, 178], water: "#589EB6",
-      landmark: "chateau", houses: ["maison_pierre", "maison_bois"],
-      trees: ["arbre_sapin", "arbre_bouleau", "arbre_chene"], coastTree: "arbre_sapin",
-      bushes: ["buisson_baies", "buisson_rond", "buisson_fougere"], rocks: ["pierre_menhir", "pierre_cristal", "pierre_falaise"]
-    }
+  let state = {
+    seed: parseInt(params.get("seed") || "42", 10) || 42,
+    biome: CarteMoteur.BIOMES[params.get("biome")] ? params.get("biome") : "med",
+    ambiance: CarteMoteur.AMBIANCES[params.get("amb")] ? params.get("amb") : "jour",
+    grass: params.get("grass") !== "0",
+    dither: params.get("dither") !== "0",
+    pixel: params.get("pixel") === "1",
+    spin: false
   };
+  seedIn.value = state.seed;
 
-  const AMBS = {
-    jour:   { nuit: false, jour: { clair: [1.10, 1.05, 0.97], sombre: [0.50, 0.50, 0.74], air: [0.89, 0.94, 0.97, 0.30], loin: 34 } },
-    golden: { nuit: false, jour: { clair: [1.22, 0.95, 0.72], sombre: [0.54, 0.46, 0.70], air: [0.98, 0.86, 0.74, 0.38], loin: 32 } },
-    nuit:   { nuit: true,  jour: { clair: [0.80, 0.90, 1.18], sombre: [0.30, 0.32, 0.54], air: [0.12, 0.15, 0.28, 0.52], loin: 30 } }
-  };
+  let currentWorld = null;
+  let worldRenderer = null;
+  let animTime = 0;
 
-  const findItem = id => {
-    for (const c of Object.values(CATALOG)) {
-      const it = c.items.find(x => x.id === id);
-      if (it) return it;
+  // Création de la vue DS (partage WebGL2 context, depth buffer, caméra & assets DS)
+  const FOV = 0.52;
+  const view = DS.vue(cv, {
+    fov: FOV,
+    grain: state.pixel ? 0.65 : 1.0,
+    trait: 0.72,
+    etat: { yaw: 0.68, pitch: 0.52, dist: 38, cx: 0, cy: 1.0, cz: 0, rh: 18, rv: 5 },
+    vie(t) { animTime = t; return true; },
+    apres(api) {
+      if (!currentWorld) return;
+      if (!worldRenderer) {
+        worldRenderer = CarteMoteur.createRenderer(api.gl);
+        worldRenderer.uploadWorld(currentWorld);
+      }
+      const w = cv.width, h = cv.height;
+      if (!w || !h) return;
+      const e = api.etat;
+      const a = w / h, cp = Math.cos(e.pitch);
+      const d = e.dist || 38;
+      const c = [e.cx, e.cy, e.cz];
+      const eye = [c[0] + Math.sin(e.yaw) * cp * d, c[1] + Math.sin(e.pitch) * d, c[2] + Math.cos(e.yaw) * cp * d];
+      const lookM = DS.V.look(eye, c);
+      const VP = DS.V.mul(DS.V.persp(FOV, a, Math.max(0.05, d * 0.2), d * 4), lookM);
+      const right = [lookM[0], lookM[4], lookM[8]];
+      const up = [lookM[1], lookM[5], lookM[9]];
+      const sun = DS.V.norm([Math.sin(e.yaw - 0.75) * 0.85, 0.82, Math.cos(e.yaw - 0.75) * 0.85]);
+      worldRenderer.render(currentWorld, { VP, eye, sun, right, up, yaw: e.yaw, pitch: e.pitch, t: animTime }, {
+        ambiance: state.ambiance,
+        grass: state.grass,
+        dither: state.dither
+      }, api.pieces());
     }
-    return null;
-  };
+  });
 
-  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
-  const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  /* Wash Shadeland (src/render/terrain.js) : bord net par endroits, fondu aquarelle à d'autres */
-  const wash = (v, t, bleed) => { const w = 0.025 + bleed * 0.18; return smoothstep(t - w, t + w, v); };
-
-  function makeNoise2D(s) {
-    const r = DS.hasard(s * 13 + 7);
-    const G = Array.from({ length: 256 }, () => r());
-    return (x, z) => {
-      const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
-      const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
-      const h = (i, j) => G[((i & 15) + ((j & 15) << 4))];
-      return (h(xi, zi) * (1 - u) + h(xi + 1, zi) * u) * (1 - v) + (h(xi, zi + 1) * (1 - u) + h(xi + 1, zi + 1) * u) * v;
-    };
+  function applyAmbiance() {
+    const B = CarteMoteur.BIOMES[state.biome];
+    const A = CarteMoteur.AMBIANCES[state.ambiance];
+    cv.className = (state.pixel ? "pixel " : "") + (state.ambiance === "jour" ? "" : state.ambiance);
+    const fogCol = [B.fog[0] * A.fogTint[0], B.fog[1] * A.fogTint[1], B.fog[2] * A.fogTint[2], 1.0];
+    view.regle({
+      nuit: state.ambiance === "nuit",
+      grain: state.pixel ? 0.65 : 1.0,
+      jour: { clair: A.clair, sombre: A.sombre, air: fogCol, loin: A.fogDist * 0.82 }
+    });
+    view.demande();
   }
 
-  function makeHeightFn(s) {
-    const n2 = makeNoise2D(s);
-    const r = DS.hasard(s * 29 + 3);
-    const rx = (r() - 0.5) * 4, rz = (r() - 0.5) * 4;
-    return (x, z) => {
-      const d = Math.hypot(x, z) / 14.0;
-      const island = Math.max(0, 1 - Math.pow(d, 2.35));
-      const fbm = n2(x * 0.13 + rx, z * 0.13 + rz) * 2.4 + n2(x * 0.28 + 5, z * 0.28 + 9) * 0.85;
-      const rivX = Math.sin(z * 0.22 + s) * 3.1 + 2.4;
-      const rivDist = Math.abs(x - rivX);
-      const river = rivDist < 2.2 ? -Math.cos((rivDist / 2.2) * Math.PI * 0.5) * 1.15 : 0;
-      let y = (fbm - 0.65) * island + island * 1.15 + river - 0.42;
-      const dv = Math.hypot(x + 2.5, z - 1.5);
-      if (dv < 4.5) {
-        const k = Math.max(0, 1 - dv / 4.5);
-        y = y * (1 - k * 0.65) + 0.95 * (k * 0.65);
-      }
-      return y;
-    };
-  }
+  function rebuildWorld(keepCam = false) {
+    const t0 = performance.now();
+    currentWorld = CarteMoteur.generateWorld(state.seed, state.biome);
 
-  /* ── PROCEDURAL TEXTURING INSPIRÉ DE XIKHAR/SHADELAND (Wash + Gouache Brush Dabs + Shoreline Foam + Chemin Pavé) ── */
-  function paintShadelandTerrain(H, B, s, landmarkPos, villageCenter) {
-    const SZ = 512, HALF = 14;
-    const cv = document.createElement("canvas");
-    cv.width = SZ; cv.height = SZ;
-    const ctx = cv.getContext("2d");
-    const img = ctx.createImageData(SZ, SZ);
-    const data = img.data;
-    const n2 = makeNoise2D(s + 91);
-
-    /* Distance à la route sinueuse reliant le village au monument */
-    const distRoad = (x, z) => {
-      const [ax, az] = villageCenter, [bx, bz] = landmarkPos;
-      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
-      const t = clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1);
-      const px = ax + dx * t + Math.sin(t * Math.PI) * 1.2;
-      const pz = az + dz * t - Math.sin(t * Math.PI) * 0.8;
-      return Math.hypot(x - px, z - pz);
-    };
-
-    /* 1. Couche de fond en Wash Shadeland (eau profonde -> lagon -> écume -> sable mouillé -> sable sec -> prairie -> falaise) */
-    for (let py = 0; py < SZ; py++) {
-      const z = -HALF + (py / (SZ - 1)) * (HALF * 2);
-      for (let px = 0; px < SZ; px++) {
-        const x = -HALF + (px / (SZ - 1)) * (HALF * 2);
-        const y = H(x, z);
-        const gx = H(x + 0.45, z) - H(x - 0.45, z), gz = H(x, z + 0.45) - H(x, z - 0.45);
-        const slope = Math.hypot(gx, gz);
-        const bleed = n2(x * 0.35 + 3, z * 0.35 + 7);
-        const tone = n2(x * 0.55 + 11, z * 0.55 + 19);
-
-        let col;
-        if (y < 0.04) {
-          /* Eau avec dégradé de profondeur façon Shadeland */
-          const shallowT = smoothstep(-0.65, 0.04, y);
-          col = lerp3(B.deep, B.shallow, shallowT);
-          /* Écume blanche organique au ras du rivage */
-          const foam = smoothstep(-0.14, 0.03, y + (bleed - 0.5) * 0.09);
-          col = lerp3(col, [246, 250, 252], foam * 0.72);
-        } else {
-          /* Sable mouillé (assombri près de l'eau) -> Sable sec -> Prairie wash -> Falaise */
-          const dryT = wash(y, 0.19, bleed);
-          col = lerp3(B.wetSand, B.drySand, dryT);
-          const grassT = wash(y, 0.38, bleed);
-          const meadow = lerp3(B.grassA, B.grassB, tone);
-          col = lerp3(col, meadow, grassT);
-          const cliffT = wash(slope * 0.9 + Math.max(0, y - 1.75) * 0.7, 0.48, bleed * 0.5);
-          col = lerp3(col, B.cliff, cliffT);
-          /* Place du village & chemin pavé */
-          const dr = distRoad(x, z) + (bleed - 0.5) * 0.35;
-          const dv = Math.hypot(x - villageCenter[0], z - villageCenter[1]) + (bleed - 0.5) * 0.5;
-          const roadT = Math.max(1 - smoothstep(0.55, 0.95, dr), 1 - smoothstep(1.35, 1.95, dv)) * grassT;
-          if (roadT > 0.05) {
-            /* Motifs de pavés Voronoi irréguliers */
-            const cob = n2(x * 3.8, z * 3.8);
-            const rCol = cob > 0.62 ? [B.road[0]+14, B.road[1]+12, B.road[2]+8] : (cob < 0.25 ? [B.road[0]-28, B.road[1]-26, B.road[2]-22] : B.road);
-            col = lerp3(col, rCol, roadT * 0.88);
-          }
-          /* Ombrage directionnel subtil cuit dans la texture peinte (relief gouache) */
-          const shade = clamp(1.0 + (-gx * 0.22 - gz * 0.16), 0.78, 1.18);
-          col = [col[0] * shade, col[1] * shade, col[2] * shade];
-        }
-        const i = (py * SZ + px) * 4;
-        data[i] = clamp(col[0], 0, 255);
-        data[i + 1] = clamp(col[1], 0, 255);
-        data[i + 2] = clamp(col[2], 0, 255);
-        data[i + 3] = 255;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-
-    /* 2. Couche de coups de pinceau Gouache (Shadeland DAB_FS : touches orientées avec bordure pigmentée !) */
-    const r = DS.hasard(s * 73 + 5);
-    for (let k = 0; k < 650; k++) {
-      const px = r() * SZ, py = r() * SZ;
-      const x = -HALF + (px / SZ) * (HALF * 2), z = -HALF + (py / SZ) * (HALF * 2);
-      const y = H(x, z);
-      if (y < 0.06) continue;
-      const ang = (n2(x * 0.25, z * 0.25) - 0.5) * 1.4 + 0.35;
-      const rw = 5 + r() * 11, rh = 2.2 + r() * 4.5;
-      ctx.save();
-      ctx.translate(px, py); ctx.rotate(ang);
-      ctx.fillStyle = y < 0.35
-        ? (r() > 0.5 ? "rgba(255,248,224,0.18)" : "rgba(182,150,108,0.16)")
-        : (r() > 0.5 ? "rgba(220,244,158,0.18)" : "rgba(74,124,68,0.15)");
-      ctx.beginPath(); ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
-      /* Pigment rim subtil façon gouache Shadeland */
-      ctx.strokeStyle = "rgba(56,74,52,0.10)"; ctx.lineWidth = 1; ctx.stroke();
-      ctx.restore();
-    }
-
-    /* Aperçu miniature dans le panneau latéral */
-    const mini = document.getElementById("tex-mini");
-    if (mini) mini.getContext("2d").drawImage(cv, 0, 0, 256, 256);
-    return cv;
-  }
-
-  /* Construction du terrain 3D haute qualité mappé à la texture gouache Shadeland */
-  function buildTerrain(H, B, s, landmarkPos, villageCenter) {
-    const m = new DS.Mod();
-    m.sansCreux = true;
-    m.image = paintShadelandTerrain(H, B, s, landmarkPos, villageCenter);
-    const N = 36, S = 28, step = S / N, half = S / 2;
-    const pts = [];
-    for (let j = 0; j <= N; j++) {
-      pts[j] = [];
-      for (let i = 0; i <= N; i++) {
-        const x = -half + i * step, z = -half + j * step;
-        pts[j][i] = [x, Math.max(-0.55, H(x, z)), z, i / N, 1 - j / N];
-      }
-    }
-    m.x = -2; m.nt = 1; m.e = 1;
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const a = pts[j][i], b = pts[j][i + 1], c = pts[j + 1][i + 1], d = pts[j + 1][i];
-        m.quad(a.slice(0, 3), d.slice(0, 3), c.slice(0, 3), b.slice(0, 3),
-          [[a[3], a[4]], [d[3], d[4]], [c[3], c[4]], [b[3], b[4]]], 1);
-      }
-    }
-    m.fini();
-
-    /* Plan d'eau animé exactement aligné sur le terrain (zéro bordure carrée) */
-    const mw = new DS.Mod();
-    mw.sansCreux = true;
-    mw.peint(B.water, "onde", { e: 0.25, net: 1 });
-    mw.quad([-13.98, 0.02, -13.98], [-13.98, 0.02, 13.98], [13.98, 0.02, 13.98], [13.98, 0.02, -13.98]);
-    mw.fini();
-    return [m, mw];
-  }
-
-  function buildMap() {
-    const B = BIOMES[biome] || BIOMES.verdoyant;
-    const r = DS.hasard(seed * 31 + 17);
-    const H = makeHeightFn(seed);
-    const placed = [];
-    const canPlace = (x, z, rad, minY = 0.26, maxY = 2.6) => {
-      const y = H(x, z);
-      if (y < minY || y > maxY) return false;
-      if (Math.hypot(x, z) > 12.2) return false;
-      const sl = Math.max(Math.abs(H(x + .6, z) - y), Math.abs(H(x, z + .6) - y));
-      if (sl > 0.42) return false;
-      return !placed.some(p => Math.hypot(p.x - x, p.z - z) < p.rad + rad);
-    };
-
-    /* 1. Trouver le point haut du monument avant de peindre la route ! */
-    let bestH = -9, lx = 0, lz = -3;
-    for (let k = 0; k < 60; k++) {
-      const x = (r() - 0.5) * 14, z = (r() - 0.5) * 14;
-      if (canPlace(x, z, 2.3, 0.7, 3.0) && H(x, z) > bestH) { bestH = H(x, z); lx = x; lz = z; }
-    }
-    const villageCenter = [-2.2, 1.4];
-    const [mTerr, mWater] = buildTerrain(H, B, seed, [lx, lz], villageCenter);
-    const pieces = [
-      { m: mTerr, pose: () => ({}), sansTrait: true },
-      { m: mWater, pose: () => ({}), sansTrait: true, alpha: 0.42 }
-    ];
-
+    // Construit les pièces DS SANS MOTTE (plantées directement sur le terrain sculpté)
+    const pieces = [];
     const cache = new Map();
     const getMod = (id, s) => {
-      const k = id + "_" + s;
-      if (!cache.has(k)) cache.set(k, generate(findItem(id), s));
-      return cache.get(k);
+      // Réutilise 3 variantes par type d'arbre/buisson/rocher pour accélérer la génération
+      const key = id + "_" + s;
+      if (!cache.has(key)) {
+        const it = ITEM_BY_ID[id];
+        if (it) cache.set(key, MondeGenerateurs.generate(it, s, { sansMotte: true }));
+      }
+      return cache.get(key);
     };
 
-    let counts = { bat: 0, arb: 0, buis: 0, roc: 0 };
-    const addAsset = (id, s, x, z, scale, rad, ry) => {
-      const y = H(x, z) - 0.06;
-      placed.push({ x, z, rad });
-      pieces.push({ m: getMod(id, s), pose: () => ({ x, y, z, s: scale, ry }) });
+    currentWorld.assets.forEach((as, idx) => {
+      const variantSeed = (as.kind === "house" || as.kind === "monument")
+        ? as.seed
+        : state.seed + (idx % 4) * 31;
+      const mod = getMod(as.id, variantSeed);
+      if (!mod) return;
+      const W = DS.V.pose({ x: as.x, y: as.y, z: as.z, ry: as.ry, s: as.s });
+      pieces.push({ m: mod, pose: () => ({ W }) });
+    });
+
+    // Ajoute le Point Focal de la place (Fontaine / Puits de village)
+    const focalMod = CarteMoteur.buildPlazaFocalMod(state.biome);
+    const focalW = DS.V.pose({ x: currentWorld.plazaPos[0], y: currentWorld.plazaY - 0.04, z: currentWorld.plazaPos[1], s: 0.95 });
+    pieces.push({ m: focalMod, pose: () => ({ W: focalW }) });
+
+    // Ajoute les Bancs autour de la fontaine/puits
+    if (currentWorld.benches && currentWorld.benches.length) {
+      const benchMod = CarteMoteur.buildBenchMod(state.biome);
+      currentWorld.benches.forEach(bn => {
+        const W = DS.V.pose({ x: bn.x, y: bn.y, z: bn.z, ry: bn.ry, s: 0.90 });
+        pieces.push({ m: benchMod, pose: () => ({ W }) });
+      });
+    }
+
+    // Ajoute les grappes Caisses & Tonneaux près des maisons
+    if (currentWorld.propClusters && currentWorld.propClusters.length) {
+      const propMod = CarteMoteur.buildPropsClusterMod();
+      currentWorld.propClusters.forEach(pr => {
+        const W = DS.V.pose({ x: pr.x, y: pr.y, z: pr.z, ry: pr.ry, s: 0.95 });
+        pieces.push({ m: propMod, pose: () => ({ W }) });
+      });
+    }
+
+    // Ajoute le Ponton & Barque amarrée sur la berge
+    if (currentWorld.pier) {
+      const pr = currentWorld.pier;
+      const pierMod = CarteMoteur.buildPierBoatMod();
+      const W = DS.V.pose({ x: pr.x, y: pr.y, z: pr.z, ry: pr.ry, s: 0.95 });
+      pieces.push({ m: pierMod, pose: () => ({ W }) });
+    }
+
+    // Ajoute les Lanternes / Lampadaires le long de la route A*
+    if (currentWorld.lanterns && currentWorld.lanterns.length) {
+      const lantMod = CarteMoteur.buildLanternMod(state.biome);
+      currentWorld.lanterns.forEach(lt => {
+        const W = DS.V.pose({ x: lt.x, y: lt.y, z: lt.z, ry: lt.ry, s: 0.85 });
+        pieces.push({ m: lantMod, pose: () => ({ W }) });
+      });
+    }
+
+    // Ajoute le Pont 3D DS si la route A* traverse la rivière
+    if (currentWorld.bridge) {
+      const br = currentWorld.bridge;
+      const brMod = CarteMoteur.buildBridgeMod(br.span, br.width, state.biome);
+      const W = DS.V.pose({ x: br.x, y: br.y, z: br.z, ry: br.ry });
+      pieces.push({ m: brMod, pose: () => ({ W }) });
+    }
+
+    if (worldRenderer) worldRenderer.uploadWorld(currentWorld);
+    view.charge(pieces, true);
+    applyAmbiance();
+
+    if (!keepCam) {
+      const vMode = params.get("view");
+      if (vMode === "village") focusVillage(true);
+      else if (vMode === "bridge" && currentWorld.bridge) focusBridge(true);
+      else focusIsland(true);
+    }
+
+    CarteMoteur.drawMinimap(minimapCv, currentWorld);
+    const ms = Math.round(performance.now() - t0);
+    const st = currentWorld.stats;
+    hudInfo.textContent = `${currentWorld.biome.nom} · Seed #${state.seed} · ${ms} ms`;
+    statsBox.innerHTML =
+      `<b>Terrain :</b> 96×96 Hex-Tiled + EDT 256²<br>` +
+      `<b>Village :</b> 1 monument + ${st.houses} maisons` + (st.hasBridge ? " + <b>Pont 3D</b>" : "") + `<br>` +
+      `<b>Nature :</b> ${st.trees} arbres · ${st.bushes} buissons · ${st.rocks} rochers<br>` +
+      `<b>Herbe GPU :</b> ${st.grass.toLocaleString("fr-FR")} brins instanciés`;
+  }
+
+  function focusIsland(instant = false) {
+    const target = { cx: 0, cy: 1.0, cz: 0, yaw: 0.65, pitch: 0.50, dist: 38 };
+    if (instant) { Object.assign(view.etat, target); Object.assign(view.but, target); view.demande(); }
+    else view.va(target);
+  }
+  function focusVillage(instant = false) {
+    if (!currentWorld) return;
+    const [px, pz] = currentWorld.plazaPos;
+    const target = { cx: px, cy: currentWorld.plazaY + 1.0, cz: pz, yaw: 0.55, pitch: 0.36, dist: 15.5 };
+    if (instant) { Object.assign(view.etat, target); Object.assign(view.but, target); view.demande(); }
+    else view.va(target);
+  }
+  function focusBridge(instant = false) {
+    if (!currentWorld || !currentWorld.bridge) return focusVillage(instant);
+    const br = currentWorld.bridge;
+    const target = { cx: br.x, cy: br.y + 0.8, cz: br.z, yaw: br.ry + 0.85, pitch: 0.34, dist: 13.5 };
+    if (instant) { Object.assign(view.etat, target); Object.assign(view.but, target); view.demande(); }
+    else view.va(target);
+  }
+
+  // UI Biomes & Ambiances
+  const biomeBox = document.getElementById("biome-chips");
+  Object.entries(CarteMoteur.BIOMES).forEach(([k, b]) => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (k === state.biome ? " on" : "");
+    btn.textContent = b.nom;
+    btn.onclick = () => {
+      state.biome = k;
+      biomeBox.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+      btn.classList.add("on");
+      rebuildWorld(true);
     };
-
-    addAsset(B.landmark, seed + 1, lx, lz, 0.88, 2.5, Math.atan2(villageCenter[0] - lx, villageCenter[1] - lz));
-    counts.bat++;
-
-    /* 2. Village autour de la place pavée */
-    for (let i = 0; i < 45 && counts.bat < 6; i++) {
-      const a = r() * Math.PI * 2, d = 1.9 + r() * 5.4;
-      const x = villageCenter[0] + Math.cos(a) * d, z = villageCenter[1] + Math.sin(a) * d;
-      if (canPlace(x, z, 1.45, 0.36, 2.0)) {
-        const hid = B.houses[counts.bat % B.houses.length];
-        addAsset(hid, seed + 10 + counts.bat, x, z, 0.72 + r() * 0.14, 1.55, Math.atan2(villageCenter[0] - x, villageCenter[1] - z) + (r() - 0.5) * 0.5);
-        counts.bat++;
-      }
-    }
-
-    /* 3. Forêt & Palmiers côtiers */
-    for (let i = 0; i < 150 && counts.arb < 30; i++) {
-      const x = (r() - 0.5) * 23, z = (r() - 0.5) * 23;
-      const y = H(x, z);
-      if (canPlace(x, z, 0.90, 0.14, 2.4)) {
-        const tid = y < 0.34 ? B.coastTree : B.trees[counts.arb % B.trees.length];
-        addAsset(tid, seed + 30 + (counts.arb % 4), x, z, 0.68 + r() * 0.28, 0.92, r() * Math.PI * 2);
-        counts.arb++;
-      }
-    }
-
-    /* 4. Buissons & Fougères */
-    for (let i = 0; i < 100 && counts.buis < 22; i++) {
-      const x = (r() - 0.5) * 22, z = (r() - 0.5) * 22;
-      if (canPlace(x, z, 0.52, 0.18, 2.2)) {
-        const bid = B.bushes[counts.buis % B.bushes.length];
-        addAsset(bid, seed + 70 + (counts.buis % 3), x, z, 0.56 + r() * 0.24, 0.52, r() * Math.PI * 2);
-        counts.buis++;
-      }
-    }
-
-    /* 5. Rochers, Galets & Cristaux */
-    for (let i = 0; i < 90 && counts.roc < 16; i++) {
-      const x = (r() - 0.5) * 23, z = (r() - 0.5) * 23;
-      if (canPlace(x, z, 0.60, 0.12, 2.6)) {
-        const rid = B.rocks[counts.roc % B.rocks.length];
-        addAsset(rid, seed + 90 + (counts.roc % 3), x, z, 0.58 + r() * 0.32, 0.60, r() * Math.PI * 2);
-        counts.roc++;
-      }
-    }
-
-    const totalTris = pieces.reduce((acc, p) => acc + Math.round(p.m.tris), 0);
-    return { pieces, counts, totalTris, biomeNom: B.nom };
-  }
-
-  const cv = document.getElementById("map-cv");
-  const app = DS.vue(cv, {
-    grain: 0.75, tourne: autoSpin ? 0.12 : 0, fov: 0.56,
-    etat: { yaw: 0.68, pitch: 0.44, zoom: 0.80 },
-    ...AMBS[amb]
+    biomeBox.appendChild(btn);
   });
 
-  function rebuild() {
-    cv.className = amb === "jour" ? "" : amb;
-    app.regle({ ...AMBS[amb], tourne: autoSpin ? 0.12 : 0 });
-    const { pieces, counts, totalTris, biomeNom } = buildMap();
-    app.charge(pieces);
-    app.rendu();
-    document.getElementById("hud-info").textContent = `${biomeNom} · Seed #${seed} · ${pieces.length - 2} assets`;
-    document.getElementById("map-stats").innerHTML =
-      `<b>Biome :</b> ${biomeNom}<br>` +
-      `<b>Bâtiments & Monument :</b> ${counts.bat}<br>` +
-      `<b>Arbres :</b> ${counts.arb}<br>` +
-      `<b>Buissons & Plantes :</b> ${counts.buis}<br>` +
-      `<b>Rochers & Cristaux :</b> ${counts.roc}<br>` +
-      `<b>Total rendu :</b> ${totalTris.toLocaleString("fr-FR")} tris`;
-  }
-
-  window.addEventListener("keydown", e => {
-    const k = e.key.toLowerCase(), step = 0.85, y = app.etat.yaw;
-    if (k === "z" || k === "w" || k === "arrowup")    app.va({ cx: app.but.cx - Math.sin(y) * step, cz: app.but.cz - Math.cos(y) * step });
-    if (k === "s" || k === "arrowdown")               app.va({ cx: app.but.cx + Math.sin(y) * step, cz: app.but.cz + Math.cos(y) * step });
-    if (k === "q" || k === "a" || k === "arrowleft")  app.va({ cx: app.but.cx - Math.cos(y) * step, cz: app.but.cz + Math.sin(y) * step });
-    if (k === "d" || k === "arrowright")              app.va({ cx: app.but.cx + Math.cos(y) * step, cz: app.but.cz - Math.sin(y) * step });
+  const ambBox = document.getElementById("amb-chips");
+  [["jour", "Jour"], ["golden", "Heure dorée"], ["nuit", "Nuit"]].forEach(([k, label]) => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (k === state.ambiance ? " on" : "");
+    btn.textContent = label;
+    btn.onclick = () => {
+      state.ambiance = k;
+      ambBox.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+      btn.classList.add("on");
+      applyAmbiance();
+    };
+    ambBox.appendChild(btn);
   });
 
-  const seedInp = document.getElementById("seed-inp");
-  seedInp.value = seed;
-  const setSeed = s => { seed = Math.max(1, s | 0); seedInp.value = seed; rebuild(); };
-  document.getElementById("btn-rnd").onclick = () => setSeed(Math.floor(Math.random() * 9999) + 1);
-  document.getElementById("seed-rnd").onclick = () => setSeed(Math.floor(Math.random() * 9999) + 1);
-  document.getElementById("seed-prev").onclick = () => setSeed(seed - 1);
-  document.getElementById("seed-next").onclick = () => setSeed(seed + 1);
-  seedInp.onchange = () => setSeed(+seedInp.value || 1);
-  document.getElementById("btn-spin").onclick = () => { autoSpin = !autoSpin; app.regle({ tourne: autoSpin ? 0.12 : 0 }); };
-  document.getElementById("btn-zoom").onclick = () => {
-    zoomed = !zoomed;
-    app.va(zoomed ? { zoom: 0.42, pitch: 0.30, cx: -2.0, cz: 1.0 } : { zoom: 0.80, pitch: 0.44, cx: 0, cz: 0 });
+  // Toggles WebGL2
+  const bindToggle = (id, key, onChange) => {
+    const el = document.getElementById(id);
+    el.classList.toggle("on", state[key]);
+    el.onclick = () => {
+      state[key] = !state[key];
+      el.classList.toggle("on", state[key]);
+      if (onChange) onChange();
+      view.demande();
+    };
+  };
+  bindToggle("tog-grass", "grass");
+  bindToggle("tog-dither", "dither");
+  bindToggle("tog-pixel", "pixel", applyAmbiance);
+
+  // Contrôles caméra & actions
+  document.getElementById("btn-rnd").onclick = () => {
+    state.seed = Math.floor(1 + Math.random() * 9999);
+    seedIn.value = state.seed;
+    rebuildWorld(false);
+  };
+  document.getElementById("btn-seed").onclick = () => {
+    state.seed = Math.max(1, parseInt(seedIn.value, 10) || 42);
+    rebuildWorld(false);
+  };
+  document.getElementById("btn-island").onclick = () => focusIsland(false);
+  document.getElementById("btn-village").onclick = () => focusVillage(false);
+  document.getElementById("btn-bridge").onclick = () => focusBridge(false);
+  document.getElementById("btn-spin").onclick = e => {
+    state.spin = !state.spin;
+    e.target.classList.toggle("on", state.spin);
+    view.regle({ tourne: state.spin ? 0.22 : 0 });
+    view.demande();
   };
 
-  document.getElementById("biome-list").addEventListener("click", e => {
-    const b = e.target.closest("[data-biome]"); if (!b) return;
-    biome = b.dataset.biome;
-    document.querySelectorAll("#biome-list .chip").forEach(el => el.classList.toggle("on", el === b));
-    rebuild();
-  });
-  document.getElementById("amb-list").addEventListener("click", e => {
-    const b = e.target.closest("[data-amb]"); if (!b) return;
-    amb = b.dataset.amb;
-    document.querySelectorAll("#amb-list .chip").forEach(el => el.classList.toggle("on", el === b));
-    cv.className = amb === "jour" ? "" : amb;
-    app.regle(AMBS[amb]); app.rendu();
+  cv.addEventListener("wheel", e => {
+    e.preventDefault();
+    const cur = view.but.dist || 38;
+    view.va({ dist: Math.max(7.5, Math.min(68, cur * (1 + Math.sign(e.deltaY) * 0.12))) });
+  }, { passive: false });
+
+  window.addEventListener("keydown", e => {
+    const step = 1.6, y = view.etat.yaw;
+    const fx = -Math.sin(y) * step, fz = -Math.cos(y) * step;
+    const rx = Math.cos(y) * step, rz = -Math.sin(y) * step;
+    if (e.key === "z" || e.key === "w" || e.key === "ArrowUp") view.va({ cx: view.but.cx + fx, cz: view.but.cz + fz });
+    if (e.key === "s" || e.key === "ArrowDown") view.va({ cx: view.but.cx - fx, cz: view.but.cz - fz });
+    if (e.key === "q" || e.key === "a") view.va({ cx: view.but.cx - rx, cz: view.but.cz - rz });
+    if (e.key === "d") view.va({ cx: view.but.cx + rx, cz: view.but.cz + rz });
   });
 
-  rebuild();
+  rebuildWorld(false);
 })();
 </script>
 </body>

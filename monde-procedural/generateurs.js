@@ -27,6 +27,7 @@ window.MondeGenerateurs = (() => {
   };
 
   const motte = (m, rx = 1.05, rz = rx, { c = K.vertC, t = "herbe", sol = "#A58C8C", herbes = 5 } = {}) => {
+    if (m._sansMotte) return;
     m.peint(sol, "pierre").loft([[-.46, rx * .36, rz * .36], [-.30, rx * .70, rz * .68], [-.10, rx * .94, rz * .94]], 14, { tours: 4 });
     m.peint(c, t).loft([[-.13, rx * .96, rz * .96], [-.06, rx * 1.03, rz * 1.03], [-.01, rx * .97, rz * .97], [.015, rx * .74, rz * .74], [.03, rx * .46, rz * .46], [.038, 0, 0]], 14, { plan: 1 });
     tourne(herbes, (s, k, a, i) => brins(m, s * rx * (.80 - (i % 2) * .12), k * rz * (.80 - (i % 2) * .12), .68 + (i % 3) * .15, c === K.sable ? "#98B872" : "#7FB873"), .37);
@@ -747,8 +748,9 @@ window.MondeGenerateurs = (() => {
     }
   };
 
-  function generate(item, seed) {
+  function generate(item, seed, opts = {}) {
     const m = new DS.Mod();
+    m._sansMotte = !!opts.sansMotte;
     item.fn(m, seed);
     m.fini();
     return m;
