@@ -3,72 +3,115 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Synapse — Chibi-Toy Low-Poly Procédural</title>
+<title>Synapse — Chibi-Toy 3D Procédural</title>
 <style>
   :root {
     --bg: #FAF8F4;
-    --panel: rgba(255, 253, 249, 0.92);
-    --line: #E6E0D6;
-    --ink: #2E2836;
-    --muted: #7C7388;
-    --acc: #7A72A8;
+    --panel: #FFFFFF;
+    --card-bg: #FAF8F4;
+    --line: rgba(18, 19, 26, 0.10);
+    --line-hover: rgba(18, 19, 26, 0.30);
+    --ink: #12131A;
+    --muted: #646878;
+    --cta-bg: #12131A;
+    --cta-fg: #FFFFFF;
+  }
+  body.crt {
+    --bg: #000000;
+    --panel: #09090C;
+    --card-bg: #08090D;
+    --line: rgba(255, 255, 255, 0.13);
+    --line-hover: rgba(255, 255, 255, 0.42);
+    --ink: #F4F5F8;
+    --muted: #84899B;
+    --cta-bg: #FFFFFF;
+    --cta-fg: #000000;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
-  header {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); backdrop-filter: blur(8px);
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column;
   }
-  header h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
-  header h1 span { color: var(--acc); font-weight: 600; font-size: 13px; margin-left: 8px; }
-  .nav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  button, a.btn {
-    border: 1px solid var(--line); background: #fff; color: var(--ink);
-    padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600;
-    cursor: pointer; text-decoration: none; transition: all .15s;
+  body.crt::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 99;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 5px 5px;
   }
-  button:hover, a.btn:hover { border-color: var(--acc); color: var(--acc); }
-  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
-  button.primary:hover { background: var(--acc); border-color: var(--acc); color: #fff; }
-  button.active { background: var(--acc); color: #fff; border-color: var(--acc); }
 
-  /* Mode Galerie (6 figurines façon planche) */
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 12px 22px; border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  .brand-row { display: flex; align-items: center; gap: 12px; }
+  header h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+  header h1 span { color: var(--muted); font-weight: 500; font-size: 12.5px; margin-left: 6px; }
+  .nav { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  button, a.btn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    height: 34px; padding: 0 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  button:hover, a.btn:hover { border-color: var(--line-hover); }
+  button.primary, button.active { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-bg); }
+  body.crt #btn-crt {
+    background: #FFFFFF; color: #000000; border-color: #FFFFFF;
+    box-shadow: 0 0 16px rgba(130, 220, 255, 0.28);
+  }
+
+  /* Mode Galerie (12 figurines low-poly) */
   #view-galerie {
-    max-width: 1120px; width: 100%; margin: 20px auto; padding: 0 20px;
+    max-width: 1160px; width: 100%; margin: 20px auto; padding: 0 20px 44px;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
   }
   .g-card {
-    background: #FAF8F4; border: 1px solid #ECE6DC; border-radius: 20px;
-    overflow: hidden; cursor: pointer; transition: transform .18s, box-shadow .18s;
+    background: var(--card-bg); border: 1px solid var(--line); border-radius: 20px;
+    overflow: hidden; cursor: pointer; transition: transform .18s, border-color .18s;
     display: flex; flex-direction: column; align-items: center; padding-bottom: 10px;
   }
-  .g-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(70, 60, 100, 0.10); }
+  .g-card:hover { transform: translateY(-4px); border-color: var(--line-hover); }
   .g-card canvas { width: 100%; height: 340px; display: block; }
-  .g-card .name { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .g-card .name { font-size: 13px; font-weight: 600; color: var(--muted); }
 
   /* Mode Studio Customiseur */
   #view-studio {
-    flex: 1; display: none; grid-template-columns: 1fr 360px; max-width: 1280px; width: 100%; margin: 0 auto;
+    flex: 1; display: none; grid-template-columns: 1fr 370px; max-width: 1340px; width: 100%; margin: 0 auto;
   }
-  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; position: relative; }
-  #studio-cv { width: 100%; max-width: 680px; height: 640px; border-radius: 24px; cursor: grab; display: block; }
+  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; position: relative; }
+  #studio-cv {
+    width: 100%; max-width: 680px; height: 640px; border-radius: 24px;
+    border: 1px solid var(--line); cursor: grab; display: block;
+  }
   #studio-cv:active { cursor: grabbing; }
+  .stage-tools {
+    display: flex; gap: 7px; flex-wrap: wrap; align-items: center; justify-content: center; margin-top: 10px;
+  }
   .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
   aside {
-    border-left: 1px solid var(--line); background: var(--panel); padding: 18px; overflow-y: auto; max-height: calc(100vh - 58px);
+    border-left: 1px solid var(--line); background: var(--panel); padding: 18px 20px;
+    overflow-y: auto; max-height: calc(100vh - 59px);
   }
   .sec { margin-bottom: 16px; }
-  .sec h2 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .sec h2 { margin: 0 0 8px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip {
-    border: 1px solid var(--line); background: #fff; padding: 5px 10px; border-radius: 10px;
-    font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    height: 30px; padding: 0 10px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
-  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip:hover { border-color: var(--line-hover); }
+  .chip.on { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-bg); }
   .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .col-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .col-item { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
   .col-item input[type=color] { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 8px; padding: 0; background: none; cursor: pointer; }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 120;
+    background: var(--cta-bg); color: var(--cta-fg); padding: 8px 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .18s;
+  }
+  .toast.show { opacity: 1; }
 
   @media (max-width: 900px) {
     #view-galerie { grid-template-columns: repeat(2, 1fr); }
@@ -79,12 +122,15 @@
 </head>
 <body>
 <header>
-  <h1>Chibi-Toy 3D <span>100 % Procédural · Flat-Shaded Low-Poly</span></h1>
+  <div class="brand-row">
+    <a class="btn" href="../index.html">← Synapse</a>
+    <h1>Chibi-Toy 3D <span>12 figurines low-poly facettées</span></h1>
+  </div>
   <div class="nav">
-    <button id="btn-galerie" class="active">Galerie (9)</button>
+    <button id="btn-galerie" class="active">Galerie (12)</button>
     <button id="btn-studio">Customiseur</button>
     <button id="btn-random" class="primary">Aléatoire infini</button>
-    <a class="btn" href="../index.html">← Synapse</a>
+    <button id="btn-crt" title="Mode CRT phosphore (C)">CRT</button>
   </div>
 </header>
 
@@ -93,13 +139,21 @@
 <section id="view-studio">
   <div class="stage">
     <canvas id="studio-cv" width="900" height="860"></canvas>
-    <div class="hint">Glisse pour tourner la figurine · Clic sur un preset ou « Aléatoire infini »</div>
+    <div class="stage-tools">
+      <button id="btn-spin" title="Rotation 360° automatique">↻ Rotation</button>
+      <button id="btn-png" title="Capturer l'image PNG">PNG</button>
+      <button id="btn-obj" title="Exporter le maillage 3D .OBJ">.OBJ</button>
+      <button id="btn-json" title="Copier la configuration JSON">Copier JSON</button>
+    </div>
+    <div class="hint">Glisse pour tourner · Molette pour zoomer · R : aléatoire infini · C : CRT</div>
   </div>
   <aside id="controls"></aside>
 </section>
 
-<script src="moteur.js?v=13"></script>
-<script src="pieces.js?v=13"></script>
+<div class="toast" id="toast"></div>
+
+<script src="moteur.js?v=15"></script>
+<script src="pieces.js?v=15"></script>
 <script>
 (() => {
   const { PRESETS, OPTIONS, buildCharacter, randomConfig } = ChibiPieces;
@@ -108,14 +162,35 @@
   const btnGal = document.getElementById("btn-galerie");
   const btnStu = document.getElementById("btn-studio");
   const btnRnd = document.getElementById("btn-random");
+  const btnCrt = document.getElementById("btn-crt");
+  const btnSpin = document.getElementById("btn-spin");
   const controls = document.getElementById("controls");
+  const studioCv = document.getElementById("studio-cv");
 
+  const params = new URLSearchParams(location.search);
+  const isStatic = params.has("static");
+  let crt = params.has("crt") ? params.get("crt") === "1" : localStorage.getItem("synapse-crt") === "1";
+  let spinning = false;
   let cur = { ...PRESETS[0] };
   let studioApp = null;
   const galApps = [];
 
-  /* Monte la galerie des 6 figurines */
-  const isStatic = new URLSearchParams(location.search).has("static");
+  const toast = msg => {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 1700);
+  };
+
+  function applyCrt() {
+    document.body.classList.toggle("crt", crt);
+    btnCrt.textContent = crt ? "CRT · On" : "CRT";
+    galApps.forEach(a => a && a.setCrt(crt));
+    if (studioApp) studioApp.setCrt(crt);
+  }
+
+  /* Monte la galerie des 12 figurines */
   PRESETS.forEach((p, idx) => {
     const card = document.createElement("div");
     card.className = "g-card";
@@ -128,7 +203,7 @@
     viewGal.appendChild(card);
 
     const app = ChibiMoteur.mount(cv, buildCharacter, {
-      config: p, yaw: idx % 2 === 0 ? 0.12 : -0.08, pitch: 0.06, dist: 7.75, static: isStatic
+      config: p, yaw: idx % 2 === 0 ? 0.12 : -0.08, pitch: 0.06, dist: 7.75, static: isStatic, crt
     });
     galApps.push(app);
     card.addEventListener("click", () => { cur = { ...p }; openStudio(); });
@@ -144,11 +219,12 @@
   function openStudio() {
     setMode("stu");
     if (!studioApp) {
-      studioApp = ChibiMoteur.mount(document.getElementById("studio-cv"), buildCharacter, {
-        config: cur, yaw: 0.16, pitch: 0.08, dist: 7.5
+      studioApp = ChibiMoteur.mount(studioCv, buildCharacter, {
+        config: cur, yaw: 0.16, pitch: 0.08, dist: 7.5, crt, spin: spinning, allowZoom: true
       });
     } else {
       studioApp.setConfig(cur);
+      studioApp.setCrt(crt);
     }
     renderControls();
   }
@@ -156,9 +232,8 @@
   function renderControls() {
     controls.innerHTML = "";
 
-    /* Presets rapides */
     const sPre = document.createElement("div"); sPre.className = "sec";
-    sPre.innerHTML = "<h2>Presets (9 figurines)</h2><div class='chips'></div>";
+    sPre.innerHTML = `<h2>Presets (${PRESETS.length} figurines)</h2><div class='chips'></div>`;
     PRESETS.forEach(p => {
       const b = document.createElement("button");
       b.className = "chip" + (cur.nom === p.nom ? " on" : "");
@@ -168,7 +243,6 @@
     });
     controls.appendChild(sPre);
 
-    /* Slots modulaires */
     const labels = { hat: "Chapeau chunky", hair: "Coiffure", expr: "Visage 2D", top: "Haut", bottom: "Bas", hands: "Mains / Moufles", back: "Accessoire dos", pose: "Pose" };
     Object.entries(OPTIONS).forEach(([key, list]) => {
       const s = document.createElement("div"); s.className = "sec";
@@ -183,31 +257,67 @@
       controls.appendChild(s);
     });
 
-    /* Couleurs */
     const sCol = document.createElement("div"); sCol.className = "sec";
     sCol.innerHTML = "<h2>Palette couleurs</h2><div class='colors'></div>";
     const colKeys = [
       ["skin","Peau"], ["hatMain","Chapeau"], ["hairCol","Cheveux"],
       ["topCol","Haut"], ["botCol","Bas"], ["handCol","Moufles"],
-      ["shoeMain","Basket"], ["shoeTongue","Languette"], ["sock","Chaussette"]
+      ["shoeMain","Sneakers"], ["shoeTongue","Languette"], ["sock","Chaussettes"]
     ];
     colKeys.forEach(([k, lbl]) => {
-      const wrap = document.createElement("label"); wrap.className = "col-item";
-      const inp = document.createElement("input"); inp.type = "color"; inp.value = cur[k] || "#ffffff";
-      inp.oninput = () => { cur = { ...cur, [k]: inp.value }; studioApp.setConfig(cur); };
-      wrap.append(inp, lbl);
-      sCol.querySelector(".colors").appendChild(wrap);
+      const w = document.createElement("label"); w.className = "col-item";
+      const inp = document.createElement("input"); inp.type = "color"; inp.value = cur[k] || "#9DBBC4";
+      inp.oninput = () => { cur = { ...cur, nom: "Perso", [k]: inp.value }; studioApp.setConfig(cur); };
+      w.append(inp, document.createTextNode(lbl));
+      sCol.querySelector(".colors").appendChild(w);
     });
     controls.appendChild(sCol);
   }
 
   btnGal.onclick = () => setMode("gal");
   btnStu.onclick = () => openStudio();
-  btnRnd.onclick = () => {
-    cur = randomConfig();
-    if (viewStu.style.display === "grid") { studioApp.setConfig(cur); renderControls(); }
-    else openStudio();
+  btnRnd.onclick = () => { cur = randomConfig(); openStudio(); };
+  btnCrt.onclick = () => { crt = !crt; localStorage.setItem("synapse-crt", crt ? "1" : "0"); applyCrt(); };
+  btnSpin.onclick = () => {
+    spinning = !spinning;
+    btnSpin.classList.toggle("active", spinning);
+    if (studioApp) studioApp.setSpin(spinning);
   };
+
+  document.getElementById("btn-png").onclick = () => {
+    if (!studioApp) openStudio();
+    studioApp.renderNow();
+    const slug = (cur.nom || "chibi").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const a = document.createElement("a");
+    a.href = studioCv.toDataURL("image/png");
+    a.download = `chibi_${slug}.png`;
+    a.click();
+  };
+
+  document.getElementById("btn-obj").onclick = () => {
+    const { builder } = buildCharacter(cur, 0);
+    const slug = (cur.nom || "chibi").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const blob = new Blob([ChibiMoteur.builderToOBJ(builder, slug)], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `chibi_${slug}.obj`;
+    a.click();
+  };
+
+  document.getElementById("btn-json").onclick = async () => {
+    const txt = JSON.stringify(cur, null, 2);
+    try { await navigator.clipboard.writeText(txt); toast("JSON copié dans le presse-papiers"); }
+    catch (_) { prompt("Configuration Chibi-Toy JSON :", txt); }
+  };
+
+  addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.key === "r" || e.key === "R") btnRnd.click();
+    else if (e.key === "c" || e.key === "C") btnCrt.click();
+  });
+
+  applyCrt();
+  if (params.get("view") === "studio") openStudio();
 })();
 </script>
 </body>

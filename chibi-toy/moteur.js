@@ -507,7 +507,8 @@ window.ChibiMoteur = (() => {
     );
 
     let yaw = opts.yaw ?? 0.08, pitch = opts.pitch ?? 0.06, dist = opts.dist ?? 8.25;
-    let dragging = false, lx = 0, ly = 0;
+    let crtMode = !!opts.crt, spinSpeed = opts.spin ? 0.45 : 0;
+    let dragging = false, lx = 0, ly = 0, lastNow = performance.now();
     let curConfig = opts.config || {};
     let t0 = performance.now(), animId = 0;
 
@@ -520,9 +521,17 @@ window.ChibiMoteur = (() => {
         lx = e.clientX; ly = e.clientY;
       });
       canvas.addEventListener("pointerup", () => { dragging = false; });
+      canvas.addEventListener("wheel", e => {
+        if (!opts.allowZoom) return;
+        e.preventDefault();
+        dist = clamp(dist * (e.deltaY > 0 ? 1.07 : 0.93), 4.6, 11.5);
+      }, { passive: false });
     }
 
     function render(now) {
+      const dt = Math.min(0.05, (now - lastNow) * 0.001);
+      lastNow = now;
+      if (spinSpeed && !dragging && !opts.static) yaw += dt * spinSpeed;
       const time = (now - t0) * 0.001;
       const { builder, faceCanvas } = buildFn(curConfig, opts.static ? 0 : time);
       upload(builder, faceCanvas);
@@ -540,7 +549,8 @@ window.ChibiMoteur = (() => {
       /* Passe 2 : Scène principale */
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0.980, 0.973, 0.957, 1.0); /* #FAF8F4 studio crème */
+      if (crtMode) gl.clearColor(0.031, 0.035, 0.052, 1.0);
+      else gl.clearColor(0.980, 0.973, 0.957, 1.0); /* #FAF8F4 studio crème */
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       const asp = canvas.width / canvas.height;
@@ -581,9 +591,39 @@ window.ChibiMoteur = (() => {
     return {
       setConfig(cfg) { curConfig = { ...curConfig, ...cfg }; if (opts.static) render(performance.now()); },
       setYaw(y) { yaw = y; if (opts.static) render(performance.now()); },
+      setCrt(v) { crtMode = !!v; if (opts.static) render(performance.now()); },
+      setSpin(v) { spinSpeed = v ? 0.45 : 0; },
+      renderNow() { render(performance.now()); },
       destroy() { cancelAnimationFrame(animId); }
     };
   }
 
-  return { Builder, mat4, mount, hexToRgb, mixRgb };
+  /* Export Wavefront .OBJ avec couleurs de sommets et normales plates par facette */
+  function builderToOBJ(builder, name = "chibi_toy") {
+    const pos = builder.pos, col = builder.col, uv = builder.uv;
+    const n = pos.length / 3;
+    const lines = [`# Synapse Chibi-Toy 3D - ${name}`, `o ${name}`];
+    for (let i = 0; i < n; i++) {
+      const o = i * 3;
+      lines.push(`v ${pos[o].toFixed(4)} ${pos[o+1].toFixed(4)} ${pos[o+2].toFixed(4)} ${col[o].toFixed(3)} ${col[o+1].toFixed(3)} ${col[o+2].toFixed(3)}`);
+    }
+    for (let i = 0; i < n; i++) {
+      const o = i * 2;
+      lines.push(`vt ${uv[o].toFixed(4)} ${(1 - uv[o+1]).toFixed(4)}`);
+    }
+    for (let i = 0; i < n; i += 3) {
+      const ax = pos[i*3], ay = pos[i*3+1], az = pos[i*3+2];
+      const ux = pos[i*3+3] - ax, uy = pos[i*3+4] - ay, uz = pos[i*3+5] - az;
+      const vx = pos[i*3+6] - ax, vy = pos[i*3+7] - ay, vz = pos[i*3+8] - az;
+      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nx /= l; ny /= l; nz /= l;
+      const f = (i / 3) + 1;
+      lines.push(`vn ${nx.toFixed(4)} ${ny.toFixed(4)} ${nz.toFixed(4)}`);
+      lines.push(`f ${i+1}/${i+1}/${f} ${i+2}/${i+2}/${f} ${i+3}/${i+3}/${f}`);
+    }
+    return lines.join("\n");
+  }
+
+  return { Builder, mat4, mount, builderToOBJ, hexToRgb, mixRgb };
 })();

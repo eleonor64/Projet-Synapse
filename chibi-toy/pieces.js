@@ -304,6 +304,33 @@ window.ChibiPieces = (() => {
         B.ico(mat4.mul(Ma, mat4.trs([s * 0.55, 0.02, 0.02])), 0.19, c1, { subdiv: 1, scale: [0.55, 1.15, 1.08] });
         B.ico(mat4.mul(Ma, mat4.trs([s * 0.62, 0.02, 0.02])), 0.12, c2, { subdiv: 1, scale: [0.35, 0.92, 0.92] });
       }
+    } else if (hat === "renard") {
+      /* Bonnet Kitsune facetté + grandes oreilles pointues bicolores + marquages blancs */
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.30, -0.02])), 0.57, c1, { subdiv: 1, scale: [1.05, 0.76, 1.03], noise: 0.025 });
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.16, -0.01])), [[0.14, 0.56, 0.54], [0.00, 0.58, 0.55]], 10, c2);
+      for (const s of [-1, 1]) {
+        const Me = mat4.mul(Mhead, mat4.trs([s * 0.40, 0.58, 0.02], -0.05, 0, s * -0.34));
+        B.tube(Me, [[0, 0, 0, 0.22, 0.12], [0, 0.26, 0, 0.15, 0.09], [0, 0.50, 0, 0.02, 0.02]], 4, c1);
+        B.tube(Me, [[0, 0.24, 0.03, 0.12, 0.07], [0, 0.51, 0.01, 0.022, 0.02]], 4, c2);
+        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.20, 0.30, 0.52])), 0.07, c2, { subdiv: 0, scale: [1.1, 0.7, 0.4] });
+      }
+    } else if (hat === "astro") {
+      /* Casque d'astronaute low-poly pastel avec visière panoramique & antenne */
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.28, -0.02])), 0.62, c1, { subdiv: 1, scale: [1.06, 0.88, 1.05], noise: 0.015 });
+      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.16, 0.04])), [[0.24, 0.58, 0.54], [0.04, 0.60, 0.56]], 10, "#2E354E");
+      B.box(mat4.mul(Mhead, mat4.trs([-0.18, 0.32, 0.58], 0, -0.28, 0.15)), 0.14, 0.055, 0.03, "#FFFFFF", { jitter: 0 });
+      B.tube(Mhead, [[0, 0.78, -0.02, 0.035], [0, 1.04, -0.02, 0.025]], 5, c2);
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 1.08, -0.02])), 0.085, "#FF7A9E", { subdiv: 0 });
+    } else if (hat === "cornes") {
+      /* Bonnet diablotin pastel à petites cornes courbées facettées */
+      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.28, -0.02])), 0.56, c1, { subdiv: 1, scale: [1.05, 0.75, 1.03], noise: 0.025 });
+      for (const s of [-1, 1]) {
+        B.tube(Mhead, [
+          [s * 0.32, 0.50, 0.06, 0.12],
+          [s * 0.48, 0.74, 0.08, 0.08],
+          [s * 0.42, 0.96, 0.12, 0.02]
+        ], 5, c2);
+      }
     }
   }
 
@@ -412,6 +439,11 @@ window.ChibiPieces = (() => {
         [0.00, 0.26, 0.10], [-0.32, 0.44, 0.14], [-0.74, 0.60, 0.18]
       ], 10, c1, { capTop: false, capBot: false });
       B.ico(mat4.mul(Mbust, mat4.trs([0, 0.56, 0.16])), 0.075, "#F4CF58", { subdiv: 0 });
+    } else if (back === "queue_renard") {
+      const wag = Math.sin(time * 2.8) * 0.10;
+      const Mt = mat4.mul(Mbust, mat4.trs([0, 0.02, -0.18], 0, wag, 0));
+      B.tube(Mt, [[0, 0, 0, 0.10], [0.16, 0.12, -0.34, 0.22], [0.24, 0.34, -0.58, 0.19]], 7, c1);
+      B.tube(Mt, [[0.24, 0.34, -0.58, 0.19], [0.28, 0.54, -0.72, 0.03]], 7, c2);
     }
   }
 
@@ -606,17 +638,41 @@ window.ChibiPieces = (() => {
       top: "robe", topCol: "#F4B4CC", topAcc: "#FFF8F0", bottom: "jupe", botCol: "#F4B4CC",
       hands: "nues", handCol: "#F9E0CA", pose: "joyeux", back: "ailes",
       shoeMain: "#F098B4", shoeSole: "#FFF8F2", shoeBot: "#C67E9A", shoeTongue: "#F4CC58", sock: "#F8DCE6"
+    },
+    {
+      nom: "Kitsune Renard", skin: "#F8DEC6", expr: "clos", eyeCol: "#8C4838",
+      hat: "renard", hatMain: "#E07850", hatAcc: "#FAF4EA",
+      hair: "carre", hairCol: "#362C3A",
+      top: "robe", topCol: "#FAF2E6", topAcc: "#D85848", collar: true, bottom: "jupe", botCol: "#D85848",
+      hands: "moufles", handCol: "#E07850", pose: "timide", back: "queue_renard",
+      shoeMain: "#D85848", shoeSole: "#FAF4EA", shoeBot: "#5E4648", shoeTongue: "#FAF4EA", sock: "#FAF2E6"
+    },
+    {
+      nom: "Astro Pastel", skin: "#EAC0A2", expr: "surpris", eyeCol: "#3A5478",
+      hat: "astro", hatMain: "#DCE8F4", hatAcc: "#8AA8CC",
+      hair: "macarons", hairCol: "#7CA2D4", macaronR: 0.19,
+      top: "hoodie", topCol: "#EAEFF6", topAcc: "#6E92C4", bottom: "short", botCol: "#7898C4", beltCol: "#FF86A8",
+      hands: "gants", handCol: "#7898C4", pose: "coucou", back: "sac",
+      shoeMain: "#7898C4", shoeSole: "#F8FAFC", shoeBot: "#485E84", shoeTongue: "#FF98B4", sock: "#DCE8F4"
+    },
+    {
+      nom: "Diablotin Lilas", skin: "#F9DEC8", expr: "xd", eyeCol: "#6A4C8C",
+      hat: "cornes", hatMain: "#645888", hatAcc: "#F6D8E8",
+      hair: "couettes", hairCol: "#E4B2D8",
+      top: "crop", topCol: "#524874", topAcc: "#F49EB8", bottom: "jupe", botCol: "#8C7CB4", beltCol: "#F49EB8",
+      hands: "moufles", handCol: "#645888", pose: "dynamique", back: "ailes",
+      shoeMain: "#645888", shoeSole: "#F4EEF8", shoeBot: "#42385E", shoeTongue: "#F6D8E8", sock: "#C8BCE4"
     }
   ];
 
   const OPTIONS = {
-    hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champi"],["sorciere","Sorcière"],["couronne","Couronne"],["casque","Casque"],["rien","Aucun"]],
+    hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champi"],["renard","Kitsune"],["astro","Astronaute"],["cornes","Cornes"],["sorciere","Sorcière"],["couronne","Couronne"],["casque","Casque"],["rien","Aucun"]],
     hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"],["queue","Queue haute"],["long","Long ondulé"]],
     expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"]],
     top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"]],
     bottom: [["short","Mini-short"],["jupe","Mini-jupe"]],
     hands: [["moufles","Moufles"],["gants","Gants"],["nues","Mains fines"]],
-    back: [["rien","Aucun"],["ailes","Ailes"],["sac","Sac à dos"],["cape","Cape"]],
+    back: [["rien","Aucun"],["ailes","Ailes"],["sac","Sac à dos"],["cape","Cape"],["queue_renard","Queue Kitsune"]],
     pose: [["a","A-stance"],["coucou","Coucou"],["timide","Timide"],["dynamique","Dynamique"],["joyeux","Joyeux"]]
   };
 
@@ -639,7 +695,7 @@ window.ChibiPieces = (() => {
       skin: pick(SKINS),
       expr: pick(OPTIONS.expr)[0],
       eyeCol: "#4A424E",
-      hat: pick(OPTIONS.hat.slice(0, 9))[0],
+      hat: pick(OPTIONS.hat.slice(0, 12))[0],
       hatMain: pal[0], hatAcc: "#F0EAE0",
       hair: pick(OPTIONS.hair)[0],
       hairCol: pal[1],
