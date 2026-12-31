@@ -54,7 +54,8 @@ def tige():
     anneaux = []
     for f, w, t in SECTIONS:
         z = lambda k: .26 + (t - .26) * k
-        demi = [(w * .98, .26), (w * 1.02, z(.38)), (w * .88, z(.78)), (w * .5, z(.97))]
+        col = .64 if f in (-.29, -.12) else .78
+        demi = [(w * .98, .26), (w * 1.02, z(.38)), (w * .88, z(col)), (w * .5, z(.97))]
         pts = demi + [(0, t)] + [(-x, h) for x, h in reversed(demi)]
         anneaux.append([bm.verts.new(P(x, f, h)) for x, h in pts])
     n = len(anneaux[0])
@@ -76,7 +77,7 @@ def tube(nom, pts, rayon, role, ferme=False):
     return ob
 
 # ── languette : un volet à pans coupés, cadre clair autour d'un fond plus sombre ──
-BASE_F, BASE_Z, PENTE = .28, .50, math.radians(31)        # couchée vers l'arrière
+BASE_F, BASE_Z, PENTE = .28, .50, math.radians(23)        # couchée vers l'arrière
 def volet(nom, contour, e0, e1, role, b):
     def q(u, v, e):
         return P(u, BASE_F - v * math.sin(PENTE) + e * math.cos(PENTE), BASE_Z + v * math.cos(PENTE) + e * math.sin(PENTE))
@@ -88,8 +89,8 @@ def volet(nom, contour, e0, e1, role, b):
     ob = objet(nom, bm, role)
     if b: biseau(ob, b)
     return q
-volet("languette", [(-.19, 0), (.19, 0), (.215, .36), (.165, .45), (-.165, .45), (-.215, .36)], -.04, .04, "languette", .016)
-q = volet("creux", [(-.145, .29), (.145, .29), (.16, .355), (.12, .395), (-.12, .395), (-.16, .355)], .03, .062, "creux", 0)
+volet("languette", [(-.2, 0), (.2, 0), (.25, .34), (.21, .43), (.11, .47), (-.11, .47), (-.21, .43), (-.25, .34)], -.04, .04, "languette", .016)
+q = volet("creux", [(-.165, .29), (.165, .29), (.185, .35), (.14, .4), (-.14, .4), (-.185, .35)], .03, .062, "creux", 0)
 
 # boucle : un cadre d'un seul tenant, plus large que haut, à cheval sur le bas du volet
 def boucle(cv):
@@ -125,7 +126,7 @@ for ob in bpy.context.scene.collection.all_objects:
     par_face = {}
     for k, t in enumerate(me.loop_triangles):
         pts = [ev.matrix_world @ me.vertices[i].co for i in t.vertices]
-        if role == "semelle": ton = random.choice((.9, .98, 1.0, 1.02, 1.04, 1.18))
+        if role == "semelle": ton = random.choice((.86, .97, 1.0, 1.03, 1.08, 1.24))
         elif role == "dessus": ton = par_face.setdefault(t.polygon_index, random.choice((.93, 1.0, 1.0, 1.07)))
         else: ton = 1.0
         tris.append([role, round(ton, 3), *[round(c, 4) for p in pts for c in (p.x, p.z, -p.y)]])

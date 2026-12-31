@@ -72,7 +72,7 @@ window.ChibiPieces = (() => {
   /* la basket est modelée dans Blender (blender/chaussure.py) : chaque triangle porte un rôle et une valeur */
   function chaussure(q, cfg) {
     const semelle = cfg.shoeBot, dessus = cfg.shoeMain, langue = cfg.shoeTongue;
-    const C = { dessus: nuance(dessus, .9), col: nuance(dessus, .8), semelle, lisere: cfg.sansLisere ? nuance(semelle, .82) : cfg.band || cfg.shoeSole,
+    const C = { dessus: nuance(dessus, .9), col: nuance(dessus, .8), semelle: nuance(semelle, 1.07), lisere: cfg.sansLisere ? nuance(semelle, .82) : cfg.band || cfg.shoeSole,
       languette: nuance(langue, 1.08), creux: nuance(langue, .56), blanc: "#FFFFFF", lacet: cfg.lacet || cfg.topAcc || dessus };
     q.grain = .3;
     for (const [r, t, ...v] of globalThis.CHIBI_CHAUSSURE) q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), nuance(C[r], t), { uni: r === "blanc" || r === "lacet" ? 1 : 0, vif: r === "blanc" ? 1 : 0 });
@@ -95,7 +95,7 @@ window.ChibiPieces = (() => {
     const ton = [1.07, .98, .8, 1.09, .98, .8, 1.09, .98, .8];
     q.peau(plis.map(anneau), (i, j) => nuance(c, ton[j] * (.93 + .14 * peint(i, j))), { bouts: [0, 0] });
     /* le revers : haut, évasé, à pans francs */
-    q.peau([[.9, .232], [.918, .252], [1.082, .28], [1.094, .254], [1.02, .125]].map(anneau), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
+    q.peau([[.9, .232], [.918, .278], [1.085, .335], [1.097, .305], [1.02, .125]].map(anneau), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
     q.grain = 1;
   }
   /* un cœur enroulé sur la cuisse : chaque point suit le cylindre de la jambe */
@@ -110,7 +110,7 @@ window.ChibiPieces = (() => {
       q.tube([[s * .19, 1.8 + H, 0, .115], [s * axe(1.5), 1.5, av * .55, .103], [s * axe(1.05), 1.05 + h, av, .092]], 10, cfg.skin, { o: { lisse: 1 } });
       if (s === 1) coeur(q, axe(1.39), 1.39 + h * .6, av * .6, .1);
       chaussette(q, cfg, s, h, av);
-      q.dans(M.chaine(M.t(s * .535, h, av), M.ry(s * .2), M.s(.94, 1, 1)), b => chaussure(b, cfg));
+      q.dans(M.chaine(M.t(s * .535, h, av), M.ry(s * .11), M.s(.94, 1, 1)), b => chaussure(b, cfg));
     }
   }
 
