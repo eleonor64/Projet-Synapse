@@ -70,41 +70,45 @@ window.ChibiPieces = (() => {
   function chaussure(q, cfg) {
     const semelle = cfg.shoeBot, mid = cfg.shoeSole, dessus = cfg.shoeMain;
     const R = { carre: .72, o: {} };
-    q.grain = .2;
-    q.tour([[.1, .435, .555, .08], [0, .425, .545, .08]], 14, semelle, R);
-    q.tour([[.2, .42, .54, .08], [.1, .43, .55, .08]], 14, mid, R);
-    q.tour([[.27, .408, .528, .08], [.19, .418, .538, .08]], 14, cfg.band || nuance(dessus, .74), R);
-    q.tour([[.47, .3, .33, .0], [.4, .37, .45, .06], [.32, .395, .5, .08], [.25, .4, .515, .08]], 14, dessus, R);
-    q.tour([[.72, .3, .275, -.075], [.6, .325, .305, -.05], [.47, .33, .36, -.01]], 16, dessus, { carre: .8 });
-    q.tour([[.77, .312, .288, -.078], [.69, .318, .295, -.072]], 16, nuance(dessus, 1.18), { carre: .8 });
+    q.grain = .55;
+    q.tour([[.1, .435, .555, .08], [0, .425, .545, .08]], 10, semelle, R);
+    q.tour([[.2, .42, .54, .08], [.1, .43, .55, .08]], 10, mid, R);
+    q.tour([[.27, .408, .528, .08], [.19, .418, .538, .08]], 10, cfg.band || nuance(dessus, .74), R);
+    q.tour([[.47, .3, .33, .0], [.4, .37, .45, .06], [.32, .395, .5, .08], [.25, .4, .515, .08]], 10, dessus, R);
+    q.tour([[.72, .3, .275, -.075], [.6, .325, .305, -.05], [.47, .33, .36, -.01]], 11, dessus, { carre: .8 });
+    q.tour([[.77, .312, .288, -.078], [.69, .318, .295, -.072]], 11, nuance(dessus, 1.18), { carre: .8 });
     /* bout rond, languette et boucle carrée */
     q.boule(0, .29, .5, .3, .14, .16, nuance(dessus, 1.08), { n: 10, m: 4 });
-    q.dans(M.chaine(M.t(0, .62, .29), M.rx(-.34)), b => {
+    q.dans(M.chaine(M.t(0, .63, .305), M.rx(-.5)), b => {
       const t = cfg.shoeTongue;
       b.tour([[.27, .12, .045], [.23, .19, .065], [0, .215, .075], [-.2, .2, .08]].map(([y, x, z]) => [y, x, z, -.035]), 12, nuance(t, 1.12), { carre: .55 });
       b.tour([[.21, .15, .03], [-.18, .16, .03]].map(([y, x, z]) => [y, x, z, .025]), 12, nuance(t, .86), { carre: .55 });
       for (const [x, y, l, h] of [[0, .075, .22, .052], [0, -.075, .22, .052], [-.084, 0, .052, .11], [.084, 0, .052, .11]]) b.boite(x, y, .07, l, h, .045, BLANC, { uni: 1 });
     });
     const lacet = cfg.lacet || cfg.topAcc || dessus;
-    for (const [s, dz] of [[-1, 0], [1, .022]]) {
-      q.dans(M.chaine(M.t(0, .43, .515 + dz), M.rx(-.75), M.rz(s * .42)), b => b.boite(0, 0, .012, .4, .062, .035, lacet, { uni: 1 }));
-      for (const h of [-1, 1]) q.boule(s * .18, .43 + h * s * .068, .52 - h * s * .05, .04, .04, .04, BLANC, { n: 8, m: 5 });
+    /* trois croisements qui suivent le dessus du pied, et une barrette */
+    const R2 = [[.49, .435], [.43, .52], [.355, .58]];
+    for (let k = 0; k < 2; k++) for (const s of [-1, 1]) {
+      const [y0, z0] = R2[k], [y1, z1] = R2[k + 1], l = .15 + k * .025;
+      q.tube([[-s * l, y0, z0 - .035, .032, .7], [0, (y0 + y1) / 2 + .012, (z0 + z1) / 2 + .022 + (s > 0 ? .012 : 0), .034, .7], [s * (l + .02), y1, z1 - .045, .032, .7]], 5, lacet, { o: { uni: 1 } });
     }
+    q.tube([[-.2, .34, .53, .026, .7], [0, .345, .615, .028, .7], [.2, .34, .53, .026, .7]], 5, lacet, { o: { uni: 1 } });
+    for (const [y, z, x] of [[.49, .4, .15], [.43, .475, .175], [.35, .53, .2]]) for (const s of [-1, 1]) q.boule(s * x, y, z, .03, .03, .03, BLANC, { n: 6, m: 4 });
     q.grain = 1;
   }
   function chaussette(q, cfg) {
     const c = cfg.sock;
-    const boudins = [[1.09, .175], [1.02, .262], [.94, .2], [.86, .285], [.79, .215], [.72, .262], [.65, .195], [.56, .17]];
-    q.grain = .5;
-    q.tour(boudins.map(([y, r], i) => [y, r * 1.06, r * .96, (i % 3 ? .006 : -.008) - .045, i % 2 ? .006 : -.004]), 12, (i, j) => j % 2 ? nuance(c, .92) : c, { bouts: [0, 0] });
-    q.grain = 1;
+    for (const [y, rx, h, rz, dx] of [[.97, .275, .085, .11, .012], [.83, .29, .095, -.13, -.018], [.69, .268, .09, .08, .014], [.58, .215, .07, -.05, 0]]) {
+      q.dans(M.chaine(M.t(dx, y, -.035), M.rz(rz), M.rx(rz * .6)), b => b.tour([[h, rx * .7], [h * .55, rx * .98], [0, rx * 1.03], [-h * .55, rx * .94], [-h, rx * .66]].map(([yy, r]) => [yy, r, r * .94]), 11, y === .83 ? nuance(c, .93) : c, { bouts: [0, 0] }));
+    }
+    q.tube([[0, .55, -.035, .17], [0, 1.1, -.02, .16]], 10, nuance(c, .85));
     const k = cfg.cuff || nuance(c, 1.3);
     q.tour([[1.23, .18], [1.22, .255], [1.1, .265], [1.07, .2]], 11, k, { bouts: [0, 0] });
   }
   /* un cœur enroulé sur la cuisse : chaque point suit le cylindre de la jambe */
   function coeur(q, x, y, z, r) {
-    const P = [[0, -.11], [.06, -.055], [.11, .01], [.105, .075], [.055, .105], [0, .062], [-.055, .105], [-.105, .075], [-.11, .01], [-.06, -.055]].map(([a, b]) => [x + a, y + b, z + r + .03 - a * a * 3]);
-    for (let i = 0; i < P.length; i++) q.tri([x, y, z + r + .032], P[i], P[(i + 1) % P.length], "#FFB9C6", { uni: 1 });
+    const P = [[0, -.11], [.06, -.055], [.11, .01], [.105, .075], [.055, .105], [0, .062], [-.055, .105], [-.105, .075], [-.11, .01], [-.06, -.055]].map(([a, b]) => [x + a * .82, y + b * .82, z + r + .016 - a * a * 2]);
+    for (let i = 0; i < P.length; i++) q.tri([x, y, z + r + .02], P[i], P[(i + 1) % P.length], "#FFB9C6", { uni: 1 });
   }
   const jambeX = y => .25 + (1 - Math.min(1, (y - .9) / 1.0)) * .17;
   function jambes(q, cfg, pose) {
@@ -146,7 +150,7 @@ window.ChibiPieces = (() => {
       q.tour([[2.6, .2, .17, -.04], [2.52, .27, .22, -.05]], 11, nuance(c, 1.08), { bouts: [0, 0] });
       q.boule(0, 2.42, -.22, .24, .2, .13, c, { n: 9, m: 5 });
       /* poche ventrale et cordons */
-      const po = [[-.17, 2.23, .3], [.17, 2.23, .3], [.26, 2.05, .335], [-.26, 2.05, .335]];
+      const po = [[-.17, 2.23, .272], [.17, 2.23, .272], [.26, 2.05, .3], [-.26, 2.05, .3]];
       q.plaque(po, nuance(c, 1.09));
       po.forEach((p, i) => { const n2 = po[(i + 1) % 4]; q.quad(p, [p[0], p[1], .22], [n2[0], n2[1], .22], n2, nuance(c, .72)); });
       for (const s of [-1, 1]) q.tube([[s * .075, 2.54, .15, .02], [s * .085, 2.38, .262, .018], [s * .09, 2.28, .27, .026]], 5, a, { o: { uni: 1 } });
@@ -220,6 +224,7 @@ window.ChibiPieces = (() => {
       });
       S.surOs(AVANT[k], q => {
         if (large) {
+          q.boule(0, 0, 0, .118, .118, .118, cfg.topCol, { n: 9, m: 6 });
           q.tube([[0, .02, 0, .115], [0, -L2 * .75, 0, .125], [0, -L2 - .01, 0, .12]], 9, cfg.topCol);
           q.tube([[0, -L2 + .06, 0, .132], [0, -L2 - .04, 0, .12]], 9, cfg.topAcc);
         } else q.tube([[0, .02, 0, .08], [0, -L2 * .35, 0, .088], [0, -L2 - .04, 0, .06]], 10, cfg.skin, { o: { lisse: 1 } });
@@ -263,7 +268,7 @@ window.ChibiPieces = (() => {
         q.tour([[Y_TETE + .3, .1, .1, -.08, s * .58], [Y_TETE + .18, .1, .1, -.08, s * .6]], 8, cfg.beltCol || "#C4544C");
         q.tour([[Y_TETE + .24, .13, .13, -.06, s * .66], [Y_TETE + .13, .13, .13, -.06, s * .7]], 9, cfg.beltCol || "#C4544C");
         meche(q, [[s * .57, .24, -.14, .09], [s * .86, .08, -.2, .19], [s * 1.08, -.34, -.2, .25], [s * 1.16, -.78, -.18, .2]], c, .55);
-        for (const [dx, dy, l] of [[-.24, -1.5, .15], [.06, -1.68, .17], [.36, -1.34, .14]]) meche(q, [[s * 1.12, -.6, -.19, l], [s * (1.16 + dx * .7), (dy - .6) * .5, -.17, l * .85], [s * (1.16 + dx), dy, -.15, .006]], dy < -1.6 ? f : c, .5);
+        for (const [dx, dy, l] of [[-.2, -1.34, .16], [.06, -1.48, .18], [.3, -1.2, .15]]) meche(q, [[s * 1.14, -.66, -.18, l], [s * (1.16 + dx * .6), (dy - .66) * .5, -.17, l * .95], [s * (1.16 + dx), dy, -.15, .006]], dy < -1.45 ? f : c, .5);
         meche(q, [[s * .5, .18, .14, .09], [s * .6, -.3, .22, .08], [s * .56, -.8, .24, .005]], clair);
       } else if (st === "macarons") {
         const r = (cfg.macaronR || .18) * 1.45;
@@ -292,6 +297,7 @@ window.ChibiPieces = (() => {
 
   /* ═══ Couvre-chefs : gros, posés bas sur le front ═══ */
   function chapeau(q, cfg) {
+    q.grain = 2.1;
     const c = cfg.hatMain, a = cfg.hatAcc, H = cfg.hat, Y = Y_TETE;
     const dome = (col, k = 1) => q.tour([[1.02, .14, .13], [.95, .36, .32], [.82, .53, .48], [.6, .65, .57], [.36, .68, .6], [.2, .66, .59]].map(([y, x, z]) => [Y + y * k + (1 - k) * .2, x, z, -.02]), 16, col, { carre: .9, bouts: [1, 1] });
     const bord = (col, y = .24, x = .705, z = .63, h = .1) => q.tour([[Y + y + h, x - .03, z - .03, -.02], [Y + y + h * .6, x, z, -.02], [Y + y - h * .6, x, z, -.02], [Y + y - h, x - .06, z - .06, -.02]], 18, col, { carre: .9 });
@@ -306,8 +312,10 @@ window.ChibiPieces = (() => {
     const croix = (x, y, z, s) => { q.boule(x, y, z, s, s, s * .42, BLANC, { n: 10, m: 6 }); for (const r of [.785, -.785]) q.dans(M.chaine(M.t(x, y, z + s * .44), M.rz(r)), b => b.boite(0, 0, 0, s * 1.75, s * .36, .07, "#6A4A40")); };
     const yeux = (y, z, e = .23) => { for (const s of [-1, 1]) q.boule(s * e, Y + y, z, .08, .085, .055, "#3E2C2A", { n: 8, m: 5 }); };
     const oreille = (x, y, l, larg, inclin, ext, int) => q.dans(M.chaine(M.t(x, Y + y, -.04), M.rz(inclin)), b => {
-      b.tube([[0, -.08, 0, larg * .45, .45], [0, l * .25, 0, larg * .72, .22], [0, l * .55, 0, larg, .18], [0, l * .8, 0, larg * .82, .19], [0, l * .95, 0, larg * .46, .24], [0, l * 1.03, 0, .02, .3]], 12, ext);
+      const g0 = b.grain; b.grain = .6;
+      b.tube([[0, -.08, 0, larg * .45, .45], [0, l * .22, 0, larg * .7, .22], [0, l * .5, 0, larg * .98, .18], [0, l * .73, 0, larg, .18], [0, l * .9, 0, larg * .82, .2], [0, l * .99, 0, larg * .52, .22], [0, l * 1.02, 0, larg * .2, .22]], 12, ext);
       b.tube([[0, l * .2, larg * .28, larg * .35, .2], [0, l * .65, larg * .26, larg * .66, .16], [0, l * .9, larg * .22, .02, .3]], 9, int);
+      b.grain = g0;
     });
     if (H === "lapin") {
       dome(c);
@@ -325,11 +333,12 @@ window.ChibiPieces = (() => {
       });
     } else if (H === "ours" || H === "renard") {
       capuche(c);
+      q.boule(0, Y + .5, 0, .72, .46, .66, c, { n: 14, m: 7 });
       for (const s of [-1, 1]) {
         if (H === "ours") { q.boule(s * .57, Y + .99, -.04, .28, .28, .15, c, { n: 11, m: 6 }); q.boule(s * .57, Y + .98, .095, .13, .13, .05, nuance(c, .8), { n: 9, m: 4 }); }
         else oreille(s * .42, .82, .62, .22, -s * .45, c, a);
       }
-      yeux(.68, .63, .25);
+      yeux(.68, .66, .26);
       q.boule(0, Y + .45, .66, .29, .19, .12, a, { n: 11, m: 6 });
       q.boule(0, Y + .51, .79, .095, .065, .045, "#4A302C", { n: 8, m: 4 });
     } else if (H === "beret") {
@@ -353,7 +362,10 @@ window.ChibiPieces = (() => {
         T([[.47, 1.035], [.42, 1.1], [.3, 1.1], [.23, 1.01]], nuance(c, .76), [0, 0]);
         T([[.24, 1.01], [.38, .62], [.4, .4]], nuance(a, .9), [0, 0]);
         for (const [x, y, z, r] of [[-.14, .9, .88, .23], [.68, .82, .6, .18], [-.82, .74, .42, .2], [.34, 1.28, .4, .19], [-.52, 1.2, -.2, .18], [.88, .76, -.34, .2], [-.12, 1.22, -.54, .19], [.6, .55, .84, .13], [-.68, .55, .78, .12], [0, .78, -.92, .2]])
-          q.boule(x * .985, Y + y, z * .97, r * .95, r * .8, r * .32, a, { n: 9, m: 4 });
+          {
+          const t = Math.atan2(x, z), e = Math.atan2(y - .55, Math.hypot(x, z));
+          q.dans(M.chaine(M.t(x * .975, Y + y, z * .955), M.ry(t), M.rx(-e)), b => b.boule(0, 0, 0, r * (r > .18 ? 1.2 : .85), r * (r > .18 ? 1.15 : .85), r * .14, a, { n: 11, m: 4 }));
+        }
       });
     } else if (H === "astro") {
       q.tour([[1.04, .18], [.94, .48], [.66, .68], [.34, .72], [.2, .69]].map(([y, x]) => [Y + y, x, x * .9, -.03]), 16, c);
@@ -407,6 +419,7 @@ window.ChibiPieces = (() => {
       q.visage = null; q.eclat = 1;
       cheveux(q, cfg);
       if (cfg.hat && cfg.hat !== "rien") chapeau(q, cfg);
+      q.grain = 1;
     });
 
     /* gestes : on tient chaque attitude 2,2 s, avec un passage d'un quart de seconde */
@@ -447,7 +460,7 @@ window.ChibiPieces = (() => {
     },
     {
       nom: "Chaton >_<", skin: "#C98F72", expr: "blase", eyeCol: "#77744C",
-      hat: "chat", hatMain: "#D9757C", hatAcc: "#EFB2AC", hatBot: "#DF747E",
+      hat: "chat", hatMain: "#E28A8C", hatAcc: "#F4C8BC", hatBot: "#DF747E",
       hair: "carre", hairCol: "#4A5578",
       top: "hoodie", topCol: "#C9AE97", topAcc: "#EFE4D6", bottom: "short", botCol: "#687288", beltCol: "#8A90A4",
       hands: "moufles", handCol: "#7C78A8", pose: "a",
@@ -455,10 +468,10 @@ window.ChibiPieces = (() => {
     },
     {
       nom: "Béret Soleil", skin: "#DFA98E", expr: "clos", eyeCol: "#77744C",
-      hat: "beret", hatMain: "#DC9A38", hatAcc: "#E8B858",
+      hat: "beret", hatMain: "#E4A844", hatAcc: "#F0CC78",
       hair: "tresses", hairCol: "#E2D9CC",
       top: "robe", topCol: "#557A9C", topAcc: "#C9D4DC", bottom: "short", botCol: "#557A9C",
-      hands: "nues", handCol: "#F9E0CA", pose: "timide",
+      hands: "nues", handCol: "#EBB698", pose: "timide",
       shoeMain: "#628CB4", shoeSole: "#D8CCB8", shoeBot: "#96765C", shoeTongue: "#7AA0C0", sock: "#8A6450", cuff: "#D8CBB2"
     },
     {
@@ -486,11 +499,11 @@ window.ChibiPieces = (() => {
       shoeMain: "#E4B438", shoeSole: "#E8948C", shoeBot: "#7C74AC", shoeTongue: "#E8C050", sock: "#635C94", cuff: "#9C94C4"
     },
     {
-      nom: "Sorcière Étoile", skin: "#F9E2CE", expr: "kawaii", eyeCol: "#6E52A8",
+      nom: "Sorcière Étoile", skin: "#EDBA9C", expr: "kawaii", eyeCol: "#6E52A8",
       hat: "sorciere", hatMain: "#4A446E", hatAcc: "#F2CA5A",
       hair: "long", hairCol: "#E8A6C4",
       top: "robe", topCol: "#5C5488", topAcc: "#F4D478", bottom: "jupe", botCol: "#4A446E",
-      hands: "nues", handCol: "#F9E2CE", pose: "coucou", back: "cape",
+      hands: "nues", handCol: "#EDBA9C", pose: "coucou", back: "cape",
       shoeMain: "#524A7A", shoeSole: "#F0EAE0", shoeBot: "#3A3458", shoeTongue: "#F2CA5A", sock: "#C6B6E4"
     },
     {
@@ -502,15 +515,15 @@ window.ChibiPieces = (() => {
       shoeMain: "#48C8C4", shoeSole: "#ECEAE6", shoeBot: "#344058", shoeTongue: "#F6D458", sock: "#3A4864"
     },
     {
-      nom: "Fée Royale", skin: "#F9E0CA", expr: "kawaii", eyeCol: "#D87A96",
+      nom: "Fée Royale", skin: "#EBB698", expr: "kawaii", eyeCol: "#D87A96",
       hat: "couronne", hatMain: "#F4CC58", hatAcc: "#EC6E94",
       hair: "couettes", hairCol: "#F6E2A2",
       top: "robe", topCol: "#F4B4CC", topAcc: "#FFF8F0", bottom: "jupe", botCol: "#F4B4CC",
-      hands: "nues", handCol: "#F9E0CA", pose: "joyeux", back: "ailes",
+      hands: "nues", handCol: "#EBB698", pose: "joyeux", back: "ailes",
       shoeMain: "#F098B4", shoeSole: "#FFF8F2", shoeBot: "#C67E9A", shoeTongue: "#F4CC58", sock: "#F8DCE6"
     },
     {
-      nom: "Kitsune Renard", skin: "#F8DEC6", expr: "clos", eyeCol: "#8C4838",
+      nom: "Kitsune Renard", skin: "#E8B294", expr: "clos", eyeCol: "#8C4838",
       hat: "renard", hatMain: "#E07850", hatAcc: "#FAF4EA",
       hair: "carre", hairCol: "#362C3A",
       top: "robe", topCol: "#FAF2E6", topAcc: "#D85848", collar: true, bottom: "jupe", botCol: "#D85848",
@@ -526,7 +539,7 @@ window.ChibiPieces = (() => {
       shoeMain: "#7898C4", shoeSole: "#F8FAFC", shoeBot: "#485E84", shoeTongue: "#FF98B4", sock: "#DCE8F4"
     },
     {
-      nom: "Diablotin Lilas", skin: "#F9DEC8", expr: "xd", eyeCol: "#6A4C8C",
+      nom: "Diablotin Lilas", skin: "#E9B092", expr: "xd", eyeCol: "#6A4C8C",
       hat: "cornes", hatMain: "#645888", hatAcc: "#F6D8E8",
       hair: "couettes", hairCol: "#E4B2D8",
       top: "crop", topCol: "#524874", topAcc: "#F49EB8", bottom: "jupe", botCol: "#8C7CB4", beltCol: "#F49EB8",
@@ -555,7 +568,7 @@ window.ChibiPieces = (() => {
     ["#ECE6DC","#A46444","#789E90","#628CAE","#CEBC9C"],
     ["#F29A7E","#4E6482","#78B8B0","#F2D478","#645878"]
   ];
-  const SKINS = ["#F9E0CA", "#F8DEC6", "#EAC0A2", "#C99272", "#BC8264"];
+  const SKINS = ["#EBB698", "#E8B294", "#EAC0A2", "#C99272", "#BC8264"];
 
   function randomConfig() {
     const pick = a => a[Math.floor(Math.random() * a.length)];

@@ -40,11 +40,12 @@ window.ChibiMoteur = (() => {
       let P = [a, b, c].map(p => M.point(this.mat, p));
       /* sommets légèrement bousculés : même point, même décalage, donc aucune fente */
       const amp = uni ? 0 : .014 * this.grain;
+      const g1 = Math.min(1, this.grain);
       P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
       const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), base = hex(couleur).map(v => v * (this.eclat || 1));
-      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .025 * this.grain;
-      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 4), Math.floor(g[1] * 4), Math.floor(g[2] * 4)) - .5) * .12 * this.grain;
-      const chaud = uni ? 0 : (hasard(Math.floor(g[2] * 4), Math.floor(g[0] * 4), Math.floor(g[1] * 4)) - .5) * .11 * this.grain;
+      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .05 * g1;
+      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 4), Math.floor(g[1] * 4), Math.floor(g[2] * 4)) - .5) * .15 * g1;
+      const chaud = uni ? 0 : (hasard(Math.floor(g[2] * 4), Math.floor(g[0] * 4), Math.floor(g[1] * 4)) - .5) * .11 * g1;
       const rgb = [clamp(base[0] * (1 + fin + tache + chaud), 0, 1), clamp(base[1] * (1 + fin + tache), 0, 1), clamp(base[2] * (1 + fin + tache - chaud), 0, 1)];
       [a, b, c].forEach((source, i) => {
         const p = P[i], d = deg ? .87 + .22 * clamp((source[1] - deg[0]) / (deg[1] - deg[0] || 1), 0, 1) : 1;
@@ -155,10 +156,10 @@ window.ChibiMoteur = (() => {
     teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
-    vec3 lum = mix(vec3(.78, .74, .87), vec3(1.08, 1.04, .98), l);
+    vec3 lum = mix(vec3(.75, .69, .80), vec3(1.09, 1.04, .97), l);
     lum *= mix(vec3(.92, .88, .93), vec3(1.04), n.y * .5 + .5);
     vec3 r = teinte * mix(lum, vec3(1.), peint * .82);
-    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .93) * .93 + .052;
+    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .98) * .955 + .028;
     r = min(r, vec3(.95, .935, .92));
     c = vec4(r, 1.);
   }`;
@@ -176,7 +177,7 @@ window.ChibiMoteur = (() => {
   in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec3 uPieds; out vec4 c;
   ${OMBRE}
   void main(){
-    float portee = (1. - ombre(vLum, .002, .0016)) * .8 * smoothstep(2.2, 1.3, length(vPos.xz));
+    float portee = (1. - ombre(vLum, .002, .0034)) * .82 * smoothstep(2.2, 1.3, length(vPos.xz));
     float a = length((vPos.xz - vec2(-uPieds.x, uPieds.z)) / vec2(.6, .66)), b = length((vPos.xz - vec2(uPieds.x, uPieds.z)) / vec2(.6, .66));
     float contact = max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)) * .3 * (1. - uPieds.y);
     float al = max(portee, contact);
