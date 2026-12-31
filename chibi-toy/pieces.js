@@ -1,578 +1,286 @@
-/* ════ Chibi-Toy V9 — Architecture Zéro-Clipping & Haute Précision Anime ════
-   Hiérarchie stricte des couches sur la tête :
-     1. Tête (R = 0.44) + Visage 512×512 (R = 0.446)
-     2. Coque de cheveux + frange en rubans courbes (R = 0.485, s'arrête AU-DESSUS des yeux !)
-     3. Chapeau chunky (R = 0.545+, emboîte proprement AU-DESSUS de la frange, zéro traversée !)
-   Aucune collision bras/cheveux, membres fins & élégants, sneakers haute définition. */
+/* ════ Figurines ════
+   D'après reference/04 à 08 : grosse tête, grosses moufles, grosses baskets, jambes fines,
+   visage en pixels nets et de vraies poses. Construites avec le moteur de la galerie (DS.Mod). */
 window.ChibiPieces = (() => {
-  const { Builder, mat4 } = ChibiMoteur;
+  const TAU = Math.PI * 2;
+  const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const nuance = (c, k) => "#" + hx(c).map(v => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, "0")).join("");
 
-  /* ── Visages 2D Canvas 512×512 haute netteté (zéro pixelisation, dessin anime propre) ── */
-  const faceCache = new Map();
-  function makeFace(expr, eyeCol = "#8A6E40") {
-    const key = expr + "_" + eyeCol;
-    if (faceCache.has(key)) return faceCache.get(key);
-    const cv = document.createElement("canvas");
-    cv.width = 512; cv.height = 512;
-    const g = cv.getContext("2d");
-    g.clearRect(0, 0, 512, 512);
+  /* ── Visages : deux yeux de 5 × 5 pixels. o = encre, c = iris, w = reflet, b = blanc ── */
+  const YEUX = {
+    blase:   ["ooooo", "obccb", "bbccb", ".....", "....."],
+    kawaii:  [".ooo.", "owcco", "occco", "occwo", ".ooo."],
+    surpris: [".ooo.", "obbbo", "obcbo", "obbbo", ".ooo."],
+    clos:    [".....", ".....", "o...o", ".ooo.", "....."],
+    xd:      ["oo...", "..oo.", "....o", "..oo.", "oo..."],
+    xd_open: ["oo...", "..oo.", "....o", "..oo.", "oo..."]
+  };
+  const BOUCHES = { blase: ["ooo"], kawaii: ["o.o", ".o."], surpris: [".o.", ".o."], clos: ["o.o", ".o."], xd: [".oo.", "o..o"], xd_open: ["oooo", "orro", ".oo."] };
 
-    /* Blush rose pêche doux sous les yeux (très anime) */
-    for (const cx of [108, 404]) {
-      const gr = g.createRadialGradient(cx, 336, 8, cx, 336, 68);
-      gr.addColorStop(0, "rgba(244, 134, 148, 0.55)");
-      gr.addColorStop(1, "rgba(244, 134, 148, 0)");
-      g.fillStyle = gr;
-      g.beginPath(); g.arc(cx, 336, 68, 0, Math.PI * 2); g.fill();
-    }
-
-    g.lineCap = "round"; g.lineJoin = "round";
-
-    if (expr === "blase") {
-      /* Grands yeux demi-clos anime (+35 % plus grands, plus bas & plus écartés comme la réf !) */
-      for (const s of [-1, 1]) {
-        const cx = 256 + s * 124, cy = 324;
-        g.save();
-        g.fillStyle = "#FFFDFC";
-        g.beginPath();
-        g.moveTo(cx - 78, cy - 22);
-        g.lineTo(cx + 78, cy - 22);
-        g.quadraticCurveTo(cx + 80, cy + 72, cx, cy + 76);
-        g.quadraticCurveTo(cx - 80, cy + 72, cx - 78, cy - 22);
-        g.closePath();
-        g.fill();
-        g.clip();
-
-        const ig = g.createLinearGradient(cx, cy - 18, cx, cy + 72);
-        ig.addColorStop(0, "#241E22");
-        ig.addColorStop(0.45, eyeCol);
-        ig.addColorStop(1, "#ECD8AE");
-        g.fillStyle = ig;
-        g.beginPath(); g.ellipse(cx, cy + 20, 54, 56, 0, 0, Math.PI * 2); g.fill();
-
-        g.fillStyle = "#1E1922";
-        g.beginPath(); g.ellipse(cx, cy + 22, 24, 26, 0, 0, Math.PI * 2); g.fill();
-
-        g.fillStyle = "#FFFFFF";
-        g.beginPath(); g.arc(cx - 22, cy + 6, 17, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(cx + 20, cy + 44, 8, 0, Math.PI * 2); g.fill();
-        g.restore();
-
-        g.fillStyle = "#2A222C";
-        g.beginPath();
-        g.moveTo(cx - 88, cy - 36);
-        g.lineTo(cx + 88, cy - 36);
-        g.lineTo(cx + 82, cy - 4);
-        g.lineTo(cx - 82, cy - 4);
-        g.closePath();
-        g.fill();
-
-        g.strokeStyle = "rgba(60, 48, 58, 0.55)";
-        g.lineWidth = 6;
-        g.beginPath();
-        g.moveTo(cx - 56, cy + 74);
-        g.quadraticCurveTo(cx, cy + 80, cx + 56, cy + 74);
-        g.stroke();
-      }
-      g.strokeStyle = "#5A4046"; g.lineWidth = 8;
-      g.beginPath(); g.moveTo(234, 424); g.quadraticCurveTo(256, 418, 278, 424); g.stroke();
-
-    } else if (expr === "xd" || expr === "xd_open") {
-      /* Chevrons >_< grands, écartés et bien épais (1.5×) */
-      g.strokeStyle = "#2C222E"; g.lineWidth = 28;
-      g.beginPath(); g.moveTo(64, 276); g.lineTo(190, 326); g.lineTo(64, 376); g.stroke();
-      g.beginPath(); g.moveTo(448, 276); g.lineTo(322, 326); g.lineTo(448, 376); g.stroke();
-      if (expr === "xd_open") {
-        g.fillStyle = "#F06A7E";
-        g.strokeStyle = "#48242C"; g.lineWidth = 9;
-        g.beginPath();
-        g.moveTo(212, 404);
-        g.quadraticCurveTo(256, 394, 300, 404);
-        g.quadraticCurveTo(256, 460, 212, 404);
-        g.fill(); g.stroke();
-      } else {
-        g.strokeStyle = "#5E424A"; g.lineWidth = 10;
-        g.beginPath();
-        g.moveTo(222, 418);
-        g.quadraticCurveTo(239, 408, 256, 418);
-        g.quadraticCurveTo(273, 408, 290, 418);
-        g.stroke();
-      }
-
-    } else if (expr === "clos") {
-      /* Yeux fermés paisibles plus larges & plus bas */
-      g.strokeStyle = "#42323A"; g.lineWidth = 16;
-      for (const s of [-1, 1]) {
-        const cx = 256 + s * 124;
-        g.beginPath();
-        g.moveTo(cx - 66, 318);
-        g.quadraticCurveTo(cx, 372, cx + 66, 318);
-        g.stroke();
-        g.lineWidth = 9;
-        g.beginPath();
-        g.moveTo(cx + s * 62, 328);
-        g.lineTo(cx + s * 78, 316);
-        g.stroke();
-        g.lineWidth = 16;
-      }
-      g.lineWidth = 9;
-      g.beginPath(); g.arc(256, 414, 15, 0.2, Math.PI - 0.2); g.stroke();
-
-    } else if (expr === "surpris") {
-      /* Grands yeux ronds blancs O_O bien écartés */
-      for (const s of [-1, 1]) {
-        const cx = 256 + s * 124, cy = 326;
-        g.fillStyle = "#FFFFFF";
-        g.strokeStyle = "#36201E"; g.lineWidth = 15;
-        g.beginPath(); g.arc(cx, cy, 66, 0, Math.PI * 2); g.fill(); g.stroke();
-      }
-      g.fillStyle = "#3A2226";
-      g.beginPath(); g.arc(256, 422, 16, 0, Math.PI * 2); g.fill();
-
-    } else {
-      /* Grands yeux kawaii brillants */
-      for (const s of [-1, 1]) {
-        const cx = 256 + s * 124, cy = 322;
-        g.fillStyle = "#261E2C";
-        g.beginPath(); g.ellipse(cx, cy, 58, 70, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = eyeCol;
-        g.beginPath(); g.ellipse(cx, cy + 10, 42, 50, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = "#FFFFFF";
-        g.beginPath(); g.arc(cx - 18, cy - 20, 18, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(cx + 16, cy + 20, 9, 0, Math.PI * 2); g.fill();
-      }
-      g.strokeStyle = "#48343E"; g.lineWidth = 10;
-      g.beginPath(); g.arc(256, 418, 18, 0.2, Math.PI - 0.2); g.stroke();
-    }
-
-    faceCache.set(key, cv);
-    return cv;
+  function visage(q, cfg, z) {
+    const u = .042, iris = cfg.eyeCol || "#6A5A70";
+    const COUL = { o: "#2C1E30", c: iris, w: "#FFFFFF", b: "#FFF8F4", r: "#E0647A" };
+    const pixel = (ch, x, y, k = 0) => q.peint(COUL[ch], "lueur").boite(x, y, z + k, u, u, .012);
+    for (const s of [-1, 1]) YEUX[cfg.expr || "blase"].forEach((ligne, j) => [...ligne].forEach((ch, i) => {
+      if (ch === ".") return;
+      pixel(ch, s * .155 + (i - 2) * u * -s, .05 - j * u);
+    }));
+    const b = BOUCHES[cfg.expr || "blase"];
+    b.forEach((ligne, j) => [...ligne].forEach((ch, i) => { if (ch !== ".") pixel(ch, (i - (ligne.length - 1) / 2) * u, -.2 - j * u); }));
+    q.peint("#F4949C", "lueur");
+    for (const s of [-1, 1]) q.boite(s * .235, -.155, z - .002, u * 2, u, .012);
   }
 
-  /* ── Helper : Ruban de frange courbe qui suit la surface du crâne (R = 0.485, ZERO CLIPPING !) ── */
-  function hairStrand(B, Mhead, th0, th1, yTop, yBot, rTop, rBot, colorHex) {
-    /* Construit une mèche plate triangulaire/trapézoïdale incurvée autour de la tête (épaisseur 0.032) */
-    const midTh = (th0 + th1) * 0.5;
-    const pt = (th, y, r) => Builder.xform([Math.sin(th) * r, y, Math.cos(th) * r], Mhead);
-    const aO = pt(th0, yTop, rTop), bO = pt(th1, yTop, rTop), cO = pt(midTh, yBot, rBot);
-    const aI = pt(th0, yTop, rTop - 0.032), bI = pt(th1, yTop, rTop - 0.032), cI = pt(midTh, yBot, rBot - 0.025);
-    /* Face avant + épaisseur latérale + face arrière */
-    B.tri(aO, cO, bO, colorHex);
-    B.tri(aI, bI, cI, colorHex);
-    B.quad(aO, aI, cI, cO, colorHex);
-    B.quad(bO, cO, cI, bI, colorHex);
+  /* ── Tête : facettes larges et face plate, comme un jouet ── */
+  const PROFIL = [[-.25, .36], [.25, .36], [.39, .23], [.42, -.06], [.3, -.32], [0, -.39], [-.3, -.32], [-.42, -.06], [-.39, .23]];
+  function coque(q, niveaux, profil = PROFIL) {
+    const P = ([y, k, kz = k, dz = 0], i) => [profil[i % profil.length][0] * k, y, profil[i % profil.length][1] * kz + dz];
+    for (let n = 0; n < niveaux.length - 1; n++) for (let i = 0; i < profil.length; i++) {
+      const a = P(niveaux[n], i), b = P(niveaux[n], i + 1), c = P(niveaux[n + 1], i + 1), d = P(niveaux[n + 1], i);
+      q.tri(a, b, c).tri(a, c, d);
+    }
+    for (let i = 1; i < profil.length - 1; i++) { q.tri(P(niveaux[0], 0), P(niveaux[0], i + 1), P(niveaux[0], i)); const t = niveaux[niveaux.length - 1]; q.tri(P(t, 0), P(t, i), P(t, i + 1)); }
   }
 
-  /* ── Sneakers MASSIVES A-stance (yaw 11°, vraie boucle carrée creuse blanche □) ── */
-  function buildSneaker(B, side, cfg, Mleg) {
-    const x0 = side * 0.31, y0 = 0.0;
-    const baseM = mat4.mul(Mleg, mat4.trs([x0, y0, 0.06], 0, side * 0.19, 0, [1.08, 1.16, 1.18]));
-    const cMain = cfg.shoeMain, cSole = cfg.shoeSole || "#EFECE4", cBot = cfg.shoeBot || cMain, cTongue = cfg.shoeTongue || "#F2C864", cSock = cfg.sock || "#8AA8C0";
+  /* ── Coiffures ── */
+  function cheveux(q, cfg) {
+    const c = cfg.hairCol, clair = nuance(c, 1.14), st = cfg.hair;
+    q.peint(c, "poil", { haut: clair, e: 1.6 });
+    /* calotte et nuque : derrière le plan du visage */
+    const ARRIERE = [[-.43, .12], [.43, .12], [.46, -.08], [.34, -.38], [0, -.46], [-.34, -.38], [-.46, -.08]];
+    coque(q, [[-.22, .92], [.02, 1.02], [.3, 1.0]], ARRIERE);
+    coque(q, [[.2, 1.08], [.34, .98], [.44, .72], [.48, .3]]);
+    /* frange en mèches pointues qui s'arrête au-dessus des yeux, et deux mèches de tempe */
+    const meche = (x0, x1, y, bas, z) => { q.tri([x0, y, z], [(x0 + x1) / 2, bas, z + .012], [x1, y, z]); };
+    [[-.38, -.22, .1], [-.24, -.08, .14], [-.1, .08, .11], [.05, .22, .15], [.19, .38, .1]].forEach(([a, b, bas]) => meche(a, b, .27, bas, .392));
+    q.boite(0, .25, .365, .76, .09, .05);
+    for (const s of [-1, 1]) q.membre([[s * .4, .26, .22, .085], [s * .43, .02, .28, .07], [s * .39, -.24, .3, .02]], 5);
 
-    B.lathe(mat4.mul(baseM, mat4.trs([0, 0, 0.05])), [
-      [0.18, 0.28, 0.40], [0.10, 0.29, 0.41], [0.05, 0.28, 0.39], [0.005, 0.26, 0.36]
-    ], 10, (i, j) => j < 2 ? cSole : cBot, { o: { ao: (x, y) => y < 0.06 ? -0.10 : 0 } });
-
-    B.lathe(mat4.mul(baseM, mat4.trs([0, 0, 0.02])), [
-      [0.52, 0.18, 0.22], [0.36, 0.24, 0.30], [0.18, 0.27, 0.37]
-    ], 10, cMain);
-
-    B.ico(mat4.mul(baseM, mat4.trs([0, 0.24, 0.24])), 0.21, cMain, { subdiv: 1, scale: [1.18, 0.74, 0.94] });
-
-    for (const s2 of [-1, 1]) {
-      B.box(mat4.mul(baseM, mat4.trs([s2 * 0.23, 0.28, 0.04], 0, 0, s2 * -0.14)), 0.055, 0.17, 0.28, cSole);
-    }
-
-    B.box(mat4.mul(baseM, mat4.trs([0, 0.49, 0.18], 0.30, 0, 0)), 0.24, 0.30, 0.10, cTongue);
-
-    /* VRAIE boucle carrée creuse blanche □ bien avancée & contrastée face caméra ! */
-    const Mb = mat4.mul(baseM, mat4.trs([0, 0.35, 0.345], 0.20, 0, 0));
-    B.box(mat4.mul(Mb, mat4.trs([0,  0.092, 0])), 0.26, 0.062, 0.058, "#FFFFFF", { jitter: 0 });
-    B.box(mat4.mul(Mb, mat4.trs([0, -0.092, 0])), 0.26, 0.062, 0.058, "#FFFFFF", { jitter: 0 });
-    B.box(mat4.mul(Mb, mat4.trs([-0.10, 0, 0])), 0.062, 0.185, 0.058, "#FFFFFF", { jitter: 0 });
-    B.box(mat4.mul(Mb, mat4.trs([ 0.10, 0, 0])), 0.062, 0.185, 0.058, "#FFFFFF", { jitter: 0 });
-    B.box(mat4.mul(baseM, mat4.trs([0, 0.18, 0.39], 0.46, 0, 0)), 0.22, 0.09, 0.055, "#FFFFFF", { jitter: 0 });
-
-    /* Revers de chaussette plus fin & plus haut (-20 % diamètre) */
-    B.lathe(mat4.mul(baseM, mat4.trs([0, 0, -0.02])), [
-      [0.74, 0.12, 0.13], [0.64, 0.18, 0.19], [0.54, 0.19, 0.20], [0.48, 0.16, 0.18]
-    ], 10, cSock, { o: { ao: (x, y) => y < 0.52 ? -0.10 : 0 } });
-  }
-
-  /* ── Chapeaux couche externe (R >= 0.55, posés AU-DESSUS de la frange, ZERO CLIPPING !) ── */
-  function buildHat(B, Mhead, cfg) {
-    const hat = cfg.hat, c1 = cfg.hatMain, c2 = cfg.hatAcc || "#F4EFE6";
-    if (hat === "rien") return;
-
-    if (hat === "lapin") {
-      /* Bonnet lapin low-poly + 2 PATCHES BLANCS derrière les croix brunes (signature réf!) + longues oreilles */
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.32, -0.02])), 0.58, c1, { subdiv: 1, scale: [1.06, 0.78, 1.04], noise: 0.025 });
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.17, -0.01])), [
-        [0.16, 0.56, 0.54], [0.05, 0.59, 0.56], [-0.02, 0.54, 0.52]
-      ], 10, c1);
-      for (const s of [-1, 1]) {
-        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.42, 0.84, -0.04], -0.05, 0, s * -0.32)), 0.28, c1, { subdiv: 1, scale: [0.88, 1.48, 0.54], noise: 0.03 });
-        const Mp = mat4.mul(Mhead, mat4.trs([s * 0.30, 0.26, 0.51], 0, s * 0.36, 0));
-        B.ico(Mp, 0.19, "#F6F2EA", { subdiv: 1, scale: [1.05, 1.05, 0.28], o: { jitter: 0.01 } });
-        const Mc = mat4.mul(Mhead, mat4.trs([s * 0.31, 0.26, 0.555], 0, s * 0.36, 0));
-        B.box(Mc, 0.25, 0.085, 0.05, c2);
-        B.box(Mc, 0.085, 0.25, 0.05, c2);
-      }
-    } else if (hat === "chat") {
-      const c3 = cfg.hatBot || "#DF747E";
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.17, -0.02])), [
-        [0.60, 0.28, 0.26], [0.46, 0.50, 0.48], [0.28, 0.58, 0.55], [0.12, 0.60, 0.57], [-0.02, 0.54, 0.52]
-      ], 10, (i, j) => j === 2 ? c2 : (j === 3 ? c3 : c1));
-      for (const s of [-1, 1]) {
-        B.tube(Mhead, [
-          [s * 0.30, 0.54, 0.00, 0.21, 0.14],
-          [s * 0.40, 0.84, 0.02, 0.12, 0.08],
-          [s * 0.44, 0.96, 0.03, 0.03, 0.03]
-        ], 5, c1);
-      }
-    } else if (hat === "beret") {
-      const Mb = mat4.mul(Mhead, mat4.trs([-0.06, 0.40, -0.02], -0.10, 0.06, 0.18));
-      B.ico(Mb, 0.58, c1, { subdiv: 1, scale: [1.18, 0.66, 1.12], noise: 0.03 });
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.17, -0.01])), [
-        [0.14, 0.54, 0.52], [0.00, 0.52, 0.50]
-      ], 10, c1);
-      B.tube(Mb, [[0, 0.34, 0, 0.038], [0.04, 0.52, 0, 0.020]], 5, c1);
-    } else if (hat === "ours") {
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.34, -0.02])), 0.57, c1, { subdiv: 1, scale: [1.04, 0.88, 1.02], noise: 0.025 });
-      for (const s of [-1, 1]) {
-        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.44, 0.74, -0.02])), 0.22, c1, { subdiv: 1, noise: 0.02 });
-        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.24, 0.44, 0.54])), 0.046, "#342624", { subdiv: 0 });
-      }
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.38, 0.56])), 0.145, c2, { subdiv: 1, scale: [1.22, 0.90, 0.45] });
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.40, 0.62])), 0.048, "#4E3A34", { subdiv: 0, scale: [1.2, 0.82, 0.7] });
-    } else if (hat === "pompon") {
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.17, -0.02])), [
-        [0.58, 0.22, 0.22], [0.42, 0.49, 0.47], [0.24, 0.57, 0.55], [0.10, 0.60, 0.57], [-0.02, 0.54, 0.52]
-      ], 10, (i, j) => j >= 2 ? c2 : c1);
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.82, -0.02])), 0.23, c1, { subdiv: 1, noise: 0.06 });
-    } else if (hat === "champignon") {
-      const Mc = mat4.mul(Mhead, mat4.trs([-0.03, 0.32, -0.01], -0.05, 0, 0.14));
-      B.lathe(Mc, [
-        [0.86, 0.18, 0.18],
-        [0.72, 0.52, 0.50],
-        [0.46, 0.74, 0.71],
-        [0.14, 0.78, 0.74],
-        [-0.08, 0.70, 0.68],
-        [-0.18, 0.52, 0.50]
-      ], 11, (i, j) => j === 4 ? c2 : c1);
-      const spots = [
-        [ 0.00, 0.56, 0.63, -0.58,  0.00, 0.19],
-        [-0.50, 0.26, 0.54, -0.25, -0.68, 0.17],
-        [ 0.50, 0.26, 0.54, -0.25,  0.68, 0.17],
-        [-0.26, 0.64, -0.34, -0.82, -0.45, 0.15],
-        [ 0.26, 0.62, -0.36, -0.78,  0.48, 0.15]
-      ];
-      for (const [sx, sy, sz, rx, ry, sr] of spots) {
-        B.ico(mat4.mul(Mc, mat4.trs([sx, sy, sz], rx, ry, 0)), sr, c2, { subdiv: 1, scale: [1.0, 0.96, 0.26], o: { jitter: 0.01 } });
-      }
-    } else if (hat === "sorciere") {
-      /* Chapeau de sorcière pointu à large bord + ruban doré + pointe recourbée */
-      const Mw = mat4.mul(Mhead, mat4.trs([0, 0.24, -0.02], -0.08, 0, 0.06));
-      B.lathe(Mw, [[0.06, 0.88, 0.84], [0.00, 0.94, 0.90], [-0.05, 0.86, 0.82]], 16, c1);
-      B.tube(Mw, [
-        [0, 0.02, 0, 0.50, 0.48], [0, 0.16, 0, 0.46, 0.44],
-        [0.04, 0.48, -0.04, 0.30, 0.28], [0.14, 0.82, -0.10, 0.14, 0.13], [0.28, 1.06, -0.16, 0.03, 0.03]
-      ], 12, c1);
-      B.lathe(Mw, [[0.18, 0.47, 0.45], [0.06, 0.50, 0.48]], 14, c2);
-      B.box(mat4.mul(Mw, mat4.trs([0, 0.12, 0.48])), 0.16, 0.14, 0.06, "#F4CF58");
-    } else if (hat === "couronne") {
-      /* Couronne royale dorée à 6 pointes & gemmes */
-      const Mk = mat4.mul(Mhead, mat4.trs([0, 0.28, -0.01], -0.06, 0, 0));
-      B.lathe(Mk, [[0.22, 0.42, 0.40], [0.00, 0.38, 0.36]], 12, c1);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const px = Math.sin(a) * 0.39, pz = Math.cos(a) * 0.37;
-        B.tube(Mk, [[px, 0.18, pz, 0.08], [px * 1.06, 0.44, pz * 1.06, 0.02]], 5, c1);
-        B.ico(mat4.mul(Mk, mat4.trs([px * 1.06, 0.46, pz * 1.06])), 0.048, c2, { subdiv: 0 });
-      }
-      B.ico(mat4.mul(Mk, mat4.trs([0, 0.12, 0.41])), 0.065, c2, { subdiv: 0, scale: [0.9, 1.2, 0.6] });
-    } else if (hat === "casque") {
-      /* Casque audio cyber chunky avec arceau & écouteurs lumineux */
-      const Ma = mat4.mul(Mhead, mat4.trs([0, 0.04, 0.00]));
-      const arch = [];
-      for (let i = 0; i <= 10; i++) {
-        const t = -1 + (i / 10) * 2, ang = t * Math.PI * 0.46;
-        arch.push([Math.sin(ang) * 0.56, Math.cos(ang) * 0.56 + 0.02, 0.00, 0.075, 0.09]);
-      }
-      B.tube(Ma, arch, 8, c1);
-      for (const s of [-1, 1]) {
-        B.ico(mat4.mul(Ma, mat4.trs([s * 0.55, 0.02, 0.02])), 0.19, c1, { subdiv: 1, scale: [0.55, 1.15, 1.08] });
-        B.ico(mat4.mul(Ma, mat4.trs([s * 0.62, 0.02, 0.02])), 0.12, c2, { subdiv: 1, scale: [0.35, 0.92, 0.92] });
-      }
-    } else if (hat === "renard") {
-      /* Bonnet Kitsune facetté + grandes oreilles pointues bicolores + marquages blancs */
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.30, -0.02])), 0.57, c1, { subdiv: 1, scale: [1.05, 0.76, 1.03], noise: 0.025 });
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.16, -0.01])), [[0.14, 0.56, 0.54], [0.00, 0.58, 0.55]], 10, c2);
-      for (const s of [-1, 1]) {
-        const Me = mat4.mul(Mhead, mat4.trs([s * 0.40, 0.58, 0.02], -0.05, 0, s * -0.34));
-        B.tube(Me, [[0, 0, 0, 0.22, 0.12], [0, 0.26, 0, 0.15, 0.09], [0, 0.50, 0, 0.02, 0.02]], 4, c1);
-        B.tube(Me, [[0, 0.24, 0.03, 0.12, 0.07], [0, 0.51, 0.01, 0.022, 0.02]], 4, c2);
-        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.20, 0.30, 0.52])), 0.07, c2, { subdiv: 0, scale: [1.1, 0.7, 0.4] });
-      }
-    } else if (hat === "astro") {
-      /* Casque d'astronaute low-poly pastel avec visière panoramique & antenne */
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.28, -0.02])), 0.62, c1, { subdiv: 1, scale: [1.06, 0.88, 1.05], noise: 0.015 });
-      B.lathe(mat4.mul(Mhead, mat4.trs([0, 0.16, 0.04])), [[0.24, 0.58, 0.54], [0.04, 0.60, 0.56]], 10, "#2E354E");
-      B.box(mat4.mul(Mhead, mat4.trs([-0.18, 0.32, 0.58], 0, -0.28, 0.15)), 0.14, 0.055, 0.03, "#FFFFFF", { jitter: 0 });
-      B.tube(Mhead, [[0, 0.78, -0.02, 0.035], [0, 1.04, -0.02, 0.025]], 5, c2);
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 1.08, -0.02])), 0.085, "#FF7A9E", { subdiv: 0 });
-    } else if (hat === "cornes") {
-      /* Bonnet diablotin pastel à petites cornes courbées facettées */
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.28, -0.02])), 0.56, c1, { subdiv: 1, scale: [1.05, 0.75, 1.03], noise: 0.025 });
-      for (const s of [-1, 1]) {
-        B.tube(Mhead, [
-          [s * 0.32, 0.50, 0.06, 0.12],
-          [s * 0.48, 0.74, 0.08, 0.08],
-          [s * 0.42, 0.96, 0.12, 0.02]
-        ], 5, c2);
-      }
-    }
-  }
-
-  /* ── Coque de cheveux + Frange en rubans courbes (R = 0.485 : JAMAIS DANS LES YEUX NI DANS LE BONNET !) ── */
-  function buildHair(B, Mhead, cfg, time) {
-    const style = cfg.hair, c = cfg.hairCol;
-    const sway = Math.sin(time * 2.1) * 0.03;
-
-    /* 1. Coque arrière & côtés du crâne (légèrement plus large que la tête R=0.45, sous le chapeau R=0.55) */
-    B.ico(mat4.mul(Mhead, mat4.trs([0, 0.05, -0.06])), 0.485, c, { subdiv: 2, scale: [1.05, 0.96, 1.02] });
-
-    /* 2. Bandeau continu de frange (zéro fente de peau en haut du front) + 7 pointes courbes */
-    B.lathe(Mhead, [[0.28, 0.495, 0.478], [0.16, 0.506, 0.495]], 16, c, { capTop: false, capBot: false });
-    const bangs = [
-      [-0.82, -0.44, 0.20, -0.24, 0.502, 0.478], /* mèche latérale gauche (sidelock) */
-      [-0.52, -0.22, 0.20,  0.04, 0.508, 0.496],
-      [-0.30, -0.02, 0.20,  0.06, 0.512, 0.502],
-      [-0.12,  0.12, 0.20,  0.04, 0.514, 0.504], /* mèche centrale */
-      [ 0.02,  0.30, 0.20,  0.06, 0.512, 0.502],
-      [ 0.22,  0.52, 0.20,  0.04, 0.508, 0.496],
-      [ 0.44,  0.82, 0.20, -0.24, 0.502, 0.478]  /* mèche latérale droite (sidelock) */
-    ];
-    for (const [t0, t1, yt, yb, rt, rb] of bangs) {
-      hairStrand(B, Mhead, t0, t1, yt, yb, rt, rb, c);
-    }
-
-    /* 3. Coiffures arrière / côtés (positions garanties SANS collision avec les bras/chignons) */
-    if (style === "couettes") {
-      /* Gauche : 3 mèches effilées en éventail vers l'extérieur (derrière le bras gauche) */
-      B.tube(Mhead, [[-0.46, 0.06, -0.08, 0.13, 0.11], [-0.74 + sway, -0.34, -0.14, 0.17, 0.12], [-1.06 + sway * 1.5, -0.84, -0.16, 0.15, 0.10], [-1.24 + sway * 1.8, -1.04, -0.16, 0.025, 0.025]], 6, c);
-      B.tube(Mhead, [[-0.48, 0.02, -0.02, 0.10, 0.08], [-0.68 + sway, -0.44, -0.08, 0.12, 0.09], [-0.88 + sway * 1.3, -0.88, -0.10, 0.02, 0.02]], 5, c);
-      B.tube(Mhead, [[-0.44, 0.00, -0.16, 0.10, 0.08], [-0.84 + sway, -0.48, -0.20, 0.11, 0.08], [-1.10 + sway * 1.4, -0.76, -0.22, 0.02, 0.02]], 5, c);
-      /* Droite : ramenée près de l'épaule (derrière le bras droit levé -> ZÉRO COLLISION !) */
-      B.tube(Mhead, [[0.44, 0.06, -0.06, 0.13, 0.11], [0.50 + sway, -0.34, -0.04, 0.16, 0.12], [0.52 + sway * 1.3, -0.82, -0.04, 0.14, 0.10], [0.48 + sway * 1.5, -1.02, -0.04, 0.025, 0.025]], 6, c);
-      B.tube(Mhead, [[0.46, 0.02, 0.00, 0.09, 0.08], [0.44 + sway, -0.42, 0.02, 0.11, 0.08], [0.40 + sway, -0.74, 0.02, 0.02, 0.02]], 5, c);
-    } else if (style === "tresses") {
-      for (const s of [-1, 1]) {
-        for (let k = 0; k < 6; k++) {
-          const wave = Math.sin(k * 1.1) * 0.022;
-          const x = s * (0.44 + wave - k * 0.012) + sway * k * 0.12;
-          const y = 0.00 - k * 0.14;
-          const z = 0.08 + k * 0.024;
-          B.ico(mat4.mul(Mhead, mat4.trs([x, y, z])), 0.108 - k * 0.006, c, { subdiv: 0, scale: [1.0, 1.14, 0.90] });
-        }
-      }
-    } else if (style === "macarons") {
-      /* Chignons placés proprement sur les côtés-arrière (z=-0.08) + 2 fines mèches encadrant les joues */
-      const mr = cfg.macaronR || 0.22;
-      for (const s of [-1, 1]) {
-        B.ico(mat4.mul(Mhead, mat4.trs([s * 0.58, -0.10, -0.08])), mr, c, { subdiv: 2, noise: 0.025 });
-        B.tube(Mhead, [
-          [s * 0.44,  0.08, 0.14, 0.055, 0.045],
-          [s * 0.47, -0.14, 0.16, 0.052, 0.042],
-          [s * 0.44, -0.36, 0.15, 0.018, 0.018]
-        ], 5, c);
-      }
-    } else if (style === "carre") {
-      for (const s of [-1, 1]) {
-        B.tube(Mhead, [
-          [s * 0.46, 0.10, -0.02, 0.11, 0.14],
-          [s * 0.49, -0.18, -0.02, 0.13, 0.16],
-          [s * 0.42, -0.34, 0.02, 0.055, 0.085]
-        ], 6, c);
-      }
-    } else if (style === "queue") {
-      /* Queue de cheval haute dynamique dans le dos */
-      B.ico(mat4.mul(Mhead, mat4.trs([0, 0.16, -0.52])), 0.11, cfg.hatAcc || "#F2ECE0", { subdiv: 1 });
-      B.tube(Mhead, [
-        [0, 0.16, -0.52, 0.13, 0.12],
-        [sway * 1.4, -0.12, -0.68, 0.20, 0.16],
-        [sway * 2.2, -0.56, -0.74, 0.18, 0.14],
-        [sway * 2.8, -0.98, -0.68, 0.03, 0.03]
-      ], 7, c);
-    } else if (style === "long") {
-      /* Cheveux longs ondulés tombant dans le dos (3 nappes fluides) */
-      for (const ox of [-0.26, 0, 0.26]) {
-        B.tube(Mhead, [
-          [ox, 0.06, -0.38, 0.18, 0.12],
-          [ox * 1.15 + sway, -0.36, -0.44, 0.21, 0.13],
-          [ox * 1.25 + sway * 1.6, -0.86, -0.46, 0.19, 0.11],
-          [ox * 1.2 + sway * 2.0, -1.16, -0.42, 0.04, 0.03]
-        ], 6, c);
-      }
-    }
-  }
-
-  /* ── Accessoire dorsal procédural (Ailes, Sac à dos, Cape) ── */
-  function buildBackAcc(B, Mbust, cfg, time) {
-    const back = cfg.back || "rien";
-    const c1 = cfg.hatMain || "#8A7EB8", c2 = cfg.hatAcc || "#F4EFE6";
-    const flap = Math.sin(time * 3.0) * 0.12;
-    if (back === "ailes") {
-      for (const s of [-1, 1]) {
-        const Mw = mat4.mul(Mbust, mat4.trs([s * 0.14, 0.36, -0.22], 0.12, s * (-0.35 + flap), s * 0.22));
-        B.ico(mat4.mul(Mw, mat4.trs([s * 0.32, 0.16, 0])), 0.28, c2, { subdiv: 1, scale: [1.55, 0.72, 0.18] });
-        B.ico(mat4.mul(Mw, mat4.trs([s * 0.26, -0.10, 0.01])), 0.20, c1, { subdiv: 1, scale: [1.35, 0.60, 0.16] });
-      }
-    } else if (back === "sac") {
-      const Ms = mat4.mul(Mbust, mat4.trs([0, 0.30, -0.28]));
-      B.ico(Ms, 0.28, c1, { subdiv: 1, scale: [1.05, 1.18, 0.68] });
-      B.box(mat4.mul(Ms, mat4.trs([0, -0.08, -0.16])), 0.32, 0.20, 0.10, c2);
-      B.box(mat4.mul(Ms, mat4.trs([0, 0.04, -0.20])), 0.10, 0.08, 0.06, "#F4CF58");
-    } else if (back === "cape") {
-      const sway = Math.sin(time * 2.2) * 0.06;
-      B.lathe(mat4.mul(Mbust, mat4.trs([0, 0.56, -0.16], 0.22 + sway, 0, 0)), [
-        [0.00, 0.26, 0.10], [-0.32, 0.44, 0.14], [-0.74, 0.60, 0.18]
-      ], 10, c1, { capTop: false, capBot: false });
-      B.ico(mat4.mul(Mbust, mat4.trs([0, 0.56, 0.16])), 0.075, "#F4CF58", { subdiv: 0 });
-    } else if (back === "queue_renard") {
-      const wag = Math.sin(time * 2.8) * 0.10;
-      const Mt = mat4.mul(Mbust, mat4.trs([0, 0.02, -0.18], 0, wag, 0));
-      B.tube(Mt, [[0, 0, 0, 0.10], [0.16, 0.12, -0.34, 0.22], [0.24, 0.34, -0.58, 0.19]], 7, c1);
-      B.tube(Mt, [[0.24, 0.34, -0.58, 0.19], [0.28, 0.54, -0.72, 0.03]], 7, c2);
-    }
-  }
-
-  /* ── Assemblage complet ── */
-  function buildCharacter(cfg, time = 0) {
-    const B = new Builder();
-    const skin = cfg.skin || "#FAE0C8";
-    const breath = Math.sin(time * 2.4) * 0.018;
-    const Mroot = mat4.trs([0, 0, 0]);
-    const Mbust = mat4.trs([0, 1.40 + breath, 0]);
-    const Mhead = mat4.trs([0, 2.18 + breath * 1.4, 0.02], Math.sin(time * 1.4) * 0.02, Math.sin(time * 0.9) * 0.03, 0);
-
-    /* 1. Jambes PLUS LONGUES en A-stance léger (+18 % écartement) + cœur rose net sur le genou */
     for (const s of [-1, 1]) {
-      B.tube(Mroot, [
-        [s * 0.145, 1.42, 0.00, 0.098, 0.095],
-        [s * 0.225, 1.06, 0.015, 0.086, 0.084],
-        [s * 0.305, 0.68, 0.025, 0.080, 0.078]
-      ], 8, skin, { o: { ao: (x, y) => y > 1.30 ? -0.07 : (y < 0.78 ? -0.06 : 0) } });
-      if (s === 1) {
-        B.box(mat4.trs([0.225, 1.02, 0.102], 0, 0, 0.78), 0.052, 0.052, 0.014, "#F69EB2", { jitter: 0 });
+      if (st === "couettes") {
+        q.peint(cfg.topAcc || "#F27BA8", "uni").boule(s * .46, .22, -.1, .075, .075, .075, 6);
+        q.peint(c, "poil", { haut: clair, e: 1.6 }).membre([[s * .46, .22, -.1, .1], [s * .7, .12, -.12, .19], [s * .78, -.2, -.1, .17], [s * .68, -.52, -.04, .09], [s * .78, -.68, 0, .012]], 6);
+      } else if (st === "macarons") {
+        const R = (cfg.macaronR || .18) * 1.05;
+        q.peint(c, "poil", { haut: clair, e: 1.6 }).boule(s * .46, .2, -.08, R, R, R, 7, { vif: 1 });
+        q.peint(cfg.topAcc || "#F27BA8", "uni").boule(s * .39, .2, -.08, .05, R * .8, R * .8, 7);
+      } else if (st === "tresses") {
+        for (let k = 0; k < 6; k++) q.peint(c, "poil", { haut: clair }).boule(s * (.44 + (k % 2) * .035), -.02 - k * .14, .06 - k * .008, .11 - k * .006, .095, .1 - k * .005, 6, { vif: 1 });
+        q.peint(cfg.topAcc || "#F27BA8", "uni").boule(s * .47, -.86, .02, .06, .045, .06, 6);
+        q.peint(c, "poil").membre([[s * .47, -.9, .02, .05], [s * .48, -1.04, .03, .008]], 5);
+      } else if (st === "carre") {
+        q.peint(c, "poil", { haut: clair, e: 1.6 }).membre([[s * .39, .2, 0, .14], [s * .46, -.14, .02, .16], [s * .4, -.38, .08, .06]], 6, { plat: 1.5 });
       }
-      buildSneaker(B, s, cfg, Mroot);
     }
+    q.peint(c, "poil", { haut: clair, e: 1.6 });
+    if (st === "carre") q.membre([[0, .1, -.34, .3], [0, -.28, -.34, .24], [0, -.4, -.3, .1]], 7, { plat: .6 });
+    if (st === "queue") { q.membre([[0, .34, -.36, .12], [0, .42, -.62, .2], [0, .08, -.78, .19], [0, -.4, -.66, .1], [0, -.66, -.74, .012]], 6); q.peint(cfg.topAcc || "#F27BA8", "uni").boule(0, .37, -.44, .09, .09, .07, 6); }
+    if (st === "long") for (const [x, l] of [[-.3, .9], [0, 1.04], [.3, .9]]) q.membre([[x * .9, .1, -.3, .19], [x * 1.25, -.34, -.34, .18], [x * 1.05, -.64, -.3, .14], [x * 1.3, -l, -.26, .015]], 6, { plat: .7 });
+  }
 
-    /* 2. Torse minuscule & délicat + petit cou fin avec AO sous le menton */
-    B.lathe(Mbust, [
-      [0.48, 0.084, 0.080],
-      [0.37, 0.180, 0.135],
-      [0.16, 0.140, 0.120],
-      [-0.04, 0.210, 0.160]
-    ], 8, skin, { o: { ao: (x, y) => y > 1.54 ? -0.14 : 0 } });
+  /* ── Couvre-chefs : posés au sommet du crâne (y = .3) ── */
+  function chapeau(q, cfg) {
+    const c = cfg.hatMain, a = cfg.hatAcc, H = cfg.hat;
+    const dome = (h = .62, tex = "laine") => { q.peint(c, tex, { e: 1.4 }); coque(q, [[.27, 1.17], [.42, 1.1], [h - .06, .82], [h, .4]]); };
+    const oreilles = (f) => [-1, 1].forEach(f);
+    const yeuxCousus = (y, z, col = "#3A2634") => [-1, 1].forEach(s => q.peint(col, "uni").boule(s * .17, y, z, .05, .055, .03, 6));
+    if (H === "lapin") {
+      dome(); oreilles(s => { q.peint(c, "laine").membre([[s * .2, .56, -.02, .09], [s * .3, .86, -.04, .15], [s * .36, 1.1, -.08, .08]], 6, { plat: .65 }); q.peint(a, "uni").membre([[s * .23, .64, .07, .035], [s * .31, .88, .07, .075], [s * .35, 1.04, .03, .03]], 5, { plat: .35 }); });
+      [-1, 1].forEach(s => { q.peint(a, "uni").boule(s * .2, .47, .4, .11, .11, .05, 8); q.peint("#6A4438", "uni").boite(s * .2, .455, .45, .12, .032, .02).boite(s * .2, .41, .45, .032, .12, .02); });
+    } else if (H === "chat") {
+      dome(); q.peint(a, "feutre", { e: 1.5 }); coque(q, [[.29, 1.2], [.38, 1.17]]);
+      oreilles(s => { q.peint(c, "laine").loft([[.5, .17, .1, s * .3, 0], [.68, .09, .06, s * .36, 0], [.84, 0, 0, s * .4, 0]], 4, { vif: 1 }); q.peint(a, "uni").loft([[.55, .08, .02, s * .31, .09], [.74, 0, 0, s * .37, .04]], 4, { vif: 1 }); });
+    } else if (H === "ours" || H === "renard") {
+      dome(.66);
+      oreilles(s => {
+        if (H === "ours") { q.peint(c, "laine").boule(s * .34, .64, -.04, .17, .17, .1, 7, { vif: 1 }); q.peint(a, "uni").boule(s * .34, .64, .05, .085, .085, .04, 7); }
+        else { q.peint(c, "poil").loft([[.5, .19, .11, s * .28, 0], [.74, .11, .07, s * .38, 0], [1.0, 0, 0, s * .46, 0]], 4, { vif: 1 }); q.peint(a, "uni").loft([[.54, .09, .02, s * .29, .1], [.82, 0, 0, s * .41, .04]], 4, { vif: 1 }); q.peint("#3A2A36", "uni").loft([[.86, .045, .035, s * .43, 0], [1.02, 0, 0, s * .465, 0]], 4, { vif: 1 }); }
+      });
+      yeuxCousus(.46, .42);
+      q.peint(a, H === "ours" ? "laine" : "poil").boule(0, .37, .44, .13, .085, .07, 7, { vif: 1 });
+      q.peint("#3A2634", "uni").boule(0, .4, .51, .045, .032, .025, 6);
+    } else if (H === "beret") {
+      q.dans({ y: .4, x: .06, rz: -.14 }, b => {
+        b.peint(c, "toile", { e: 2 }); coque(b, [[-.06, 1.02], [.04, 1.4], [.14, 1.2], [.2, .55]]);
+        b.peint(nuance(c, .8), "uni").boule(.02, .24, 0, .045, .07, .045, 6);
+      });
+    } else if (H === "pompon") {
+      dome(.7); q.peint(a, "laine", { e: 2 }); coque(q, [[.26, 1.21], [.4, 1.18]]);
+      q.peint(a, "laine").boule(0, .82, 0, .17, .16, .17, 7, { vif: 1 });
+    } else if (H === "champignon") {
+      q.peint(a, "papier"); coque(q, [[.28, 1.12], [.36, 1.6]]);
+      q.peint(c, "uni"); coque(q, [[.36, 1.72], [.5, 1.6], [.68, 1.16], [.8, .5]]);
+      q.peint(a, "papier");
+      [[0, .8, .06], [-.5, .56, .34], [.46, .6, .32], [-.62, .52, -.2], [.58, .56, -.24], [.04, .62, -.5]].forEach(([x, y, z], i) => q.boule(x, y, z, .11 - (i % 2) * .025, .06, .11 - (i % 2) * .025, 7));
+    } else if (H === "astro") {
+      q.peint(c, "metal"); coque(q, [[.26, 1.2], [.48, 1.14], [.64, .8], [.72, .3]]);
+      oreilles(s => q.peint(a, "metal").dans({ x: s * .5, y: .1, rz: Math.PI / 2 }, o => o.tour([[.15, -.06], [.15, .06], [.08, .09]], 9)));
+      q.peint("#5A6E9C", "verre").boite(0, .36, .42, .46, .14, .05);
+      q.peint(a, "metal").membre([[.3, .6, 0, .018], [.38, .92, 0, .014]], 4).peint("#FF8FB0", "lueur").boule(.39, .95, 0, .055, .055, .055, 7);
+    } else if (H === "cornes") {
+      q.peint(c, "uni"); coque(q, [[.3, 1.12], [.38, 1.06], [.46, .78]]);
+      oreilles(s => q.peint(c, "stipe", { e: 2 }).membre([[s * .28, .42, .06, .1], [s * .42, .66, .08, .065], [s * .38, .86, .1, .008]], 6).peint(a, "uni").boule(s * .39, .84, .1, .028, .04, .028, 5));
+    } else if (H === "sorciere") {
+      q.peint(c, "toile", { e: 2 }).tour([[.72, .34], [.5, .4], [.42, .44]], 11);
+      q.peint(c, "toile", { e: 2 }).loft([[.42, .42, .42], [.66, .27, .27, .03, -.02], [.92, .16, .16, .08, -.06], [1.1, .08, .08, .22, -.1], [1.14, 0, 0, .36, -.1]], 9, { vif: 1 });
+      q.peint(a, "uni").tour([[.43, .43], [.39, .52]], 9, { ferme: 0 });
+      q.boule(0, .48, .42, .07, .07, .03, 5);
+    } else if (H === "couronne") {
+      q.peint(c, "metal").tour([[.28, .42], [.33, .58]], 10, { ferme: 0 });
+      for (let k = 0; k < 6; k++) { const t = k / 6 * TAU; q.peint(c, "metal").loft([[.57, .09, .09, Math.sin(t) * .3, Math.cos(t) * .3], [.76, 0, 0, Math.sin(t) * .33, Math.cos(t) * .33]], 4, { vif: 1 }); q.peint(a, "verre").boule(Math.sin(t) * .33, .78, Math.cos(t) * .33, .035, .035, .035, 6); }
+      q.peint(a, "verre").boule(0, .5, .33, .055, .065, .035, 6);
+    } else if (H === "casque") {
+      q.peint(c, "metal").membre([[-.49, .08, 0, .05], [-.42, .44, 0, .05], [0, .58, 0, .05], [.42, .44, 0, .05], [.49, .08, 0, .05]], 6);
+      oreilles(s => { q.peint(c, "metal").dans({ x: s * .48, y: 0, rz: Math.PI / 2 }, o => o.tour([[.19, -.07], [.19, .07]], 9)); q.peint(a, "lueur").dans({ x: s * .56, y: 0, rz: Math.PI / 2 }, o => o.tour([[.09, -.015], [.09, .015]], 9)); });
+    }
+  }
 
-    if (cfg.top === "robe") {
-      B.lathe(Mbust, [
-        [0.40, 0.180, 0.145],
-        [0.18, 0.225, 0.185],
-        [-0.06, 0.36, 0.29],
-        [-0.28, 0.46, 0.37]
-      ], 10, cfg.topCol, { o: { ao: (x, y) => y < 0.96 ? -0.08 : 0 } });
-      if (cfg.collar) {
-        B.lathe(Mbust, [[0.42, 0.155, 0.130], [0.35, 0.205, 0.168]], 10, cfg.topAcc || "#FAF8F4");
-      }
-    } else {
-      if (cfg.bottom === "jupe") {
-        B.lathe(Mbust, [
-          [0.08, 0.195, 0.165], [-0.08, 0.30, 0.24], [-0.24, 0.38, 0.31]
-        ], 10, cfg.botCol, { o: { ao: (x, y) => y < 0.98 ? -0.08 : 0 } });
-      } else {
-        B.lathe(Mbust, [[0.08, 0.205, 0.165], [-0.10, 0.24, 0.195]], 10, cfg.botCol);
-        for (const s of [-1, 1]) {
-          B.tube(Mbust, [[s * 0.145, -0.02, 0.00, 0.132], [s * 0.178, -0.22, 0.008, 0.142]], 8, cfg.botCol);
-        }
-      }
-      B.lathe(Mbust, [[0.10, 0.22, 0.175], [0.02, 0.225, 0.18]], 10, cfg.beltCol || "#D88278");
-      B.box(mat4.mul(Mbust, mat4.trs([0, 0.06, 0.195])), 0.13, 0.095, 0.045, "#FAF8F4");
+  /* ── Poses : hanches, genoux, chevilles et épaules, coudes, poignets ── */
+  const POSES = {
+    a:         { g: [[.16, .5], [.19, .2], [.02, 0]], d: [[.16, .5], [.19, .2], [.02, 0]], bg: [[.4, 1.02], [.55, .84], [0, 0]], bd: [[.4, 1.02], [.55, .84], [0, 0]] },
+    coucou:    { g: [[.15, .5], [.17, .2], [0, 0]], d: [[.15, .5], [.22, .2], [.04, 0]], bg: [[.4, 1.0], [.5, .8], [0, 0]], bd: [[.46, 1.3], [.55, 1.6], [.06, 0]], inclin: -.06, tete: .1 },
+    timide:    { g: [[.08, .5], [.17, .2], [0, 0]], d: [[.08, .5], [.17, .2], [0, 0]], bg: [[.33, 1.0], [.13, .92], [.24, 0]], bd: [[.33, 1.0], [.13, .92], [.24, 0]], tete: -.09 },
+    dynamique: { g: [[.24, .52], [.34, .2], [.06, 0]], d: [[.2, .52], [.3, .2], [-.02, 0]], bg: [[.52, 1.1], [.7, 1.34], [.1, 0]], bd: [[.46, .96], [.62, .78], [-.06, 0]], inclin: .1, tete: -.07 },
+    joyeux:    { g: [[.2, .62], [.34, .46], [-.2, 0]], d: [[.2, .62], [.34, .46], [-.2, 0]], bg: [[.52, 1.34], [.66, 1.66], [0, 0]], bd: [[.52, 1.34], [.66, 1.66], [0, 0]], haut: .16 },
+    course:    { g: [[.14, .46], [.16, .18], [.04, 0]], d: [[.19, .66], [.21, .6], [.3, -.06]], bg: [[.46, 1.06], [.62, 1.0], [.2, 0]], bd: [[.44, .98], [.56, .86], [-.3, 0]], inclin: .05, tete: .06, avance: .08 },
+    hanche:    { g: [[.14, .5], [.15, .2], [0, 0]], d: [[.19, .5], [.27, .2], [.06, 0]], bg: [[.5, .98], [.24, .82], [0, 0]], bd: [[.4, 1.0], [.5, .76], [.04, 0]], inclin: -.07, tete: .08 }
+  };
 
+  function basket(q, cfg, x, y, z, ouvre) {
+    q.dans({ x, y, z, ry: ouvre }, s => {
+      s.peint(cfg.shoeBot, "uni").boite(0, 0, .05, .34, .07, .48, { r: .03 });
+      s.peint(cfg.shoeSole, "papier").boite(0, .07, .05, .35, .08, .49, { r: .02 });
+      s.peint(cfg.shoeMain, "toile", { e: 2 }).loft([[.15, .165, .22, 0, .05], [.27, .17, .2, 0, .02], [.37, .12, .13, 0, -.04]], 8, { vif: 1 });
+      s.peint(cfg.shoeSole, "papier").loft([[.15, .13, .07, 0, .23], [.24, .11, .05, 0, .21]], 7, { vif: 1 });
+      s.peint(cfg.shoeTongue, "uni").boite(0, .28, .14, .15, .17, .07, { r: .015 });
+      s.peint("#FFF6EC", "uni");
+      for (const h of [.27, .33]) s.boite(0, h, .19, .17, .022, .03);
+    });
+  }
+
+  function main(q, cfg, p, s) {
+    if (cfg.hands === "moufles") {
+      q.peint(cfg.handCol, "laine", { e: 1.6 }).boule(p[0], p[1], p[2], .185, .2, .165, 8, { vif: 1 });
+      q.boule(p[0] - s * .13, p[1] + .04, p[2] + .06, .07, .09, .07, 6, { vif: 1 });
+      q.peint(nuance(cfg.handCol, 1.25), "uni").boule(p[0] - s * .04, p[1] + .13, p[2], .11, .06, .11, 7);
+    } else if (cfg.hands === "gants") {
+      q.peint(cfg.handCol, "toile", { e: 2 }).boule(p[0], p[1], p[2], .12, .13, .11, 7, { vif: 1 });
+      q.boule(p[0] - s * .09, p[1] + .02, p[2] + .04, .045, .06, .045, 5);
+    } else q.peint(cfg.skin, "uni").boule(p[0], p[1], p[2], .07, .085, .06, 7);
+  }
+
+  /* ── Le corps : tout sauf la tête ── */
+  function corps(m, cfg) {
+    const P = POSES[cfg.pose] || POSES.a, peau = cfg.skin, haut = P.haut || 0;
+    m.plancher = .55;
+    for (const [s, j, bras] of [[-1, P.g, P.bg], [1, P.d, P.bd]]) {
+      const [genou, cheville, pied] = j, z = pied[0], lever = cheville[1] - .2;
+      const hanche = [s * .11, .76 + haut, 0], k = [s * genou[0], genou[1] + haut, z * .5 + (lever > .2 ? .16 : 0)], c = [s * cheville[0], cheville[1] + haut, z];
+      m.peint(peau, "uni").membre([[...hanche, .082], [...k, .06], [...c, .05]], 6);
+      m.peint(cfg.sock, "raies", { e: 3 }).membre([[(k[0] + c[0]) / 2, (k[1] + c[1]) / 2, (k[2] + c[2]) / 2, .068], [c[0], c[1] - .04, c[2], .075]], 7);
+      basket(m, cfg, c[0], c[1] - .2, c[2], s * .16);
+
+      const [coude, poignet, av] = bras, ep = [s * .2, 1.2 + haut, 0], cd = [s * coude[0], coude[1] + haut, av[0] * .5], pg = [s * poignet[0], poignet[1] + haut, av[0]];
       if (cfg.top === "hoodie") {
-        B.lathe(Mbust, [[0.42, 0.225, 0.185], [0.24, 0.265, 0.225], [0.08, 0.255, 0.215]], 10, cfg.topCol);
-        B.ico(mat4.mul(Mbust, mat4.trs([0, 0.40, -0.18])), 0.18, cfg.topCol, { subdiv: 1, scale: [1.2, 0.85, 0.8] });
-        for (const s of [-1, 1]) B.box(mat4.mul(Mbust, mat4.trs([s * 0.06, 0.30, 0.22])), 0.028, 0.13, 0.025, "#FAF8F4");
+        m.peint(cfg.topCol, "feutre", { e: 1.5 }).membre([[...ep, .1], [...cd, .115], [pg[0], pg[1] + .03, pg[2], .15]], 7);
+        m.peint(cfg.topAcc, "uni").membre([[pg[0], pg[1] + .045, pg[2], .156], [pg[0], pg[1] - .005, pg[2], .14]], 7);
       } else {
-        B.lathe(Mbust, [[0.40, 0.205, 0.165], [0.26, 0.195, 0.165], [0.15, 0.185, 0.155]], 9, cfg.topCol);
-        B.box(mat4.mul(Mbust, mat4.trs([0, 0.27, 0.175])), 0.12, 0.08, 0.04, cfg.topAcc || "#E08860");
+        m.peint(peau, "uni").membre([[...ep, .068], [...cd, .052], [...pg, .042]], 6);
+        m.peint(cfg.topCol, "feutre", { e: 1.5 }).membre([[ep[0], ep[1], 0, .095], [(ep[0] + cd[0]) / 2, (ep[1] + cd[1]) / 2, cd[2] / 2, .1]], 7);
       }
+      main(m, cfg, [pg[0] + (pg[0] - cd[0]) * .3, pg[1] + (pg[1] - cd[1]) * .3, pg[2] + (pg[2] - cd[2]) * .3], s);
     }
-
-    /* 3. Bras fins articulés (zéro collision avec couettes/cheveux !) */
-    const pose = cfg.pose || "a";
-    const armCol = cfg.top === "hoodie" ? cfg.topCol : skin;
-    for (const s of [-1, 1]) {
-      let pts;
-      if (pose === "coucou" && s === 1) {
-        /* Bras droit bien avancé & écarté (z=0.28 devant la couette droite -> ZÉRO COLLISION !) */
-        pts = [[0.18, 0.36, 0.02, 0.058], [0.48, 0.36, 0.14, 0.054], [0.76, 0.56, 0.26, 0.050]];
-      } else if (pose === "coucou" && s === -1) {
-        pts = [[-0.18, 0.36, 0.02, 0.058], [-0.36, 0.14, 0.10, 0.054], [-0.46, -0.16, 0.18, 0.050]];
-      } else if (pose === "timide") {
-        pts = s === -1
-          ? [[-0.18, 0.36, 0.02, 0.058], [-0.34, 0.22, 0.16, 0.054], [-0.20, 0.32, 0.32, 0.050]]
-          : [[ 0.18, 0.36, 0.02, 0.058], [ 0.34, 0.16, 0.16, 0.054], [ 0.20, 0.22, 0.34, 0.050]];
-      } else if (pose === "dynamique") {
-        pts = [[s * 0.18, 0.36, 0.02, 0.058], [s * 0.44, 0.22, 0.08, 0.054], [s * 0.28, 0.10, 0.20, 0.050]];
-      } else if (pose === "joyeux") {
-        pts = [[s * 0.18, 0.36, 0.02, 0.058], [s * 0.40, 0.24, 0.14, 0.054], [s * 0.44, 0.26, 0.32, 0.050]];
-      } else {
-        const spread = cfg.hands === "moufles" ? 0.66 : 0.56;
-        pts = [[s * 0.18, 0.36, 0.02, 0.058], [s * (spread * 0.72), 0.12, 0.06, 0.054], [s * spread, -0.15, 0.12, 0.050]];
+    m.dans({ y: haut }, q => {
+      /* bas */
+      if (cfg.top !== "robe") {
+        if (cfg.bottom === "jupe") {
+          for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, b = (k + 1) / 14 * TAU, P1 = (t, r, y) => [Math.sin(t) * r, y, Math.cos(t) * r * .82];
+            q.peint(k % 2 ? cfg.botCol : nuance(cfg.botCol, .82), "uni").quad(P1(a, .38, .6), P1(b, .38, .6), P1(b, .17, .86), P1(a, .17, .86)); }
+        } else {
+          q.peint(cfg.botCol, "toile", { e: 2 }).tour([[.2, .7], [.19, .86]], 9);
+          for (const s of [-1, 1]) q.membre([[s * .1, .76, 0, .12], [s * .14, .62, 0, .11]], 7);
+        }
+        q.peint(cfg.beltCol || cfg.topAcc, "uni").tour([[.19, .84], [.19, .9]], 9);
+        q.peint("#F2D46B", "metal").boite(0, .842, .186, .07, .055, .02);
       }
-      B.tube(Mbust, pts, 6, armCol);
-      const end = pts[pts.length - 1];
-      if (cfg.hands === "moufles") {
-        const mr = pose === "timide" ? 0.175 : 0.235;
-        const scY = pose === "a" ? 1.38 : 1.26;
-        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), mr, cfg.handCol || cfg.hatMain, { subdiv: 1, scale: [0.94, scY, 0.88], noise: 0.04 });
-        B.ico(mat4.mul(Mbust, mat4.trs([end[0] - s * mr * 0.76, end[1] + mr * 0.28, end[2] + 0.08])), mr * 0.48, cfg.handCol || cfg.hatMain, { subdiv: 0, scale: [0.85, 1.22, 0.85] });
-      } else if (cfg.hands === "gants") {
-        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), 0.145, cfg.handCol || cfg.hatMain, { subdiv: 1, scale: [0.94, 1.24, 0.88], noise: 0.035 });
-        B.ico(mat4.mul(Mbust, mat4.trs([end[0] - s * 0.10, end[1] + 0.05, end[2] + 0.05])), 0.062, cfg.handCol || cfg.hatMain, { subdiv: 0 });
+      /* haut */
+      if (cfg.top === "robe") {
+        q.peint(cfg.topCol, "feutre", { e: 1.5 }).tour([[.42, .58], [.27, .84], [.15, 1.04], [.2, 1.18], [.13, 1.3]], 11);
+        q.peint(cfg.topAcc, "uni").tour([[.428, .575], [.405, .63]], 11, { ferme: 0 }).tour([[.165, 1.0], [.165, 1.06]], 11, { ferme: 0 });
+      } else if (cfg.top === "hoodie") {
+        q.peint(cfg.topCol, "feutre", { e: 1.5 }).tour([[.29, .8], [.3, .92], [.25, 1.14], [.13, 1.29]], 10);
+        q.peint(cfg.topAcc, "uni").tour([[.296, .8], [.3, .87]], 10, { ferme: 0 });
+        q.peint(cfg.topCol, "feutre", { e: 1.5 }).boule(0, 1.2, -.2, .24, .17, .14, 8);
+        q.boite(0, .9, .262, .27, .15, .05, { r: .03 });
+        q.peint(cfg.topAcc, "uni").membre([[-.06, 1.24, .17, .014], [-.08, 1.06, .27, .014]], 4).membre([[.06, 1.24, .17, .014], [.08, 1.08, .265, .014]], 4);
       } else {
-        B.ico(mat4.mul(Mbust, mat4.trs([end[0], end[1], end[2]])), 0.066, skin, { subdiv: 1, scale: [0.85, 1.30, 0.68] });
+        q.peint(peau, "uni").tour([[.165, .86], [.16, 1.0]], 9);
+        q.peint(cfg.topCol, "feutre", { e: 1.5 }).tour([[.2, .97], [.22, 1.15], [.11, 1.29]], 9);
+        q.peint(cfg.topAcc, "uni").tour([[.206, .97], [.21, 1.02]], 9, { ferme: 0 }).boite(0, 1.05, .21, .1, .09, .02);
       }
-    }
+      if (cfg.collar) { q.peint("#FFF8F0", "papier"); for (const s of [-1, 1]) q.tri([0, 1.25, .16], [s * .17, 1.24, .13], [s * .08, 1.13, .22]).tri([0, 1.25, .16], [s * .08, 1.13, .22], [s * .17, 1.24, .13]); }
+      q.peint(peau, "uni").tour([[.075, 1.24], [.075, 1.36]], 8);
 
-    /* 4. Accessoire dos + Tête anime chibi */
-    buildBackAcc(B, Mbust, cfg, time);
-    B.lathe(Mhead, [
-      [0.41, 0.18, 0.17],
-      [0.31, 0.42, 0.39],
-      [0.08, 0.47, 0.43],
-      [-0.16, 0.45, 0.41],
-      [-0.31, 0.34, 0.31],
-      [-0.40, 0.17, 0.16]
-    ], 14, skin, { o: { jitter: 0.006 } });
-    B.facePatch(Mhead, 0.476, 0.424, 0.440, skin);
-    buildHair(B, Mhead, cfg, time);
-    buildHat(B, Mhead, cfg);
-
-    return { builder: B, faceCanvas: makeFace(cfg.expr || "blase", cfg.eyeCol || "#8A6E40") };
+      /* dans le dos */
+      if (cfg.back === "sac") {
+        q.peint(cfg.hatMain, "toile", { e: 2 }).boite(0, .86, -.34, .44, .42, .22, { r: .05 });
+        q.peint(cfg.hatAcc, "uni").boite(0, .9, -.46, .3, .18, .05).boule(0, 1.14, -.47, .04, .04, .03, 6);
+      } else if (cfg.back === "cape") {
+        q.peint(cfg.hatMain, "toile", { e: 2 });
+        const A = [[-.2, 1.27, -.14], [.2, 1.27, -.14], [.5, .5, -.44], [.17, .58, -.5], [-.17, .46, -.5], [-.5, .56, -.42]];
+        for (let k = 1; k < A.length - 1; k++) q.tri(A[0], A[k], A[k + 1]).tri(A[0], A[k + 1], A[k]);
+        q.peint(cfg.hatAcc, "metal").boule(0, 1.25, .15, .05, .05, .03, 7);
+      } else if (cfg.back === "ailes") {
+        for (const s of [-1, 1]) {
+          q.peint(cfg.hatMain, "uni");
+          const A = [[s * .1, 1.14, -.2], [s * .42, 1.5, -.34], [s * .86, 1.52, -.38], [s * .66, 1.26, -.36], [s * .7, 1.02, -.34], [s * .46, 1.08, -.32], [s * .42, .86, -.3], [s * .24, 1.0, -.25]];
+          for (let k = 1; k < A.length - 1; k++) q.tri(A[0], A[k], A[k + 1]).tri(A[0], A[k + 1], A[k]);
+          q.peint(cfg.hatAcc, "uni").membre([[s * .1, 1.14, -.2, .03], [s * .42, 1.5, -.34, .026], [s * .86, 1.52, -.38, .008]], 5);
+        }
+      } else if (cfg.back === "queue_renard") {
+        q.peint(cfg.hatMain, "poil").membre([[0, .78, -.18, .08], [.14, .66, -.48, .19], [.34, .84, -.66, .2], [.42, 1.12, -.66, .13]], 7);
+        q.peint(cfg.hatAcc, "poil").membre([[.42, 1.1, -.66, .132], [.45, 1.34, -.6, .012]], 7);
+      }
+    });
+    return m;
   }
 
-  /* ── 6 Presets calibrés sur la référence ── */
+  function tete(m, cfg) {
+    m.plancher = .72;
+    m.peint(cfg.skin, "uni");
+    coque(m, [[-.34, .5, .66, .06], [-.24, .86, .96, 0], [-.14, 1, 1], [.2, 1, 1], [.34, .86, .9], [.42, .55, .6]]);
+    for (const s of [-1, 1]) m.boule(s * .42, -.03, 0, .06, .09, .06, 6);
+    visage(m, cfg, .362);
+    cheveux(m, cfg);
+    if (cfg.hat && cfg.hat !== "rien") chapeau(m, cfg);
+    return m;
+  }
+
+  /* la figurine : un socle d'ombre, le corps et la tête (qui respire à part) */
+  function figurine(cfg) {
+    const P = POSES[cfg.pose] || POSES.a;
+    const c = corps(new DS.Mod(), cfg), t = tete(new DS.Mod(), cfg), o = new DS.Mod();
+    c.finesse = t.finesse = 40;
+    o.sansCreux = true; o.peint("#4A3C74").tour([[.6, .005], [0, .005]], 16, { ferme: 0 });
+    c.fini(); t.fini(); o.fini();
+    return { corps: c, tete: t, ombre: o, pose: P };
+  }
+
+  /* un seul modèle, pour l'export */
+  function assemblee(cfg) {
+    const P = POSES[cfg.pose] || POSES.a, m = new DS.Mod();
+    corps(m, cfg);
+    m.dans({ y: 1.66 + (P.haut || 0), rz: P.tete || 0 }, q => tete(q, cfg));
+    return m.fini();
+  }
+
   const PRESETS = [
     {
       nom: "Lapin Street", skin: "#F8DEC6", expr: "blase", eyeCol: "#9A7A42",
       hat: "lapin", hatMain: "#9DBBC4", hatAcc: "#72584A",
       hair: "couettes", hairCol: "#F6CA54",
       top: "crop", topCol: "#445256", topAcc: "#EC8850", bottom: "short", botCol: "#82A8C8", beltCol: "#D87868",
-      hands: "moufles", handCol: "#5E7E80", pose: "coucou",
+      hands: "moufles", handCol: "#5E7E80", pose: "course",
       shoeMain: "#F09C3C", shoeSole: "#EAECE6", shoeBot: "#6C988E", shoeTongue: "#F4C85E", sock: "#82A8C2"
     },
     {
@@ -596,7 +304,7 @@ window.ChibiPieces = (() => {
       hat: "ours", hatMain: "#7AA27E", hatAcc: "#EEE2CE",
       hair: "macarons", hairCol: "#F296B2", macaronR: 0.22,
       top: "crop", topCol: "#AA4E5A", topAcc: "#F0C860", bottom: "jupe", botCol: "#E6D49C", beltCol: "#D4A060",
-      hands: "nues", handCol: "#F9DEC8", pose: "dynamique",
+      hands: "nues", handCol: "#F9DEC8", pose: "hanche",
       shoeMain: "#D86A6A", shoeSole: "#EEE6DC", shoeBot: "#8A6E68", shoeTongue: "#EFE4D4", sock: "#C8A498"
     },
     {
@@ -660,7 +368,7 @@ window.ChibiPieces = (() => {
       hat: "cornes", hatMain: "#645888", hatAcc: "#F6D8E8",
       hair: "couettes", hairCol: "#E4B2D8",
       top: "crop", topCol: "#524874", topAcc: "#F49EB8", bottom: "jupe", botCol: "#8C7CB4", beltCol: "#F49EB8",
-      hands: "moufles", handCol: "#645888", pose: "dynamique", back: "ailes",
+      hands: "moufles", handCol: "#645888", pose: "course", back: "ailes",
       shoeMain: "#645888", shoeSole: "#F4EEF8", shoeBot: "#42385E", shoeTongue: "#F6D8E8", sock: "#C8BCE4"
     }
   ];
@@ -673,7 +381,7 @@ window.ChibiPieces = (() => {
     bottom: [["short","Mini-short"],["jupe","Mini-jupe"]],
     hands: [["moufles","Moufles"],["gants","Gants"],["nues","Mains fines"]],
     back: [["rien","Aucun"],["ailes","Ailes"],["sac","Sac à dos"],["cape","Cape"],["queue_renard","Queue Kitsune"]],
-    pose: [["a","A-stance"],["coucou","Coucou"],["timide","Timide"],["dynamique","Dynamique"],["joyeux","Joyeux"]]
+    pose: [["a","A-stance"],["coucou","Coucou"],["timide","Timide"],["dynamique","Dynamique"],["joyeux","Saut"],["course","En course"],["hanche","Main sur la hanche"]]
   };
 
   const PALETTES = [
@@ -711,5 +419,6 @@ window.ChibiPieces = (() => {
     };
   }
 
-  return { buildCharacter, PRESETS, OPTIONS, randomConfig, SKINS };
+
+  return { figurine, assemblee, PRESETS, OPTIONS, randomConfig, SKINS };
 })();
