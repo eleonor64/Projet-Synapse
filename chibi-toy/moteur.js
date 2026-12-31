@@ -141,6 +141,14 @@ window.ChibiMoteur = (() => {
   float bruit(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float cellules(vec3 p){
+    vec3 i = floor(p), f = fract(p); float mieux = 9., v = 0.;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+      vec3 g = vec3(x, y, z), q = g + vec3(h(i + g), h(i + g + 7.3), h(i + g + 13.1)) - f; float d = dot(q, q);
+      if (d < mieux) { mieux = d; v = h(i + g + 3.7); }
+    }
+    return floor(v * 3.) - 1.;
+  }
   void main(){
     float lisse = step(.25, dot(vNor, vNor));
     vec3 n = normalize(lisse > .5 ? vNor : cross(dFdx(vPos), dFdy(vPos)));
@@ -149,17 +157,16 @@ window.ChibiMoteur = (() => {
     float l = smoothstep(-.2, .85, d) * mix(.45, 1., o);
     vec3 teinte = vCol;
     /* coups de pinceau : deux tailles de taches à bords assez nets, avec une dérive chaude ou froide */
-    float t1 = smoothstep(.40, .60, bruit(vObj * 4.6 + bruit(vObj * 8.) * 1.4)) - .5;
-    float t2 = smoothstep(.42, .58, bruit(vObj * 11. + 9.)) - .5;
     float t3 = bruit(vObj * 3.2 + 4.) - .5;
-    float force = lisse > .5 ? .12 : 1.;
-    teinte *= 1. + (t1 * .11 + t2 * .03) * force;
+    float peau = step(vCol.b * 1.12, vCol.g) * step(vCol.g * 1.12, vCol.r) * step(.45, vCol.r) * step(vCol.g, vCol.r * .82);
+    float force = lisse > .5 ? .12 : 1. - peau;
+    teinte *= 1. + cellules(vObj * 3.6) * .045 * force;
     teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
     vec3 lum = mix(vec3(.95, .89, .9), vec3(1.07, 1.03, .97), l);
     lum *= mix(vec3(.92, .88, .93), vec3(1.04), n.y * .5 + .5);
-    vec3 r = teinte * mix(lum, vec3(1.), peint * .5);
+    vec3 r = teinte * mix(lum, vec3(1.), peint * .25);
     r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .98) * .955 + .028;
     r = min(r, vec3(.95, .935, .92));
     c = vec4(r, 1.);

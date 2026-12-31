@@ -42,7 +42,7 @@ window.ChibiPieces = (() => {
         g.restore();
         /* paupière épaisse, pointe vers l'extérieur et trois cils dessous */
         forme(encre, [p(-55, haut + 3), p(-38, haut - 6), p(42, haut - 7), p(68, haut - 3), p(60, haut + 13), p(44, haut + 7), p(-38, haut + 7), p(-52, haut + 13)]);
-        for (const [x, y, dx, dy] of [[18, 54, 4, 15], [40, 42, 10, 12], [54, 26, 13, 7]]) trait([p(x, y), p(x + dx, y + dy)], 11);
+        for (const [x, y, dx, dy] of [[30, 50, 5, 13], [40, 43, 10, 10], [49, 34, 13, 6]]) trait([p(x, y), p(x + dx, y + dy)], 13);
         trait([p(14, 55), p(32, 49), p(46, 37), p(56, 22)], 5);
         trait([p(-30, 52), p(10, 59)], 4, "rgba(36,23,24,.45)");
       } else if (expr === "clos") {
@@ -86,8 +86,8 @@ window.ChibiPieces = (() => {
     });
     /* lacets croisés sur le devant */
     for (const s of [-1, 1]) {
-      q.tube([[-s * .15, .53, .39 + s * .006, .034, .7], [0, .495, .455 + s * .012, .037, .7], [s * .15, .45, .475 + s * .006, .034, .7]], 5, lacet, { o: { uni: 1 } });
-      q.boule(s * .165, .46, .465, .05, .05, .05, BLANC, { n: 8, m: 5 });
+      q.tube([[-s * .16, .5, .455 + s * .006, .03, .7], [0, .488, .515 + s * .012, .03, .7], [s * .16, .472, .475 + s * .006, .03, .7]], 5, lacet, { o: { uni: 1 } });
+      q.boule(s * .17, .475, .48, .05, .05, .05, BLANC, { n: 8, m: 5 });
     }
     q.grain = 1;
   }
@@ -100,7 +100,7 @@ window.ChibiPieces = (() => {
       return [s * axe(y) + Math.sin(t) * r, y + h, av - .04 + Math.cos(t) * r * .92];
     });
     q.grain = .4;
-    q.peau([[1.12, .21], [1.0, .29], [.91, .235], [.81, .3], [.72, .235], [.62, .29], [.5, .225]].map(anneau), (i, j) => j % 2 ? nuance(c, .93) : c, { bouts: [0, 0] });
+    q.peau([[1.12, .225], [1.0, .31], [.91, .252], [.81, .32], [.72, .252], [.62, .31], [.5, .24]].map(anneau), (i, j) => j % 2 ? nuance(c, .93) : c, { bouts: [0, 0] });
     /* revers ouvert : lèvre évasée et intérieur sombre */
     q.peau([[1.1, .2], [1.09, .25], [1.25, .285], [1.265, .25], [1.17, .15]].map(a => anneau(a)), (i, j) => j > 2 ? nuance(k, .6) : k, { bouts: [0, 0] });
     q.grain = 1;
@@ -453,7 +453,7 @@ window.ChibiPieces = (() => {
       }));
     } else if (H === "champignon") {
       /* cloche penchée, bord évasé, dessous clair */
-      q.dans(M.chaine(M.t(0, Y + .44, -.04), M.rz(.16), M.rx(-.22), M.s(.93, 1.03, .93), M.t(0, -Y - .6, .04)), q => {
+      q.dans(M.chaine(M.t(0, Y + .44, -.04), M.rz(.16), M.rx(-.22), M.s(.93, 1.11, .93), M.t(0, -Y - .6, .04)), q => {
         const T = (pr, col, b = [1, 1]) => q.tour(pr.map(([y, x]) => [Y + y, x, x * .93, -.03]), 18, col, { bouts: b });
         q.grain = .3;
         T([[1.38, .2], [1.31, .46], [1.12, .72], [.84, .95], [.58, 1.02], [.46, 1.03]], c);
@@ -523,7 +523,7 @@ window.ChibiPieces = (() => {
 
   function figurine(source) {
     /* peau plus claire et plus pêche, sur une copie : les préréglages restent intacts */
-    const n = parseInt(source.skin.slice(1), 16), teint = [[n >> 16 & 255, 1.04, 9], [n >> 8 & 255, 1.13, 14], [n & 255, 1.08, 10]];
+    const n = parseInt(source.skin.slice(1), 16), teint = [[n >> 16 & 255, 1.04, 9], [n >> 8 & 255, 1.13, 14], [n & 255, 1.17, 10]];
     const cfg = { ...source, skin: "#" + teint.map(([v, m, d]) => Math.min(255, Math.round(v * m + d)).toString(16).padStart(2, "0")).join("") };
     const nu = cfg.mannequin || /[?&]mannequin\b/.test(location.search);
     if (nu) Object.assign(cfg, { skin: "#B9B6B2", top: "nu", sansManches: true, hands: "nues", handCol: "#B9B6B2", pose: "a" });
@@ -583,7 +583,7 @@ window.ChibiPieces = (() => {
       shoeMain: "#E8962C", shoeSole: "#EAE0CC", band: "#C4544C", lacet: "#C4544C", shoeBot: "#6E9484", shoeTongue: "#E8A636", sock: "#62887A", cuff: "#8FB4DC"
     },
     {
-      nom: "Chaton >_<", skin: "#C98F72", expr: "blase", eyeCol: "#77744C",
+      nom: "Chaton >_<", skin: "#BC8468", expr: "blase", eyeCol: "#77744C",
       corps: .09, ourlet: 1.55, hat: "chat", hatMain: "#DF9A96", hatAcc: "#F4CCC2", hatBot: "#D25862",
       hair: "carre", hairCol: "#566084",
       top: "hoodie", topCol: "#C9AE97", topAcc: "#EFE4D6", bottom: "short", botCol: "#687288", beltCol: "#8A90A4",
@@ -591,7 +591,7 @@ window.ChibiPieces = (() => {
       shoeMain: "#E4DCCC", shoeSole: "#8880B0", shoeBot: "#B8B4CC", shoeTongue: "#D8D0C0", sock: "#817E9E", pads: "#E8AFC0", patte: 1.12, cuff: "#6E7088"
     },
     {
-      nom: "Béret Soleil", skin: "#DFA98E", expr: "blase", eyeCol: "#72745A", corps: .44, sansLisere: true, lacet: "#628CB4",
+      nom: "Béret Soleil", skin: "#EAB89C", expr: "blase", eyeCol: "#72745A", corps: .44, sansLisere: true, lacet: "#628CB4",
       hat: "beret", hatMain: "#E4A844", hatBot: "#CC8C44", hatHaut: "#E2BC70", hatAcc: "#F0CC78",
       hair: "tresses", hairCol: "#DCD6CA",
       top: "robe", topCol: "#6A87AC", topAcc: "#C9D4DC", bottom: "short", botCol: "#6A87AC",
