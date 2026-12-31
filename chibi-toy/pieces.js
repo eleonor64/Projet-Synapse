@@ -27,7 +27,7 @@ window.ChibiPieces = (() => {
       const cx = X(s * .26), cy = Y(-.09);
       const p = (dx, dy) => [cx + dx * s * 1.52, cy + dy * 1.44];   /* dx positif : vers l'extérieur */
       if (expr === "blase" || expr === "kawaii") {
-        const grand = expr === "kawaii", haut = grand ? -20 : -6;
+        const grand = expr === "kawaii", haut = grand ? -20 : 1;
         if (!grand) forme("rgba(228,130,56,.55)", [p(-50, haut + 4), p(-26, haut - 28), p(28, haut - 32), p(60, haut - 16), p(66, haut + 4)]);
         const blanc = [p(-52, haut + 10), p(-20, haut), p(32, haut - 2), p(56, haut + 6), p(48, 30), p(14, 46), p(-28, 42), p(-48, 22)];
         g.save(); forme("#FBF4EC", blanc); g.clip();
@@ -36,7 +36,7 @@ window.ChibiPieces = (() => {
         disque(cx + 5 * s, cy + 40, 26, 10, nuance(iris, 1.18));
         disque(cx + 5 * s, cy + 16, 18, 22, "#140C0C");
         forme("rgba(60,30,30,.28)", [p(-60, haut - 6), p(60, haut - 6), p(60, haut + 14), p(-60, haut + 16)]);
-        disque(cx - 17, cy + (grand ? -8 : 15), grand ? 14 : 7, grand ? 14 : 7, "#FFF6EC");
+        disque(cx - 17, cy + (grand ? -8 : 15), grand ? 14 : 5.5, grand ? 14 : 5.5, "#FFF6EC");
         if (grand) disque(cx + 16, cy + 26, 6, 6, "#FFFFFF");
         g.restore();
         /* paupière épaisse, pointe vers l'extérieur et trois cils dessous */
@@ -99,7 +99,7 @@ window.ChibiPieces = (() => {
   function chaussette(q, cfg) {
     const c = cfg.sock;
     for (const [y, rx, h, rz, dx] of [[.94, .315, .115, .12, .014], [.75, .31, .12, -.13, -.018], [.6, .23, .08, .05, 0]]) {
-      q.dans(M.chaine(M.t(dx, y, -.035), M.rz(rz), M.rx(rz * .6)), b => b.tour([[h, rx * .7], [h * .55, rx * .98], [0, rx * 1.03], [-h * .55, rx * .94], [-h, rx * .66]].map(([yy, r]) => [yy, r, r * .94]), 11, y === .75 ? nuance(c, .93) : c, { bouts: [0, 0] }));
+      q.dans(M.chaine(M.t(dx, y, -.075), M.rz(rz), M.rx(rz * .6)), b => b.tour([[h, rx * .7], [h * .55, rx * .98], [0, rx * 1.03], [-h * .55, rx * .94], [-h, rx * .66]].map(([yy, r]) => [yy, r, r * .85]), 11, y === .75 ? nuance(c, .93) : c, { bouts: [0, 0] }));
     }
     q.tube([[0, .55, -.035, .17], [0, 1.1, -.02, .16]], 10, nuance(c, .85));
     const k = cfg.cuff || nuance(c, 1.3);
@@ -259,9 +259,9 @@ window.ChibiPieces = (() => {
     /* frange en éclats inégaux */
     [[-.4, -.1, .26], [-.13, .06, .32], [.16, -.03, .3], [.4, .03, .24]].forEach(([x, bas, l], i) => {
       const z = .49 - x * x * .42;
-      meche(q, [[x * .82, .42, z - .07, l * .65], [x, .23, z + .03, l * .62], [x * 1.04 + (i % 2 ? .07 : -.05), bas, z + .015, .006]], i % 2 ? clair : c, .36);
+      meche(q, [[x * .82, .34, z - .1, l * .6], [x, .22, z + .02, l * .62], [x * 1.04 + (i % 2 ? .07 : -.05), bas, z + .015, .006]], i % 2 ? clair : c, .36);
     });
-    for (const [x, bas] of [[-.27, .12], [.02, .15], [.3, .1]]) meche(q, [[x * .8, .42, .36, .14], [x, .26, .45 - x * x * .4, .13], [x + .05, bas, .46 - x * x * .42, .006]], f, .3);
+    for (const [x, bas] of [[-.27, .12], [.02, .15], [.3, .1]]) meche(q, [[x * .8, .34, .34, .13], [x, .23, .45 - x * x * .4, .13], [x + .05, bas, .46 - x * x * .42, .006]], f, .3);
     /* mèches de joue */
     for (const s of [-1, 1]) meche(q, [[s * .47, .3, .2, .11], [s * .55, .0, .24, .09], [s * .52, -.36, .28, .008]], c);
 
@@ -336,6 +336,8 @@ window.ChibiPieces = (() => {
         b.tri([-.15, .12, .2], [.15, .12, .2], [0, .45, .11], nuance(a, 1.08));
       });
     } else if (H === "ours" || H === "renard") {
+      const avant = q.mat;
+      if (H === "ours") q.mat = M.chaine(avant, M.t(0, Y + .3, 0), M.s(1.14, 1.08, 1.08), M.t(0, -Y - .32, 0));
       capuche(c);
       q.boule(0, Y + .5, 0, .72, .46, .66, c, { n: 14, m: 7 });
       for (const s of [-1, 1]) {
@@ -347,6 +349,7 @@ window.ChibiPieces = (() => {
       q.boule(0, Y + .46, .645, .28, .18, .11, a, { n: 14, m: 7 });
       q.boule(0, Y + .52, .755, .09, .06, .04, "#4A302C", { n: 10, m: 6 });
       q.grain = .9;
+      q.mat = avant;
     } else if (H === "beret") {
       q.dans(M.chaine(M.t(0, Y + .18, -.02), M.rz(-.02), M.s(.92, .95, .92)), b => {
         b.tour([[.98, .1, .1], [.9, .44, .42], [.74, .7, .66], [.52, .8, .74], [.38, .79, .73]], 18, nuance(c, 1.16));
@@ -396,7 +399,7 @@ window.ChibiPieces = (() => {
     } else if (H === "couronne") {
       q.dans(M.chaine(M.t(0, Y + .5, -.02), M.rz(.06)), b => {
         b.tour([[.26, .4, .38], [0, .36, .34]], 12, c, { bouts: [0, 0] });
-        for (let k = 0; k < 6; k++) { const t = k / 6 * TAU, x = Math.sin(t) * .4, z = Math.cos(t) * .38; b.tube([[x, .22, z, .12, .4], [x * 1.08, .47, z * 1.08, .03, .6]], 4, c); b.boule(x * 1.08, .5, z * 1.08, .052, .052, .052, a, { n: 8, m: 5 }); }
+        for (let k = 0; k < 6; k++) { const t = k / 6 * TAU, x = Math.sin(t) * .4, z = Math.cos(t) * .38; b.tube([[x, .2, z, .085, .45], [x * 1.08, .47, z * 1.08, .03, .6]], 4, c); b.boule(x * 1.08, .5, z * 1.08, .052, .052, .052, a, { n: 8, m: 5 }); }
         b.boule(0, .12, .375, .085, .095, .05, a, { n: 8, m: 5 });
       });
     } else if (H === "casque") {
@@ -533,7 +536,7 @@ window.ChibiPieces = (() => {
       hat: "couronne", hatMain: "#F4CC58", hatAcc: "#EC6E94",
       hair: "couettes", hairCol: "#F6E2A2",
       top: "robe", topCol: "#F4B4CC", topAcc: "#FFF8F0", bottom: "jupe", botCol: "#F4B4CC",
-      hands: "nues", handCol: "#EBB698", pose: "joyeux", back: "ailes",
+      hands: "nues", handCol: "#EBB698", pose: "joyeux", back: "rien",
       shoeMain: "#F098B4", shoeSole: "#FFF8F2", shoeBot: "#C67E9A", shoeTongue: "#F4CC58", sock: "#F8DCE6"
     },
     {
@@ -557,7 +560,7 @@ window.ChibiPieces = (() => {
       hat: "cornes", hatMain: "#645888", hatAcc: "#F6D8E8",
       hair: "couettes", hairCol: "#E4B2D8",
       top: "crop", topCol: "#524874", topAcc: "#F49EB8", bottom: "jupe", botCol: "#8C7CB4", beltCol: "#F49EB8",
-      hands: "moufles", handCol: "#645888", pose: "course", back: "ailes",
+      hands: "moufles", handCol: "#645888", pose: "course", back: "rien",
       shoeMain: "#645888", shoeSole: "#F4EEF8", shoeBot: "#42385E", shoeTongue: "#F6D8E8", sock: "#C8BCE4"
     }
   ];
