@@ -115,6 +115,12 @@ window.ChibiPieces = (() => {
     }
   }
 
+  /* ═══ Mannequin : un tronc lisse, sans détail, aux vraies épaules ═══
+     Il porte les hauts sans manches et sert seul à régler les attaches (?mannequin). */
+  function torseNu(q, col) {
+    q.tour([[2.6, .11, .1], [2.53, .2, .13], [2.46, .3, .15], [2.38, .265, .17], [2.24, .225, .16], [2.1, .22, .16], [1.98, .28, .2], [1.86, .34, .24], [1.78, .3, .22]], 16, col, { o: { lisse: 1 } });
+  }
+
   /* ═══ Buste, bas et dos ═══ */
   function buste(q, cfg, pose) {
     const haut = cfg.top, c = cfg.topCol, a = cfg.topAcc, b = cfg.botCol;
@@ -134,7 +140,7 @@ window.ChibiPieces = (() => {
       for (const [x, y, l, h] of [[0, 2.055, .22, .04], [0, 1.935, .22, .04], [-.09, 1.995, .042, .12], [.09, 1.995, .042, .12]]) q.boite(x, y, .232, l, h, .03, BLANC, { uni: 1 });
     }
     if (haut === "crop") {
-      q.tour([[2.2, .235, .175], [2.1, .24, .18], [2.01, .275, .2]], 12, cfg.skin);
+      torseNu(q, cfg.skin);
       q.tour([[2.55, .13, .12], [2.46, .2, .165], [2.33, .254, .2], [2.22, .226, .185]], 12, c);
       q.tour([[2.245, .232, .19], [2.205, .232, .19]], 12, nuance(c, .72), { bouts: [0, 0] });
       if (!cfg.sansManches) for (const s of [-1, 1]) q.tri([0, 2.5, .15], [s * .17, 2.52, .12], [s * .11, 2.39, .225], nuance(c, .62));
@@ -240,7 +246,8 @@ window.ChibiPieces = (() => {
       S.surOs(BRAS[k], q => {
         if (large) q.tube([[0, .08, 0, .045], [0, .045, 0, .088], [0, -.04, 0, .104], [0, -L1 * .55, 0, .092], [0, -L1 - .01, 0, .09]], 12, cfg.topCol);
         else {
-          q.tube([[0, 0, 0, .07], [0, -L1 * .55, 0, .062], [0, -L1 - .02, 0, .052]], 10, cfg.skin, { o: { lisse: 1 } });
+          q.boule(0, -.01, 0, .078, .078, .078, cfg.skin, { n: 10, m: 6 });
+          q.tube([[0, 0, 0, .072], [0, -L1 * .55, 0, .062], [0, -L1 - .02, 0, .052]], 10, cfg.skin, { o: { lisse: 1 } });
           if (!cfg.sansManches) q.tube([[0, .05, 0, .076], [0, -.05, 0, .096], [0, -.14, 0, .072]], 10, cfg.topCol);
         }
       });
@@ -257,7 +264,7 @@ window.ChibiPieces = (() => {
 
   /* ═══ Tête ═══ */
   function crane(q, cfg) {
-    const R = [[.47, .24, .22], [.4, .4, .36], [.26, .49, .43], [.08, .52, .46], [-.1, .515, .468], [-.22, .46, .455, .012], [-.31, .33, .415, .03], [-.38, .2, .34, .055], [-.425, .06, .23, .095]];
+    const R = [[.47, .24, .22], [.4, .4, .36], [.26, .49, .43], [.08, .52, .46], [-.1, .515, .468], [-.22, .48, .445], [-.3, .43, .4], [-.355, .34, .325], [-.385, .2, .22]];
     q.grain = 0;
     q.tour(R.map(([y, x, z, dz = 0]) => [Y_TETE + y, x, z, dz]), 24, cfg.skin, { carre: .88, o: { lisse: 1 } });
     q.grain = 1;
@@ -490,16 +497,27 @@ window.ChibiPieces = (() => {
   const doux = x => x * x * (3 - 2 * x);
   const mele = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
+  function mannequin(q, cfg, H) {
+    q.dans(M.t(0, H, 0), b => { torseNu(b, cfg.skin); b.tube([[0, 2.42, -.02, .125], [0, 2.8, 0, .12]], 10, cfg.skin); });
+    for (const s of [-1, 1]) {
+      q.tube([[s * .19, 1.85 + H, 0, .13], [s * .26, 1.3, 0, .1], [s * .34, .2, 0, .085]], 12, cfg.skin, { o: { lisse: 1 } });
+      q.boule(s * .36, .12, .1, .17, .12, .28, cfg.skin, { n: 12, m: 6 });
+    }
+  }
+
   function figurine(source) {
     /* peau plus claire et plus pêche, sur une copie : les préréglages restent intacts */
     const n = parseInt(source.skin.slice(1), 16), teint = [[n >> 16 & 255, 1.07, 5], [n >> 8 & 255, 1.04, 6], [n & 255, 1.08, 5]];
     const cfg = { ...source, skin: "#" + teint.map(([v, m, d]) => Math.min(255, Math.round(v * m + d)).toString(16).padStart(2, "0")).join("") };
+    const nu = cfg.mannequin || /[?&]mannequin\b/.test(location.search);
+    if (nu) Object.assign(cfg, { skin: "#B9B6B2", top: "nu", sansManches: true, hands: "nues", handCol: "#B9B6B2", pose: "a" });
     const P = POSES[cfg.pose] || POSES.a;
     const S = new Sculpteur();
     const HC = cfg.corps ?? H;
-    S.surOs(CORPS, q => { jambes(q, cfg, P, HC); q.dans(M.chaine(M.t(0, HC, 0), M.s(cfg.top === "hoodie" ? .76 : .85, 1, .92)), b => buste(b, cfg, P)); });
+    S.surOs(CORPS, q => { if (nu) { mannequin(q, cfg, HC); return; } jambes(q, cfg, P, HC); q.dans(M.chaine(M.t(0, HC, 0), M.s(cfg.top === "hoodie" ? .76 : .85, 1, .92)), b => buste(b, cfg, P)); });
     bras(S, cfg);
     S.surOs(TETE, q => {
+      if (nu) { crane(q, cfg); return; }
       q.visage = { x0: -.56, x1: .56, y0: Y_TETE - .56, y1: Y_TETE + .56, z: .24 };
       q.eclat = 1.2;
       crane(q, cfg);
@@ -529,7 +547,7 @@ window.ChibiPieces = (() => {
         const a = mele(cote(k, avant), cote(k, i), m);
         const gros = cfg.hands === "moufles" && !cfg.pads && cfg.moufle !== "douce";
         const ecart = a[0] + (gros ? .06 : 0) + (t ? Math.sin(t * 2.1 + k * 2) * .035 : 0);
-        os[BRAS[k]] = M.chaine(corps, M.t(s * .27, EPAULE + HC + rebond, 0), M.rz(s * ecart), M.rx(-a[1]));
+        os[BRAS[k]] = M.chaine(corps, M.t(s * .235, EPAULE + HC + rebond, 0), M.rz(s * ecart), M.rx(-a[1]));
         os[AVANT[k]] = M.chaine(os[BRAS[k]], M.t(0, -L1, 0), M.rz(-s * a[3]), M.rx(-a[2]));
       });
       const e = gestes[i][0];
