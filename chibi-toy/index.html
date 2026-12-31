@@ -152,8 +152,9 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="moteur.js?v=30"></script>
-<script src="pieces.js?v=30"></script>
+<script src="moteur.js?v=31"></script>
+<script src="pieces.js?v=31"></script>
+<script>/* essai : ?blender remplace la basket par celle modelée dans Blender */ if (/[?&]blender\b/.test(location.search)) document.write('<script src="blender/chaussure.js"><\/script>');</script>
 <script>
 (() => {
   const { PRESETS, OPTIONS, randomConfig } = ChibiPieces;

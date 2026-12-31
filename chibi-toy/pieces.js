@@ -74,6 +74,14 @@ window.ChibiPieces = (() => {
   function chaussure(q, cfg) {
     const semelle = cfg.shoeBot, dessus = cfg.shoeMain, lacet = cfg.lacet || cfg.topAcc || dessus;
     q.grain = .5;
+    if (globalThis.CHIBI_CHAUSSURE) {
+      /* essai : la basket modelée dans Blender (blender/chaussure.py), recolorée par rôle */
+      const C = { dessus, dessus_clair: nuance(dessus, 1.1), semelle, claire: nuance(semelle, 1.2), lisere: cfg.sansLisere ? semelle : cfg.band || cfg.shoeSole,
+        languette: cfg.shoeTongue, sombre: nuance(cfg.shoeTongue, .6), blanc: BLANC, lacet };
+      for (const [r, ...v] of globalThis.CHIBI_CHAUSSURE) q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), C[r], { uni: r === "blanc" || r === "lacet" ? 1 : 0 });
+      q.grain = 1;
+      return;
+    }
     forme(q, [[0, .352, .57, -.362], [.03, .37, .595, -.385], [.19, .37, .595, -.385], [.215, .352, .572, -.368]], semelle);
     forme(q, [[.21, .355, .575, -.372], [.27, .348, .57, -.366]], cfg.sansLisere ? semelle : cfg.band || cfg.shoeSole);
     forme(q, [[.265, .34, .558, -.358], [.37, .338, .55, -.362], [.46, .316, .49, -.355], [.53, .286, .36, -.34], [.6, .255, .235, -.318], [.68, .232, .17, -.298]], dessus, .66);
