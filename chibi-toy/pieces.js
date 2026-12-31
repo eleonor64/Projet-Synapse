@@ -42,7 +42,8 @@ window.ChibiPieces = (() => {
         g.restore();
         /* paupière épaisse, pointe vers l'extérieur et trois cils dessous */
         forme(encre, [p(-55, haut + 3), p(-38, haut - 6), p(42, haut - 7), p(68, haut - 3), p(60, haut + 13), p(44, haut + 7), p(-38, haut + 7), p(-52, haut + 13)]);
-        for (const [x, y, dx, dy] of [[26, 51, 3, 14], [39, 43, 8, 12], [49, 32, 12, 8]]) trait([p(x, y), p(x + dx, y + dy)], 12);
+        for (const [x, y, dx, dy] of [[18, 54, 4, 15], [40, 42, 10, 12], [54, 26, 13, 7]]) trait([p(x, y), p(x + dx, y + dy)], 11);
+        trait([p(14, 55), p(32, 49), p(46, 37), p(56, 22)], 5);
         trait([p(-30, 52), p(10, 59)], 4, "rgba(36,23,24,.45)");
       } else if (expr === "clos") {
         g.fillStyle = "rgba(228,130,56,.7)"; g.beginPath(); g.moveTo(...p(-54, 12)); g.quadraticCurveTo(...p(0, -92), ...p(66, 6)); g.quadraticCurveTo(...p(4, 52), ...p(-54, 12)); g.fill();
@@ -81,7 +82,7 @@ window.ChibiPieces = (() => {
       const t = cfg.shoeTongue;
       b.tour([[.27, .12, .04], [.23, .2, .06], [0, .22, .07], [-.19, .21, .075]].map(([y, x, z]) => [y, x, z, -.03]), 12, nuance(t, 1.1), { carre: .5 });
       b.tour([[.17, .14, .03], [.07, .15, .03]].map(([y, x, z]) => [y, x, z, .025]), 12, nuance(t, .66), { carre: .5 });
-      for (const [x, y, l, h] of [[0, .05, .27, .07], [0, -.09, .27, .07], [-.1, -.02, .07, .08], [.1, -.02, .07, .08]]) b.boite(x, y, .082, l, h, .08, BLANC, { uni: 1 });
+      for (const [x, y, l, h] of [[0, .06, .31, .05], [0, -.12, .31, .05], [-.13, -.03, .05, .14], [.13, -.03, .05, .14]]) b.boite(x, y, .082, l, h, .08, BLANC, { uni: 1 });
     });
     /* lacets croisés sur le devant */
     for (const s of [-1, 1]) {
@@ -94,14 +95,12 @@ window.ChibiPieces = (() => {
   const axe = y => .34 + (1.15 - y) * .27;
   function chaussette(q, cfg, s, h, av) {
     const c = cfg.sock, k = cfg.cuff || nuance(c, 1.3);
-    const anneau = ([y, r], dx = 0, inc = 0) => Array.from({ length: 10 }, (_, j) => {
+    const anneau = ([y, r]) => Array.from({ length: 10 }, (_, j) => {
       const t = j / 10 * TAU;
-      return [s * axe(y) + dx + Math.sin(t) * r, y + h + Math.sin(t) * inc, av - .04 + Math.cos(t) * r * .92];
+      return [s * axe(y) + Math.sin(t) * r, y + h, av - .04 + Math.cos(t) * r * .92];
     });
-    q.grain = .5;
-    q.tube([[s * axe(.5), .52 + h, av - .04, .2], [s * axe(1.12), 1.12 + h, av - .04, .185]], 10, nuance(c, .84));
-    [[.98, .018, .02], [.8, -.02, -.025], [.62, .012, .015]].forEach(([y, dx, inc], k) =>
-      q.peau([[y + .095, .235], [y + .045, .305], [y - .045, .305], [y - .095, .235]].map(([yy, r]) => anneau([yy, r], s * dx, inc)), () => k === 1 ? nuance(c, .92) : c, { bouts: [0, 0] }));
+    q.grain = .4;
+    q.peau([[1.12, .21], [1.0, .29], [.91, .235], [.81, .3], [.72, .235], [.62, .29], [.5, .225]].map(anneau), (i, j) => j % 2 ? nuance(c, .93) : c, { bouts: [0, 0] });
     /* revers ouvert : lèvre évasée et intérieur sombre */
     q.peau([[1.1, .2], [1.09, .25], [1.25, .285], [1.265, .25], [1.17, .15]].map(a => anneau(a)), (i, j) => j > 2 ? nuance(k, .6) : k, { bouts: [0, 0] });
     q.grain = 1;
@@ -218,8 +217,8 @@ window.ChibiPieces = (() => {
       } else if (cfg.hands === "moufles" && cfg.moufle === "douce") {
         /* moufle en goutte, revers crème */
         q.tour([[y + .07, .11], [y + .04, .14], [y - .05, .145], [y - .07, .11]], 12, cfg.cuff || nuance(c, 1.35));
-        q.dans(M.chaine(M.t(0, y, 0), M.s(.55, 1.28, .75), M.t(0, -y, 0)), m => {
-          m.tour([[y - .05, .1], [y - .15, .165, .14], [y - .27, .18, .145], [y - .36, .14, .115], [y - .41, .05, .05]], 11, c);
+        q.dans(M.chaine(M.t(0, y, 0), M.s(.66, 1.08, .82), M.t(0, -y, 0)), m => {
+          m.tour([[y - .05, .1], [y - .15, .165, .14], [y - .27, .18, .145], [y - .36, .16, .125], [y - .4, .11, .09]], 11, c);
           m.tube([[-s * .08, y - .1, .08, .08], [-s * .17, y - .2, .13, .07], [-s * .18, y - .27, .13, .03]], 8, nuance(c, 1.08));
         });
       } else if (cfg.hands === "moufles") {
@@ -237,14 +236,22 @@ window.ChibiPieces = (() => {
         q.grain = 1;
         q.mat = q0;
       } else {
-        /* un petit poing d'un seul bloc ; les doigts ne sont que trois rainures */
-        const gant = cfg.hands === "gants", peau = cfg.skin, rainure = nuance(peau, .82);
-        if (gant) q.tour([[y + .07, .078], [y - .02, .092]], 10, nuance(c, .8), { bouts: [0, 0] });
-        q.tube([[0, y + .03, 0, .055, .75]].concat([[0, y - .04, 0, .09, .66]]), 8, gant ? c : peau);
-        q.tour([[y - .03, .082, .055], [y - .1, .096, .066], [y - .155, .09, .064]], 8, gant ? c : peau, { bouts: [1, 0] });
-        q.tour([[y - .155, .09, .064], [y - .205, .074, .056, .02], [y - .23, .04, .035, .035]], 8, peau);
-        for (const x of [-.042, 0, .042]) q.tube([[x, y - .115, .07, .007], [x, y - .185, .075, .008], [x, y - .228, .05, .004]], 4, rainure, { o: { uni: 1 } });
-        q.tube([[-s * .08, y - .05, .02, .048], [-s * .115, y - .11, .05, .044], [-s * .1, y - .155, .07, .022]], 6, peau);
+        const gant = cfg.hands === "gants", peau = cfg.skin;
+        if (gant) {
+          /* gant : petit poing rond, trois phalanges */
+          q.tour([[y + .07, .078], [y - .02, .092]], 10, nuance(c, .8), { bouts: [0, 0] });
+          q.tube([[0, y + .03, 0, .055, .75], [0, y - .04, 0, .09, .66]], 10, c);
+          q.tour([[y - .03, .082, .06], [y - .1, .096, .07], [y - .155, .088, .066]], 10, c, { bouts: [1, 0] });
+          q.tour([[y - .155, .088, .066], [y - .2, .074, .058, .016], [y - .228, .042, .036, .028]], 10, peau);
+          for (const x of [-.048, 0, .048]) q.boule(x, y - .185, .06, .03, .03, .03, peau, { n: 7, m: 4 });
+          q.tube([[-s * .08, y - .05, .02, .046], [-s * .115, y - .11, .05, .042], [-s * .1, y - .155, .07, .022]], 6, peau);
+        } else {
+          /* main ouverte : paume plate, quatre doigts courts accolés, pouce détaché */
+          q.tube([[0, y + .03, 0, .052, .75], [0, y - .05, 0, .082, .46], [0, y - .14, .006, .086, .44]], 8, peau);
+          for (const [x, l] of [[-.06, .085], [-.02, .105], [.02, .1], [.06, .075]])
+            q.tube([[x, y - .13, .006, .026], [x * 1.04, y - .14 - l * .6, .016, .023], [x * 1.08, y - .14 - l, .03, .013]], 6, peau);
+          q.tube([[-s * .068, y - .04, .012, .035], [-s * .125, y - .095, .03, .028], [-s * .145, y - .14, .042, .014]], 6, peau);
+        }
       }
     });
   }
@@ -446,11 +453,11 @@ window.ChibiPieces = (() => {
       }));
     } else if (H === "champignon") {
       /* cloche penchée, bord évasé, dessous clair */
-      q.dans(M.chaine(M.t(0, Y + .44, -.04), M.rz(.16), M.rx(-.22), M.s(.93, .93, .93), M.t(0, -Y - .6, .04)), q => {
+      q.dans(M.chaine(M.t(0, Y + .44, -.04), M.rz(.16), M.rx(-.22), M.s(.93, 1.03, .93), M.t(0, -Y - .6, .04)), q => {
         const T = (pr, col, b = [1, 1]) => q.tour(pr.map(([y, x]) => [Y + y, x, x * .93, -.03]), 18, col, { bouts: b });
         q.grain = .3;
         T([[1.38, .2], [1.31, .46], [1.12, .72], [.84, .95], [.58, 1.02], [.46, 1.03]], c);
-        T([[.47, 1.032], [.38, 1.085], [.27, 1.05], [.23, 1.01]], nuance(c, .82), [0, 0]);
+        T([[.47, 1.032], [.38, 1.085], [.27, 1.05], [.23, 1.01]], nuance(c, .72), [0, 0]);
         T([[.24, 1.01], [.38, .62], [.4, .4]], nuance(a, .9), [0, 0]);
         /* pois drapés sur la cloche : chaque sommet suit le profil, ils ne peuvent plus être coupés */
         const profil = [[1.38, .2], [1.31, .46], [1.12, .72], [.84, .95], [.58, 1.02], [.46, 1.03]];
@@ -516,7 +523,7 @@ window.ChibiPieces = (() => {
 
   function figurine(source) {
     /* peau plus claire et plus pêche, sur une copie : les préréglages restent intacts */
-    const n = parseInt(source.skin.slice(1), 16), teint = [[n >> 16 & 255, 1.08, 10], [n >> 8 & 255, 1.13, 14], [n & 255, 1.08, 10]];
+    const n = parseInt(source.skin.slice(1), 16), teint = [[n >> 16 & 255, 1.04, 9], [n >> 8 & 255, 1.13, 14], [n & 255, 1.08, 10]];
     const cfg = { ...source, skin: "#" + teint.map(([v, m, d]) => Math.min(255, Math.round(v * m + d)).toString(16).padStart(2, "0")).join("") };
     const nu = cfg.mannequin || /[?&]mannequin\b/.test(location.search);
     if (nu) Object.assign(cfg, { skin: "#B9B6B2", top: "nu", sansManches: true, hands: "nues", handCol: "#B9B6B2", pose: "a" });
