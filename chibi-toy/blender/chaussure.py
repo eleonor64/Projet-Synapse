@@ -76,7 +76,7 @@ def tube(nom, pts, rayon, role, ferme=False):
     return ob
 
 # ── languette : un volet à pans coupés, cadre clair autour d'un fond plus sombre ──
-BASE_F, BASE_Z, PENTE = .28, .50, math.radians(20)        # couchée vers l'arrière
+BASE_F, BASE_Z, PENTE = .28, .50, math.radians(31)        # couchée vers l'arrière
 def volet(nom, contour, e0, e1, role, b):
     def q(u, v, e):
         return P(u, BASE_F - v * math.sin(PENTE) + e * math.cos(PENTE), BASE_Z + v * math.cos(PENTE) + e * math.sin(PENTE))
@@ -89,7 +89,7 @@ def volet(nom, contour, e0, e1, role, b):
     if b: biseau(ob, b)
     return q
 volet("languette", [(-.19, 0), (.19, 0), (.215, .36), (.165, .45), (-.165, .45), (-.215, .36)], -.04, .04, "languette", .016)
-q = volet("creux", [(-.145, .2), (.145, .2), (.16, .35), (.12, .395), (-.12, .395), (-.16, .35)], .03, .062, "creux", 0)
+q = volet("creux", [(-.145, .29), (.145, .29), (.16, .355), (.12, .395), (-.12, .395), (-.16, .355)], .03, .062, "creux", 0)
 
 # boucle : un cadre d'un seul tenant, plus large que haut, à cheval sur le bas du volet
 def boucle(cv):

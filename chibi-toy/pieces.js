@@ -91,11 +91,11 @@ window.ChibiPieces = (() => {
     const peint = (i, j) => (Math.imul(i * 7 + j * 13 + 5 + (s > 0 ? 3 : 0), 2654435761) >>> 29) / 7;
     q.grain = .25;
     /* trois gros bourrelets à arête vive : large dessus clair, dessous court dans l'ombre */
-    const plis = [[.97, .25], [.885, .34, .1, .014], [.825, .332, .1, .014], [.75, .268], [.68, .335, -.1, -.018], [.622, .325, -.1, -.018], [.55, .262], [.49, .318, .08, .012], [.44, .31, .08, .012], [.37, .245]];
+    const plis = [[.97, .25], [.885, .366, .1, .014], [.825, .358, .1, .014], [.75, .282], [.68, .362, -.1, -.018], [.622, .35, -.1, -.018], [.55, .275], [.49, .343, .08, .012], [.44, .334, .08, .012], [.37, .255]];
     const ton = [1.07, .98, .8, 1.09, .98, .8, 1.09, .98, .8];
     q.peau(plis.map(anneau), (i, j) => nuance(c, ton[j] * (.93 + .14 * peint(i, j))), { bouts: [0, 0] });
     /* le revers : haut, évasé, à pans francs */
-    q.peau([[.9, .232], [.92, .262], [1.13, .312], [1.145, .284], [1.02, .185]].map(anneau), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
+    q.peau([[.9, .232], [.918, .252], [1.082, .28], [1.094, .254], [1.02, .125]].map(anneau), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
     q.grain = 1;
   }
   /* un cœur enroulé sur la cuisse : chaque point suit le cylindre de la jambe */
@@ -395,8 +395,8 @@ window.ChibiPieces = (() => {
     if (H === "lapin") {
       incline(-.1, () => {
         dome(c);
-        oreille(-.16, .8, .86, .3, .92, nuance(c, 1.08), nuance(c, .97));
-        oreille(.14, .8, .86, .3, -.62, nuance(c, 1.08), nuance(c, .97));
+        oreille(-.17, .68, 1.08, .26, .95, nuance(c, 1.08), nuance(c, .97));
+        oreille(.14, .68, .94, .26, -.42, nuance(c, 1.08), nuance(c, .97));
         /* bord arqué qui descend sur les côtés */
         const bas = (dy, r, cote) => Array.from({ length: 20 }, (_, i) => { const t = i / 20 * TAU; return [Math.sin(t) * r, Y + dy - cote * Math.sin(t) ** 2, Math.cos(t) * r * .9 - .02]; });
         q.peau([bas(.34, .685, 0), bas(.22, .71, .2), bas(.19, .64, .18)], () => nuance(c, .95), { bouts: [0, 0] });
@@ -407,7 +407,7 @@ window.ChibiPieces = (() => {
         q.tour([[1.04, .15], [.97, .37], [.84, .55], [.66, .66], [.45, .69], [.3, .68]].map(([y, r]) => [Y + y, r, r * .92, -.05]), 15, c, { bouts: [1, 0] });
         const R = (rangs, cols) => q.peau(rangs.map(([y, r]) => Array.from({ length: 18 }, (_, i) => { const t = i / 18 * TAU; return [Math.sin(t) * r, Y + y, Math.cos(t) * r * .91 - .02]; })), (i, j) => cols[j], { bouts: [0, 0] });
         q.grain = .45;
-        R([[.52, .665], [.5, .74], [.4, .762], [.32, .765], [.29, .755], [.19, .758], [.13, .74], [.1, .67]], [nuance(c, 1.1), nuance(c, 1.12), c, "#F6D9D2", "#C24A57", "#C9505A", nuance(c, .7)]);
+        R([[.52, .665], [.5, .745], [.445, .762], [.37, .766], [.225, .766], [.13, .752], [.1, .67]], [nuance(c, 1.08), c, "#C24A57", "#EFD9CF", "#C9505A", nuance(c, .7)]);
         q.grain = .9;
         for (const s of [-1, 1]) q.dans(M.chaine(M.t(s * .4, Y + .87, -.05), M.rz(-s * .5)), b => {
           b.tube([[0, -.18, 0, .3, .62], [0, .08, 0, .26, .52], [0, .26, 0, .17, .48], [0, .52, 0, .008, .6]], 8, c);
