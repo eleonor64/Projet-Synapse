@@ -449,7 +449,7 @@ window.ChibiPieces = (() => {
     const cote = (k, i) => { const x = gestes[i]; return (k ? x[2] : x[1]) || (k ? P.d : P.g); };
 
     function anime(t) {
-      const u = t ? t + graine % 7 : 0, pas = Math.floor(u / 2.2), i = pas % gestes.length, avant = (pas + gestes.length - 1) % gestes.length;
+      const u = t ? Math.max(0, t + graine % 7) : 0, pas = Math.floor(u / 2.2), i = pas % gestes.length, avant = (pas + gestes.length - 1) % gestes.length;
       const m = pas ? doux(Math.min(1, (u - pas * 2.2) / .26)) : 1;
       const saut = P.saut ? (t ? Math.abs(Math.sin(t * 3.4)) * P.saut : P.saut * .6) : 0;
       const rebond = t ? Math.sin(t * 3.1) * .016 : 0, secousse = t && m < 1 ? Math.sin(m * Math.PI) * .05 : 0;
