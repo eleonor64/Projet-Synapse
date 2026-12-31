@@ -1,51 +1,356 @@
-/* ════ Chibi-Toy : la scène d'une figurine, rendue par le moteur de la galerie ════ */
+/* ════ Chibi-Toy : moteur des figurines ════
+   D'après reference/ref-video-01.mp4 : facettes nuancées comme à la gouache, lumière douce,
+   ombre portée lavande, visage peint sur une texture, squelette simple pour les gestes.
+   WebGL2 seul, aucune dépendance. */
 window.ChibiMoteur = (() => {
-  const POSE_NEUTRE = () => ({});
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const nuance = (h, k) => "#" + hex(h).map(v => clamp(Math.round(v * k * 255), 0, 255).toString(16).padStart(2, "0")).join("");
+  const hasard = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = a => mul(a, 1 / (Math.hypot(...a) || 1));
+
+  /* ── Matrices 4×4 ── */
+  const M = {
+    id: () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; },
+    t: (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1],
+    s: (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1],
+    rx: a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; },
+    ry: a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; },
+    rz: a => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; },
+    chaine: (...m) => m.reduce(M.mul),
+    point: (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]],
+    persp(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; },
+    ortho(l, r, b, t, n, f) { return [2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (f - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1]; },
+    vise(oeil, cible) { const z = norm(sub(oeil, cible)), x = norm(cross([0, 1, 0], z)), y = cross(z, x), d = a => -(a[0] * oeil[0] + a[1] * oeil[1] + a[2] * oeil[2]); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, d(x), d(y), d(z), 1]; }
+  };
+
+  /* ── Sculpture : des triangles, chacun avec sa nuance ── */
+  class Sculpteur {
+    constructor() { this.pos = []; this.col = []; this.uv = []; this.os = []; this.k = 0; this.mat = M.id(); this.grain = 1; this.visage = null; }
+    dans(m, f) { const a = this.mat; this.mat = M.mul(a, m); f(this); this.mat = a; return this; }
+    surOs(k, f) { const a = this.k, b = this.mat; this.k = k; this.mat = M.id(); f(this); this.k = a; this.mat = b; return this; }
+
+    tri(a, b, c, couleur, { uni = 0, deg = null } = {}) {
+      let P = [a, b, c].map(p => M.point(this.mat, p));
+      /* sommets légèrement bousculés : même point, même décalage, donc aucune fente */
+      const amp = uni ? 0 : .014 * this.grain;
+      P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
+      const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), base = hex(couleur).map(v => v * (this.eclat || 1));
+      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .11 * this.grain;
+      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 5.5), Math.floor(g[1] * 5.5), Math.floor(g[2] * 5.5)) - .5) * .13 * this.grain;
+      const chaud = uni ? 0 : (hasard(g[2] * 17, g[0] * 13, g[1] * 11) - .5) * .05 * this.grain;
+      const rgb = [clamp(base[0] * (1 + fin + tache + chaud), 0, 1), clamp(base[1] * (1 + fin + tache), 0, 1), clamp(base[2] * (1 + fin + tache - chaud), 0, 1)];
+      [a, b, c].forEach((source, i) => {
+        const p = P[i], d = deg ? .87 + .22 * clamp((source[1] - deg[0]) / (deg[1] - deg[0] || 1), 0, 1) : 1;
+        this.pos.push(...p); this.col.push(...rgb.map(v => Math.min(1, v * d))); this.os.push(this.k);
+        const v = this.visage;
+        if (v && p[2] > v.z) this.uv.push((p[0] - v.x0) / (v.x1 - v.x0), (v.y1 - p[1]) / (v.y1 - v.y0));
+        else this.uv.push(-1, -1);
+      });
+      return this;
+    }
+    quad(a, b, c, d, col, o) { return this.tri(a, b, c, col, o).tri(a, c, d, col, o); }
+    /* polygone plat, visible des deux côtés */
+    plaque(pts, col, o) { for (let i = 1; i < pts.length - 1; i++) this.tri(pts[0], pts[i], pts[i + 1], col, o); return this; }
+
+    /* bandes entre des anneaux de même taille */
+    peau(anneaux, col, { bouts = [1, 1], o } = {}) {
+      const n = anneaux[0].length, c = typeof col === "function" ? col : () => col;
+      if (!o?.uni) { const ys = anneaux.flat().map(p => p[1]), bas = Math.min(...ys), haut = Math.max(...ys); if (haut - bas > .08) o = { ...o, deg: [bas, haut] }; }
+      for (let j = 0; j < anneaux.length - 1; j++) for (let i = 0; i < n; i++) {
+        const a = anneaux[j][i], b = anneaux[j][(i + 1) % n], d = anneaux[j + 1][i], e = anneaux[j + 1][(i + 1) % n], k = c(i, j);
+        if (!k) continue;
+        if (hasard(i, j, n) > .5) this.tri(a, d, b, k, o).tri(b, d, e, k, o); else this.tri(a, d, e, k, o).tri(a, e, b, k, o);
+      }
+      [0, anneaux.length - 1].forEach((j, f) => {
+        if (!bouts[f]) return;
+        const r = anneaux[j], m = mul(r.reduce(add), 1 / n), k = c(0, Math.max(0, j - 1));
+        for (let i = 0; i < n; i++) f ? this.tri(m, r[(i + 1) % n], r[i], k, o) : this.tri(m, r[i], r[(i + 1) % n], k, o);
+      });
+      return this;
+    }
+    /* révolution autour de y : profil [y, rx, rz, dz, dx] de haut en bas ; `carre` aplatit les flancs */
+    tour(profil, n, col, { carre = 1, phase = 0, bouts, o } = {}) {
+      const f = v => Math.sign(v) * Math.pow(Math.abs(v), carre);
+      return this.peau(profil.map(([y, rx, rz = rx, dz = 0, dx = 0]) => Array.from({ length: n }, (_, i) => {
+        const a = i / n * TAU + phase;
+        return [dx + f(Math.sin(a)) * rx, y, dz + f(Math.cos(a)) * rz];
+      })), col, { bouts, o });
+    }
+    /* tube le long de points [x, y, z, rayon, aplat] */
+    tube(pts, n, col, { bouts, o } = {}) {
+      let u = null;
+      return this.peau(pts.map((p, i) => {
+        const t = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]));
+        u = norm(u ? sub(u, mul(t, u[0] * t[0] + u[1] * t[1] + u[2] * t[2])) : cross(Math.abs(t[2]) > .9 ? [1, 0, 0] : [0, 0, 1], t));
+        const v = cross(t, u);
+        return Array.from({ length: n }, (_, k) => { const a = k / n * TAU; return add(p, add(mul(u, Math.cos(a) * p[3]), mul(v, Math.sin(a) * p[3] * (p[4] ?? 1)))); });
+      }), col, { bouts, o });
+    }
+    boule(x, y, z, rx, ry, rz, col, { n = 9, m = 6, o } = {}) {
+      return this.tour(Array.from({ length: m + 1 }, (_, j) => { const a = j / m * Math.PI, s = Math.max(.02, Math.sin(a)); return [y + Math.cos(a) * ry, rx * s, rz * s, z, x]; }), n, col, { bouts: [1, 1], o });
+    }
+    boite(x, y, z, l, h, p, col, o) {
+      const a = l / 2, b = h / 2, c = p / 2, S = [[-a, -b, c], [a, -b, c], [a, b, c], [-a, b, c], [-a, -b, -c], [a, -b, -c], [a, b, -c], [-a, b, -c]].map(s => add(s, [x, y, z]));
+      for (const [i, j, k, l2] of [[0, 1, 2, 3], [5, 4, 7, 6], [3, 2, 6, 7], [4, 5, 1, 0], [1, 5, 6, 2], [4, 0, 3, 7]]) this.quad(S[i], S[j], S[k], S[l2], col, o);
+      return this;
+    }
+  }
+
+  /* ── Shaders ── */
+  const SQUELETTE = `uniform mat4 uOs[8];`;
+  const VS = `#version 300 es
+  layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; layout(location=2) in vec2 aUv; layout(location=3) in float aOs;
+  uniform mat4 uVP, uLum; ${SQUELETTE}
+  out vec3 vPos, vObj, vCol; out vec2 vUv; out vec4 vLum;
+  void main(){ vec4 p = uOs[int(aOs)] * vec4(aPos, 1.); vPos = p.xyz; vObj = aPos + aOs * 3.1; vCol = aCol; vUv = aUv; vLum = uLum * p; gl_Position = uVP * p; }`;
+  const OMBRE = `
+  float ombre(vec4 l, float biais, float rayon){
+    vec3 p = l.xyz / l.w * .5 + .5;
+    if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
+    float s = 0.;
+    for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) s += texture(uCarte, vec3(p.xy + vec2(x, y) * rayon, p.z - biais));
+    return s / 25.;
+  }`;
+  const FS = `#version 300 es
+  precision highp float; precision highp sampler2DShadow;
+  in vec3 vPos, vObj, vCol; in vec2 vUv; in vec4 vLum;
+  uniform sampler2D uVisage; uniform sampler2DShadow uCarte; uniform vec3 uSoleil;
+  out vec4 c;
+  ${OMBRE}
+  float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float bruit(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  void main(){
+    vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
+    float d = dot(n, uSoleil);
+    float o = ombre(vLum, .004, .0011);
+    float l = smoothstep(-.25, .85, d) * mix(.45, 1., o);
+    vec3 teinte = vCol;
+    /* coups de pinceau : deux tailles de taches à bords assez nets, avec une dérive chaude ou froide */
+    float t1 = smoothstep(.40, .60, bruit(vObj * 4.6 + bruit(vObj * 8.) * 1.4)) - .5;
+    float t2 = smoothstep(.42, .58, bruit(vObj * 11. + 9.)) - .5;
+    float t3 = bruit(vObj * 3.2 + 4.) - .5;
+    float force = vUv.x >= 0. ? .2 : 1.;
+    teinte *= 1. + (t1 * .10 + t2 * .035) * force;
+    teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
+    float peint = 0.;
+    if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
+    vec3 lum = mix(vec3(.75, .72, .85), vec3(1.10, 1.06, 1.0), l);
+    lum *= mix(vec3(.96, .90, .90), vec3(1.03), n.y * .5 + .5);
+    vec3 r = teinte * mix(lum, vec3(1.), peint * .7);
+    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .9) * .95 + .045;
+    c = vec4(r, 1.);
+  }`;
+  const VS_OMBRE = `#version 300 es
+  layout(location=0) in vec3 aPos; layout(location=3) in float aOs;
+  uniform mat4 uLum; ${SQUELETTE}
+  void main(){ gl_Position = uLum * uOs[int(aOs)] * vec4(aPos, 1.); }`;
+  const FS_OMBRE = `#version 300 es
+  precision mediump float; void main(){}`;
+  const VS_SOL = `#version 300 es
+  layout(location=0) in vec3 aPos; uniform mat4 uVP, uLum; out vec3 vPos; out vec4 vLum;
+  void main(){ vPos = aPos; vLum = uLum * vec4(aPos, 1.); gl_Position = uVP * vec4(aPos, 1.); }`;
+  const FS_SOL = `#version 300 es
+  precision highp float; precision highp sampler2DShadow;
+  in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec3 uPieds; out vec4 c;
+  ${OMBRE}
+  void main(){
+    float portee = (1. - ombre(vLum, .002, .0028)) * .55 * smoothstep(2.5, 1.0, length(vPos.xz));
+    float a = length((vPos.xz - vec2(-uPieds.x, uPieds.z)) / vec2(.6, .66)), b = length((vPos.xz - vec2(uPieds.x, uPieds.z)) / vec2(.6, .66));
+    float contact = max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)) * .3 * (1. - uPieds.y);
+    float al = max(portee, contact);
+    c = vec4(vec3(.56, .53, .76) * al, al);
+  }`;
+
+  const SOLEIL = norm([-.5, 1.05, .6]);
+  const LUM = M.mul(M.ortho(-3.4, 3.4, -3.6, 3.6, 1, 20), M.vise(add(mul(SOLEIL, 9), [0, 2, 0]), [0, 2, 0]));
+
+  function programme(gl, vs, fs) {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o);
+      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
+      gl.attachShader(p, o);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {};
+    return { p, u: n => u[n] ?? (u[n] = gl.getUniformLocation(p, n)) };
+  }
 
   function mount(canvas, opts = {}) {
-    let cfg = { ...opts.config }, fig = null;
-    const vue = DS.vue(canvas, {
-      grain: opts.grain || .62, fov: .4, trait: 1.1, nuit: false, fixe: opts.interactive === false, mou: 9,
-      jour: { clair: [1.08, 1.04, .98], sombre: [.66, .58, .82] },
-      etat: { yaw: opts.yaw || 0, pitch: opts.pitch || .1, cx: 0, cy: 1.34, cz: 0, rh: .9, rv: 1.48 },
-      vie: opts.static ? null : () => true
-    });
-    if (!vue) return null;
-    canvas.style.imageRendering = "pixelated";
+    const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+    if (!gl) return null;
+    const P = programme(gl, VS, FS), PO = programme(gl, VS_OMBRE, FS_OMBRE), PS = programme(gl, VS_SOL, FS_SOL);
+
+    const carte = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, carte);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 1024, 1024);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, carte, 0);
+    gl.drawBuffers([gl.NONE]);
+
+    const vao = gl.createVertexArray(), tampons = [0, 1, 2, 3].map(() => gl.createBuffer()), textures = new Map();
+    gl.bindVertexArray(vao);
+    tampons.forEach((b, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, [3, 3, 2, 1][i], gl.FLOAT, false, 0, 0); });
+    const sol = gl.createVertexArray();
+    gl.bindVertexArray(sol);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-5, 0, -5, -5, 0, 5, 5, 0, 5, -5, 0, -5, 5, 0, 5, 5, 0, -5]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+    let cfg = { ...opts.config }, fig, n = 0, yaw = opts.yaw ?? 0, pitch = opts.pitch ?? .13, zoom = 1, tourne = 0;
+    let saisie = null, visible = true, anim = 0, avant = 0, t0 = performance.now();
+    const fige = !!opts.static;
 
     function monte() {
       fig = ChibiPieces.figurine(cfg);
-      const P = fig.pose, souffle = t => opts.static ? 0 : Math.sin(t * 2.1) * .018;
-      vue.charge([
-        { m: fig.corps, pose: (e, t) => ({ rz: P.inclin ? P.inclin * .35 : 0, y: souffle(t) * .4 }), trait: 1.1 },
-        { m: fig.tete, pose: (e, t) => ({ y: 1.66 + (P.haut || 0) + souffle(t - .25), rz: (P.tete || 0) + (opts.static ? 0 : Math.sin(t * .9) * .025) }), trait: 1.1 },
-        { m: fig.ombre, voile: .22, pose: POSE_NEUTRE }
-      ], true);
+      const S = fig.sculpture;
+      n = S.pos.length / 3;
+      gl.bindVertexArray(vao);
+      [S.pos, S.col, S.uv, S.os].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, tampons[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); });
+      textures.forEach(t => gl.deleteTexture(t)); textures.clear();
     }
+    function visage(expr) {
+      let t = textures.get(expr);
+      gl.activeTexture(gl.TEXTURE0);
+      if (!t) {
+        t = gl.createTexture(); textures.set(expr, t);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fig.visage(expr));
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, t);
+    }
+
+    function rendu(t) {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const L = Math.round((canvas.clientWidth || 300) * dpr), H = Math.round((canvas.clientHeight || 340) * dpr);
+      if (canvas.width !== L || canvas.height !== H) { canvas.width = L; canvas.height = H; }
+      const etat = fig.anime(fige ? 0 : t);
+      const os = new Float32Array(128);
+      etat.os.forEach((m, i) => os.set(m, i * 16));
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.viewport(0, 0, 1024, 1024);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(PO.p);
+      gl.uniformMatrix4fv(PO.u("uLum"), false, LUM);
+      gl.uniformMatrix4fv(PO.u("uOs"), false, os);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, n);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, L, H);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      /* cadrage : toute la figurine, chapeau compris */
+      const asp = L / H, fov = .36, haut = 5.5 / zoom, dist = haut / 2 / Math.tan(fov / 2) / Math.min(1, asp / .78);
+      const cible = [0, 2.35, 0];
+      const oeil = add(cible, mul([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], dist));
+      const vp = M.mul(M.persp(fov, asp, .5, 80), M.vise(oeil, cible));
+      /* le soleil tourne avec la caméra, comme sur un plateau de studio */
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, carte);
+
+      gl.useProgram(PS.p);
+      gl.uniformMatrix4fv(PS.u("uVP"), false, vp);
+      gl.uniformMatrix4fv(PS.u("uLum"), false, LUM);
+      gl.uniform1i(PS.u("uCarte"), 1);
+      gl.uniform3f(PS.u("uPieds"), fig.pieds, etat.saut, .15);
+      gl.depthMask(false);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindVertexArray(sol);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disable(gl.BLEND); gl.depthMask(true);
+
+      gl.useProgram(P.p);
+      gl.uniformMatrix4fv(P.u("uVP"), false, vp);
+      gl.uniformMatrix4fv(P.u("uLum"), false, LUM);
+      gl.uniformMatrix4fv(P.u("uOs"), false, os);
+      gl.uniform3fv(P.u("uSoleil"), SOLEIL);
+      gl.uniform1i(P.u("uVisage"), 0);
+      gl.uniform1i(P.u("uCarte"), 1);
+      visage(etat.expr);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, n);
+    }
+
+    function boucle(maintenant) {
+      anim = 0;
+      const dt = Math.min(.05, (maintenant - avant) / 1000 || 0);
+      avant = maintenant;
+      if (tourne && !saisie) yaw += dt * tourne;
+      rendu((maintenant - t0) / 1000);
+      if (visible && !fige) anim = requestAnimationFrame(boucle);
+    }
+    const relance = () => { if (!anim) anim = requestAnimationFrame(boucle); };
+
+    if (opts.interactive !== false) {
+      canvas.style.touchAction = "pan-y";
+      canvas.addEventListener("pointerdown", e => { saisie = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener("pointermove", e => {
+        if (!saisie) return;
+        yaw -= (e.clientX - saisie[0]) * .012;
+        pitch = clamp(pitch + (e.clientY - saisie[1]) * .007, -.1, .7);
+        saisie = [e.clientX, e.clientY];
+        relance();
+      });
+      for (const ev of ["pointerup", "pointercancel"]) canvas.addEventListener(ev, () => { saisie = null; });
+      canvas.addEventListener("wheel", e => {
+        if (!opts.allowZoom) return;
+        e.preventDefault();
+        zoom = clamp(zoom * (e.deltaY > 0 ? .93 : 1.075), .7, 2);
+        relance();
+      }, { passive: false });
+    }
+    const veille = new IntersectionObserver(v => { visible = v[v.length - 1].isIntersecting; if (visible) relance(); });
+    veille.observe(canvas);
+    const taille = new ResizeObserver(() => relance());
+    taille.observe(canvas);
     monte();
-    canvas.addEventListener("wheel", e => {
-      if (!opts.allowZoom) return;
-      e.preventDefault();
-      vue.va({ zoom: Math.max(.6, Math.min(1.5, vue.but.zoom * (e.deltaY > 0 ? 1.08 : .93))) });
-    }, { passive: false });
+    rendu(0);
+    relance();
 
     return {
-      setConfig(c) { cfg = { ...cfg, ...c }; monte(); },
-      setYaw(y) { vue.va({ yaw: y }); },
-      setSpin(v) { vue.regle({ tourne: v ? .6 : 0 }); vue.demande(); },
-      renderNow() { vue.rendu(); },
-      destroy() { vue.fin(); }
+      setConfig(c) { cfg = { ...cfg, ...c }; monte(); relance(); },
+      setYaw(y) { yaw = y; relance(); },
+      setSpin(v) { tourne = v ? .7 : 0; relance(); },
+      renderNow(t) { rendu(t ?? (performance.now() - t0) / 1000); },
+      destroy() { cancelAnimationFrame(anim); veille.disconnect(); taille.disconnect(); }
     };
   }
 
-  /* export Wavefront .OBJ, avec la couleur de chaque sommet */
-  function versOBJ(mod, nom = "chibi") {
-    const d = mod.d, l = [`# Synapse Chibi-Toy - ${nom}`, `o ${nom}`], f = v => v.toFixed(4);
-    for (let i = 0; i < mod.n; i++) { const o = i * 16; l.push(`v ${f(d[o])} ${f(d[o + 1])} ${f(d[o + 2])} ${f(d[o + 9])} ${f(d[o + 10])} ${f(d[o + 11])}`); }
-    for (let i = 0; i < mod.n; i++) { const o = i * 16; l.push(`vn ${f(d[o + 3])} ${f(d[o + 4])} ${f(d[o + 5])}`); }
-    for (let i = 1; i <= mod.n; i += 3) l.push(`f ${i}//${i} ${i + 1}//${i + 1} ${i + 2}//${i + 2}`);
-    return l.join("\n");
+  /* export Wavefront : maillage posé, couleurs aux sommets, visage en texture (.mtl + .png) */
+  function versOBJ(cfg, nom = "chibi") {
+    const fig = ChibiPieces.figurine(cfg), S = fig.sculpture, os = fig.anime(0).os;
+    const f = v => v.toFixed(4), l = [`# Synapse Chibi-Toy - ${nom}`, `mtllib ${nom}.mtl`, `o ${nom}`];
+    const n = S.pos.length / 3;
+    for (let i = 0; i < n; i++) l.push(`v ${M.point(os[S.os[i]], S.pos.slice(i * 3, i * 3 + 3)).map(f).join(" ")} ${S.col.slice(i * 3, i * 3 + 3).map(f).join(" ")}`);
+    for (let i = 0; i < n; i++) l.push(S.uv[i * 2] < 0 ? "vt 0.0100 0.9900" : `vt ${f(S.uv[i * 2])} ${f(1 - S.uv[i * 2 + 1])}`);
+    let mat = "";
+    for (let i = 0; i < n; i += 3) {
+      const m = S.uv[i * 2] < 0 ? "corps" : "visage";
+      if (m !== mat) { mat = m; l.push(`usemtl ${m}`); }
+      l.push(`f ${i + 1}/${i + 1} ${i + 2}/${i + 2} ${i + 3}/${i + 3}`);
+    }
+    return { obj: l.join("\n"), mtl: `newmtl corps\nKd 1 1 1\nnewmtl visage\nKd 1 1 1\nmap_Kd ${nom}_visage.png\n`, visage: fig.visage(fig.cfg.expr) };
   }
 
-  return { mount, versOBJ };
+  return { mount, versOBJ, Sculpteur, M, nuance, hex };
 })();

@@ -152,12 +152,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="../modeles-3d/ds/moteur.js"></script>
-<script src="pieces.js?v=16"></script>
-<script src="moteur.js?v=16"></script>
+<script src="moteur.js?v=17"></script>
+<script src="pieces.js?v=17"></script>
 <script>
 (() => {
-  const { PRESETS, OPTIONS, assemblee, randomConfig } = ChibiPieces;
+  const { PRESETS, OPTIONS, randomConfig } = ChibiPieces;
   const viewGal = document.getElementById("view-galerie");
   const viewStu = document.getElementById("view-studio");
   const btnGal = document.getElementById("btn-galerie");
@@ -202,7 +201,7 @@
     viewGal.appendChild(card);
 
     const app = ChibiMoteur.mount(cv, {
-      config: p, yaw: idx % 2 === 0 ? 0.3 : -0.28, pitch: 0.1, static: isStatic, interactive: false
+      config: p, yaw: idx % 2 === 0 ? 0.16 : -0.14, pitch: 0.13, static: isStatic, interactive: false
     });
     galApps.push(app);
     card.addEventListener("click", () => { cur = { ...p }; openStudio(); });
@@ -219,7 +218,7 @@
     setMode("stu");
     if (!studioApp) {
       studioApp = ChibiMoteur.mount(studioCv, {
-        config: cur, yaw: 0.34, pitch: 0.12, grain: .72, allowZoom: true
+        config: cur, yaw: 0.2, pitch: 0.13, static: isStatic, allowZoom: true
       });
       studioApp.setSpin(spinning);
     } else {
@@ -295,11 +294,11 @@
 
   document.getElementById("btn-obj").onclick = () => {
     const slug = (cur.nom || "chibi").toLowerCase().replace(/[^a-z0-9]+/g, "_");
-    const blob = new Blob([ChibiMoteur.versOBJ(assemblee(cur), slug)], { type: "text/plain" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `chibi_${slug}.obj`;
-    a.click();
+    const { obj, mtl, visage } = ChibiMoteur.versOBJ(cur, `chibi_${slug}`);
+    const donne = (href, nom) => { const a = document.createElement("a"); a.href = href; a.download = nom; a.click(); };
+    donne(URL.createObjectURL(new Blob([obj], { type: "text/plain" })), `chibi_${slug}.obj`);
+    donne(URL.createObjectURL(new Blob([mtl], { type: "text/plain" })), `chibi_${slug}.mtl`);
+    donne(visage.toDataURL("image/png"), `chibi_${slug}_visage.png`);
   };
 
   document.getElementById("btn-json").onclick = async () => {
