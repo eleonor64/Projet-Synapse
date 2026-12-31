@@ -42,7 +42,7 @@ window.ChibiMoteur = (() => {
       const amp = uni ? 0 : .014 * this.grain;
       P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
       const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), base = hex(couleur).map(v => v * (this.eclat || 1));
-      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .06 * this.grain;
+      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .095 * this.grain;
       const tache = uni ? 0 : (hasard(Math.floor(g[0] * 5.5), Math.floor(g[1] * 5.5), Math.floor(g[2] * 5.5)) - .5) * .13 * this.grain;
       const chaud = uni ? 0 : (hasard(g[2] * 17, g[0] * 13, g[1] * 11) - .5) * .05 * this.grain;
       const rgb = [clamp(base[0] * (1 + fin + tache + chaud), 0, 1), clamp(base[1] * (1 + fin + tache), 0, 1), clamp(base[2] * (1 + fin + tache - chaud), 0, 1)];
@@ -132,21 +132,21 @@ window.ChibiMoteur = (() => {
     vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
     float d = dot(n, uSoleil);
     float o = ombre(vLum, .004, .0011);
-    float l = smoothstep(-.25, .85, d) * mix(.45, 1., o);
+    float l = smoothstep(-.2, .85, d) * mix(.42, 1., o);
     vec3 teinte = vCol;
     /* coups de pinceau : deux tailles de taches à bords assez nets, avec une dérive chaude ou froide */
     float t1 = smoothstep(.40, .60, bruit(vObj * 4.6 + bruit(vObj * 8.) * 1.4)) - .5;
     float t2 = smoothstep(.42, .58, bruit(vObj * 11. + 9.)) - .5;
     float t3 = bruit(vObj * 3.2 + 4.) - .5;
     float force = vUv.x >= 0. ? .2 : 1.;
-    teinte *= 1. + (t1 * .09 + t2 * .02) * force;
+    teinte *= 1. + (t1 * .045 + t2 * .015) * force;
     teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
-    vec3 lum = mix(vec3(.80, .77, .90), vec3(1.10, 1.06, 1.0), l);
-    lum *= mix(vec3(.96, .90, .90), vec3(1.03), n.y * .5 + .5);
-    vec3 r = teinte * mix(lum, vec3(1.), peint * .7);
-    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .9) * .91 + .085;
+    vec3 lum = mix(vec3(.69, .65, .80), vec3(1.11, 1.06, 1.0), l);
+    lum *= mix(vec3(.86, .80, .82), vec3(1.04), n.y * .5 + .5);
+    vec3 r = teinte * mix(lum, vec3(1.), peint * .45);
+    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, 1.02) * .97 + .015;
     c = vec4(r, 1.);
   }`;
   const VS_OMBRE = `#version 300 es
@@ -170,7 +170,7 @@ window.ChibiMoteur = (() => {
     c = vec4(vec3(.56, .53, .76) * al, al);
   }`;
 
-  const SOLEIL = norm([-.5, 1.05, .6]);
+  const SOLEIL = norm([-.42, .9, .85]);
   const LUM = M.mul(M.ortho(-3.4, 3.4, -3.6, 3.6, 1, 20), M.vise(add(mul(SOLEIL, 9), [0, 2, 0]), [0, 2, 0]));
 
   function programme(gl, vs, fs) {
