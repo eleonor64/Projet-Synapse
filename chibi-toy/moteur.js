@@ -45,9 +45,10 @@ window.ChibiMoteur = (() => {
       P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
       const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), brut = hex(couleur), y = brut[0] * .3 + brut[1] * .59 + brut[2] * .11, k = 1 - Math.max(0, y - .68) * .42, base = brut.map(v => v * (this.eclat || 1) * k);
       const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .09 * g1;
-      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 4), Math.floor(g[1] * 4), Math.floor(g[2] * 4)) - .5) * .19 * g1;
+      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 4), Math.floor(g[1] * 4), Math.floor(g[2] * 4)) - .5) * .1 * g1;
+      const plaque = uni || this.visage ? 0 : (Math.floor(hasard(Math.floor(g[0] * 7), Math.floor(g[1] * 7), Math.floor(g[2] * 7)) * 3) - 1) * .085 * g1;
       const chaud = uni ? 0 : (hasard(Math.floor(g[2] * 4), Math.floor(g[0] * 4), Math.floor(g[1] * 4)) - .5) * .085 * g1;
-      const rgb = [clamp(base[0] * (1 + fin + tache + chaud), 0, 1), clamp(base[1] * (1 + fin + tache), 0, 1), clamp(base[2] * (1 + fin + tache - chaud), 0, 1)];
+      const rgb = [clamp(base[0] * (1 + fin + tache + plaque + chaud), 0, 1), clamp(base[1] * (1 + fin + tache + plaque), 0, 1), clamp(base[2] * (1 + fin + tache + plaque - chaud), 0, 1)];
       [a, b, c].forEach((source, i) => {
         const p = P[i], d = deg ? .92 + .15 * clamp((source[1] - deg[0]) / (deg[1] - deg[0] || 1), 0, 1) : 1;
         this.pos.push(...p); this.col.push(...rgb.map(v => Math.min(1, v * d))); this.os.push(this.k); this.nor.push(0, 0, 0);
