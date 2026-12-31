@@ -82,20 +82,24 @@ window.ChibiPieces = (() => {
   const axe = y => .335 + (1.1 - y) * .23;
   function chaussette(q, cfg, s, h, av) {
     const c = cfg.sock, k = cfg.cuff || nuance(c, 1.3), N = 8;
-    /* un anneau : hauteur, rayon, décalage (facettes en biais), inclinaison */
-    const anneau = ([y, r, ph = 0, inc = 0]) => Array.from({ length: N }, (_, j) => {
-      const t = (j + .5 + ph) / N * TAU;
-      return [s * axe(y) + Math.sin(t) * r, y + h + Math.sin(t + 1.3 * s) * inc, av - .09 + Math.cos(t) * r * .82];
+    /* un anneau : hauteur, rayon, décalage des facettes, inclinaison, déport vers l'extérieur.
+       Peu profond devant (la languette passe devant), plus plein derrière. */
+    const anneau = ([y, r, ph = 0, inc = 0, dx = 0], devant = .54) => Array.from({ length: N }, (_, j) => {
+      const t = (j + .5 + ph) / N * TAU, av0 = Math.cos(t);
+      return [s * (axe(y) + dx) + Math.sin(t) * r, y + h + Math.sin(t + 1.3 * s) * inc, av - .09 + av0 * r * (av0 > 0 ? devant : .95)];
     });
     /* chaque facette a sa teinte, comme peinte à la main */
     const peint = (i, j) => (Math.imul(i * 7 + j * 13 + 5 + (s > 0 ? 3 : 0), 2654435761) >>> 29) / 7;
     q.grain = .25;
-    /* trois gros bourrelets à arête vive : large dessus clair, dessous court dans l'ombre */
-    const plis = [[.97, .25], [.885, .366, .1, .014], [.825, .358, .1, .014], [.75, .282], [.68, .362, -.1, -.018], [.622, .35, -.1, -.018], [.55, .275], [.49, .343, .08, .012], [.44, .334, .08, .012], [.37, .255]];
+    /* cotes relevées sur la vidéo : trois bourrelets qui s'élargissent vers le bas,
+       portés vers l'extérieur sous un revers étroit */
+    const plis = [[.985, .24, 0, 0, .036], [.9, .306, .12, .014, .068], [.845, .312, .12, .014, .071],
+      [.763, .24, 0, 0, .051], [.683, .324, -.1, -.018, .032], [.627, .329, -.1, -.018, .026],
+      [.54, .254, 0, 0, .014], [.44, .345, .08, .012, .002], [.384, .348, .08, .012, -.002], [.315, .254, 0, 0, -.002]];
     const ton = [1.07, .98, .8, 1.09, .98, .8, 1.09, .98, .8];
-    q.peau(plis.map(anneau), (i, j) => nuance(c, ton[j] * (.93 + .14 * peint(i, j))), { bouts: [0, 0] });
-    /* le revers : haut, évasé, à pans francs */
-    q.peau([[.9, .232], [.918, .278], [1.085, .335], [1.097, .305], [1.02, .125]].map(anneau), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
+    q.peau(plis.map(p => anneau(p)), (i, j) => nuance(c, ton[j] * (.93 + .14 * peint(i, j))), { bouts: [0, 0] });
+    /* le revers : étroit, haut, évasé, à pans francs */
+    q.peau([[.955, .226, 0, 0, .022], [.975, .243, 0, 0, .022], [1.172, .287, 0, 0, .022], [1.185, .26, 0, 0, .022], [1.1, .125, 0, 0, .012]].map(p => anneau(p, .95)), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
     q.grain = 1;
   }
   /* un cœur enroulé sur la cuisse : chaque point suit le cylindre de la jambe */
