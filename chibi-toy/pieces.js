@@ -42,7 +42,7 @@ window.ChibiPieces = (() => {
         g.restore();
         /* paupière épaisse, pointe vers l'extérieur et trois cils dessous */
         forme(encre, [p(-55, haut + 3), p(-38, haut - 6), p(42, haut - 7), p(68, haut - 3), p(60, haut + 13), p(44, haut + 7), p(-38, haut + 7), p(-52, haut + 13)]);
-        for (const [x, y, dx, dy] of [[30, 50, 5, 13], [40, 43, 10, 10], [49, 34, 13, 6]]) trait([p(x, y), p(x + dx, y + dy)], 13);
+        for (const [x, y, dx, dy] of [[20, 54, 4, 14], [37, 46, 10, 11], [50, 33, 14, 6]]) trait([p(x, y), p(x + dx, y + dy)], 10);
         trait([p(14, 55), p(32, 49), p(46, 37), p(56, 22)], 5);
         trait([p(-30, 52), p(10, 59)], 4, "rgba(36,23,24,.45)");
       } else if (expr === "clos") {
@@ -86,7 +86,8 @@ window.ChibiPieces = (() => {
     });
     /* lacets croisés sur le devant */
     for (const s of [-1, 1]) {
-      q.tube([[-s * .16, .5, .455 + s * .006, .03, .7], [0, .488, .515 + s * .012, .03, .7], [s * .16, .472, .475 + s * .006, .03, .7]], 5, lacet, { o: { uni: 1 } });
+      /* deux chevrons peu saillants qui se croisent */
+      for (const [y0, y1] of [[.525, .48], [.47, .515]]) q.tube([[s * .17, y0, .47, .028, .7], [0, y1, .5 + (y1 < .5 ? .012 : 0), .028, .7]], 5, nuance(lacet, .92), { o: { uni: 1 } });
       q.boule(s * .17, .475, .48, .05, .05, .05, BLANC, { n: 8, m: 5 });
     }
     q.grain = 1;
@@ -580,15 +581,15 @@ window.ChibiPieces = (() => {
       hair: "couettes", hairCol: "#F2C448",
       top: "crop", sansManches: true, topCol: "#3C514F", topAcc: "#D4663C", bottom: "short", botCol: "#8DA9CF", beltCol: "#C4544C",
       hands: "moufles", handCol: "#66826E", patte: 1.5, pose: "a",
-      shoeMain: "#E8962C", shoeSole: "#EAE0CC", band: "#C4544C", lacet: "#C4544C", shoeBot: "#6E9484", shoeTongue: "#E8A636", sock: "#62887A", cuff: "#8FB4DC"
+      shoeMain: "#FFAD36", shoeSole: "#EAE0CC", band: "#C4544C", lacet: "#C4544C", shoeBot: "#6E9484", shoeTongue: "#E8A636", sock: "#62887A", cuff: "#8FB4DC"
     },
     {
-      nom: "Chaton >_<", skin: "#BC8468", expr: "blase", eyeCol: "#77744C",
+      nom: "Chaton >_<", skin: "#AD7A60", expr: "blase", eyeCol: "#77744C",
       corps: .09, ourlet: 1.55, hat: "chat", hatMain: "#DF9A96", hatAcc: "#F4CCC2", hatBot: "#D25862",
       hair: "carre", hairCol: "#566084",
       top: "hoodie", topCol: "#C9AE97", topAcc: "#EFE4D6", bottom: "short", botCol: "#687288", beltCol: "#8A90A4",
       hands: "moufles", handCol: "#8A85B4", lacet: "#8878B0", pose: "a",
-      shoeMain: "#E4DCCC", shoeSole: "#8880B0", shoeBot: "#B8B4CC", shoeTongue: "#D8D0C0", sock: "#817E9E", pads: "#E8AFC0", patte: 1.12, cuff: "#6E7088"
+      shoeMain: "#FFFDEB", shoeSole: "#8880B0", shoeBot: "#B8B4CC", shoeTongue: "#D8D0C0", sock: "#817E9E", pads: "#E8AFC0", patte: 1.12, cuff: "#6E7088"
     },
     {
       nom: "Béret Soleil", skin: "#EAB89C", expr: "blase", eyeCol: "#72745A", corps: .44, sansLisere: true, lacet: "#628CB4",
@@ -596,7 +597,7 @@ window.ChibiPieces = (() => {
       hair: "tresses", hairCol: "#DCD6CA",
       top: "robe", topCol: "#6A87AC", topAcc: "#C9D4DC", bottom: "short", botCol: "#6A87AC",
       hands: "nues", handCol: "#EBB698", pose: "a",
-      shoeMain: "#628CB4", shoeSole: "#D8CCB8", shoeBot: "#96765C", shoeTongue: "#7AA0C0", sock: "#8A6450", cuff: "#D8CBB2"
+      shoeMain: "#73A2CF", shoeSole: "#D8CCB8", shoeBot: "#96765C", shoeTongue: "#7AA0C0", sock: "#8A6450", cuff: "#D8CBB2"
     },
     {
       nom: "Ourson Rose", skin: "#E4AC90", expr: "blase", eyeCol: "#72745A", corps: .01, ourlet: 1.49,
@@ -604,7 +605,7 @@ window.ChibiPieces = (() => {
       hair: "macarons", hairCol: "#E6A0AA", macaronR: 0.21, macaronY: -.32,
       top: "crop", sansManches: true, topCol: "#A8454A", topAcc: "#D8A030", bottom: "jupe", botCol: "#EAD29C", beltCol: "#C9A040",
       hands: "gants", handCol: "#A8454A", pose: "a",
-      shoeMain: "#C8504A", shoeSole: "#D0A048", shoeBot: "#E8DCC4", shoeTongue: "#D86858", sock: "#94786A", cuff: "#B8A48E"
+      shoeMain: "#E65E58", shoeSole: "#D0A048", shoeBot: "#E8DCC4", shoeTongue: "#D86858", sock: "#94786A", cuff: "#B8A48E"
     },
     {
       nom: "Neige O_O", skin: "#9E6248", expr: "clos", eyeCol: "#77744C",
@@ -612,7 +613,7 @@ window.ChibiPieces = (() => {
       hair: "macarons", hairCol: "#9E5238", macaronR: 0.19, macaronY: -.18, meches: "courtes",
       top: "hoodie", topCol: "#7A9884", topAcc: "#D8E0D4", bottom: "short", botCol: "#DCD0B4", beltCol: "#C4B094",
       hands: "moufles", handCol: "#628A7C", moufle: "douce", patte: 1.28, pose: "a",
-      shoeMain: "#3F6E96", shoeSole: "#D8A040", shoeBot: "#6C9486", shoeTongue: "#5084A8", sock: "#517868", cuff: "#E4D8C0"
+      shoeMain: "#4B80AD", shoeSole: "#D8A040", shoeBot: "#6C9486", shoeTongue: "#5084A8", sock: "#517868", cuff: "#E4D8C0"
     },
     {
       nom: "Champi Menthe", skin: "#D89C80", expr: "blase", eyeCol: "#77744C",
@@ -620,7 +621,7 @@ window.ChibiPieces = (() => {
       hair: "carre", hairCol: "#6FBC9C",
       top: "robe", topCol: "#C85A50", topAcc: "#F0E8DC", bottom: "short", botCol: "#C85A50",
       hands: "moufles", handCol: "#4F4A7C", pose: "a", back: "rien",
-      shoeMain: "#E4B438", shoeSole: "#E8948C", shoeBot: "#7C74AC", shoeTongue: "#E8C050", sock: "#635C94", cuff: "#9C94C4"
+      shoeMain: "#FFCF43", shoeSole: "#E8948C", shoeBot: "#7C74AC", shoeTongue: "#E8C050", sock: "#635C94", cuff: "#9C94C4"
     },
     {
       nom: "Sorcière Étoile", skin: "#EDBA9C", expr: "kawaii", eyeCol: "#6E52A8",
@@ -628,7 +629,7 @@ window.ChibiPieces = (() => {
       hair: "long", hairCol: "#E8A6C4",
       top: "robe", topCol: "#5C5488", topAcc: "#F4D478", bottom: "jupe", botCol: "#4A446E",
       hands: "nues", handCol: "#EDBA9C", pose: "coucou", back: "cape",
-      shoeMain: "#524A7A", shoeSole: "#F0EAE0", shoeBot: "#3A3458", shoeTongue: "#F2CA5A", sock: "#C6B6E4"
+      shoeMain: "#61588E", shoeSole: "#F0EAE0", shoeBot: "#3A3458", shoeTongue: "#F2CA5A", sock: "#C6B6E4"
     },
     {
       nom: "Cyber Beat", skin: "#EAC0A2", expr: "blase", eyeCol: "#32A8B8",
@@ -636,7 +637,7 @@ window.ChibiPieces = (() => {
       hair: "queue", hairCol: "#3A4E74",
       top: "hoodie", topCol: "#445472", topAcc: "#52E2D8", bottom: "short", botCol: "#2E384C", beltCol: "#52E2D8",
       hands: "gants", handCol: "#384258", pose: "dynamique", back: "sac",
-      shoeMain: "#48C8C4", shoeSole: "#ECEAE6", shoeBot: "#344058", shoeTongue: "#F6D458", sock: "#3A4864"
+      shoeMain: "#55E6E1", shoeSole: "#ECEAE6", shoeBot: "#344058", shoeTongue: "#F6D458", sock: "#3A4864"
     },
     {
       nom: "Fée Royale", skin: "#EBB698", expr: "kawaii", eyeCol: "#D87A96",
@@ -644,7 +645,7 @@ window.ChibiPieces = (() => {
       hair: "couettes", hairCol: "#F6E2A2",
       top: "robe", topCol: "#F4B4CC", topAcc: "#FFF8F0", bottom: "jupe", botCol: "#F4B4CC",
       hands: "nues", handCol: "#EBB698", pose: "joyeux", back: "rien",
-      shoeMain: "#F098B4", shoeSole: "#FFF8F2", shoeBot: "#C67E9A", shoeTongue: "#F4CC58", sock: "#F8DCE6"
+      shoeMain: "#FFB0CF", shoeSole: "#FFF8F2", shoeBot: "#C67E9A", shoeTongue: "#F4CC58", sock: "#F8DCE6"
     },
     {
       nom: "Kitsune Renard", skin: "#E8B294", expr: "clos", eyeCol: "#8C4838",
@@ -652,7 +653,7 @@ window.ChibiPieces = (() => {
       hair: "carre", hairCol: "#362C3A",
       top: "robe", topCol: "#FAF2E6", topAcc: "#D85848", collar: true, bottom: "jupe", botCol: "#D85848",
       hands: "moufles", handCol: "#E07850", pose: "timide", back: "queue_renard",
-      shoeMain: "#D85848", shoeSole: "#FAF4EA", shoeBot: "#5E4648", shoeTongue: "#FAF4EA", sock: "#FAF2E6"
+      shoeMain: "#F86755", shoeSole: "#FAF4EA", shoeBot: "#5E4648", shoeTongue: "#FAF4EA", sock: "#FAF2E6"
     },
     {
       nom: "Astro Pastel", skin: "#EAC0A2", expr: "surpris", eyeCol: "#3A5478",
@@ -660,7 +661,7 @@ window.ChibiPieces = (() => {
       hair: "macarons", hairCol: "#7CA2D4", macaronR: 0.19,
       top: "hoodie", topCol: "#EAEFF6", topAcc: "#6E92C4", bottom: "short", botCol: "#7898C4", beltCol: "#FF86A8",
       hands: "gants", handCol: "#7898C4", pose: "coucou", back: "sac",
-      shoeMain: "#7898C4", shoeSole: "#F8FAFC", shoeBot: "#485E84", shoeTongue: "#FF98B4", sock: "#DCE8F4"
+      shoeMain: "#8CB0E1", shoeSole: "#F8FAFC", shoeBot: "#485E84", shoeTongue: "#FF98B4", sock: "#DCE8F4"
     },
     {
       nom: "Diablotin Lilas", skin: "#E9B092", expr: "xd", eyeCol: "#6A4C8C",
@@ -668,7 +669,7 @@ window.ChibiPieces = (() => {
       hair: "couettes", hairCol: "#E4B2D8",
       top: "crop", topCol: "#524874", topAcc: "#F49EB8", bottom: "jupe", botCol: "#8C7CB4", beltCol: "#F49EB8",
       hands: "moufles", handCol: "#645888", pose: "course", back: "rien",
-      shoeMain: "#645888", shoeSole: "#F4EEF8", shoeBot: "#42385E", shoeTongue: "#F6D8E8", sock: "#C8BCE4"
+      shoeMain: "#75679E", shoeSole: "#F4EEF8", shoeBot: "#42385E", shoeTongue: "#F6D8E8", sock: "#C8BCE4"
     }
   ];
 
