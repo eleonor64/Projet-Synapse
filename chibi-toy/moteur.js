@@ -36,14 +36,14 @@ window.ChibiMoteur = (() => {
     dans(m, f) { const a = this.mat; this.mat = M.mul(a, m); f(this); this.mat = a; return this; }
     surOs(k, f) { const a = this.k, b = this.mat; this.k = k; this.mat = M.id(); f(this); this.k = a; this.mat = b; return this; }
 
-    tri(a, b, c, couleur, { uni = 0, deg = null } = {}) {
+    tri(a, b, c, couleur, { uni = 0, deg = null, vif = 0 } = {}) {
       let P = [a, b, c].map(p => M.point(this.mat, p));
       if (this.plafond != null) P = P.map(p => [p[0], Math.min(p[1], this.plafond), p[2]]);
       /* sommets légèrement bousculés : même point, même décalage, donc aucune fente */
       const amp = uni ? 0 : .014 * this.grain;
       const g1 = Math.min(1, this.grain);
       P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
-      const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), brut = hex(couleur), y = brut[0] * .3 + brut[1] * .59 + brut[2] * .11, k = 1 - Math.max(0, y - .68) * .42, base = brut.map(v => v * (this.eclat || 1) * k);
+      const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), brut = hex(couleur), y = brut[0] * .3 + brut[1] * .59 + brut[2] * .11, k = vif ? 1.04 : 1 - Math.max(0, y - .68) * .42, base = brut.map(v => v * (this.eclat || 1) * k);
       const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .09 * g1;
       const tache = uni ? 0 : (hasard(Math.floor(g[0] * 4), Math.floor(g[1] * 4), Math.floor(g[2] * 4)) - .5) * .11 * g1;
       const chaud = uni ? 0 : (hasard(Math.floor(g[2] * 4), Math.floor(g[0] * 4), Math.floor(g[1] * 4)) - .5) * .085 * g1;
@@ -284,7 +284,7 @@ window.ChibiMoteur = (() => {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       /* cadrage : toute la figurine, chapeau compris */
       const asp = L / H, fov = .36, haut = 5.95 / zoom, dist = haut / 2 / Math.tan(fov / 2) / Math.min(1, asp / .78);
-      const cible = [0, 2.5, 0];
+      const cible = [0, 2.69, 0];
       const oeil = add(cible, mul([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], dist));
       const vp = M.mul(M.persp(fov, asp, .5, 80), M.vise(oeil, cible));
       /* le soleil tourne avec la caméra, comme sur un plateau de studio */
