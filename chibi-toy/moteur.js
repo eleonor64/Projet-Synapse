@@ -32,7 +32,7 @@ window.ChibiMoteur = (() => {
 
   /* ── Sculpture : des triangles, chacun avec sa nuance ── */
   class Sculpteur {
-    constructor() { this.pos = []; this.col = []; this.uv = []; this.os = []; this.k = 0; this.mat = M.id(); this.grain = 1; this.visage = null; }
+    constructor() { this.pos = []; this.col = []; this.uv = []; this.os = []; this.nor = []; this.k = 0; this.mat = M.id(); this.grain = 1; this.visage = null; }
     dans(m, f) { const a = this.mat; this.mat = M.mul(a, m); f(this); this.mat = a; return this; }
     surOs(k, f) { const a = this.k, b = this.mat; this.k = k; this.mat = M.id(); f(this); this.k = a; this.mat = b; return this; }
 
@@ -42,18 +42,27 @@ window.ChibiMoteur = (() => {
       const amp = uni ? 0 : .014 * this.grain;
       P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
       const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), base = hex(couleur).map(v => v * (this.eclat || 1));
-      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .05 * this.grain;
-      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 5), Math.floor(g[1] * 5), Math.floor(g[2] * 5)) - .5) * .17 * this.grain;
-      const chaud = uni ? 0 : (hasard(g[2] * 17, g[0] * 13, g[1] * 11) - .5) * .05 * this.grain;
+      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .025 * this.grain;
+      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 4), Math.floor(g[1] * 4), Math.floor(g[2] * 4)) - .5) * .12 * this.grain;
+      const chaud = uni ? 0 : (hasard(Math.floor(g[2] * 4), Math.floor(g[0] * 4), Math.floor(g[1] * 4)) - .5) * .11 * this.grain;
       const rgb = [clamp(base[0] * (1 + fin + tache + chaud), 0, 1), clamp(base[1] * (1 + fin + tache), 0, 1), clamp(base[2] * (1 + fin + tache - chaud), 0, 1)];
       [a, b, c].forEach((source, i) => {
         const p = P[i], d = deg ? .87 + .22 * clamp((source[1] - deg[0]) / (deg[1] - deg[0] || 1), 0, 1) : 1;
-        this.pos.push(...p); this.col.push(...rgb.map(v => Math.min(1, v * d))); this.os.push(this.k);
+        this.pos.push(...p); this.col.push(...rgb.map(v => Math.min(1, v * d))); this.os.push(this.k); this.nor.push(0, 0, 0);
         const v = this.visage;
         if (v && p[2] > v.z) this.uv.push((p[0] - v.x0) / (v.x1 - v.x0), (v.y1 - p[1]) / (v.y1 - v.y0));
         else this.uv.push(-1, -1);
       });
       return this;
+    }
+    /* normale moyenne aux sommets partagés : la peau ne montre pas ses facettes */
+    lisser(debut) {
+      const P = this.pos, somme = new Map(), cle = i => [0, 1, 2].map(k => Math.round(P[i * 3 + k] * 500)).join(), fin = P.length / 3;
+      for (let i = debut; i < fin; i += 3) {
+        const [a, b, c] = [0, 1, 2].map(k => P.slice((i + k) * 3, (i + k) * 3 + 3)), nf = cross(sub(b, a), sub(c, a));
+        for (let k = 0; k < 3; k++) { const q = cle(i + k); somme.set(q, add(somme.get(q) || [0, 0, 0], nf)); }
+      }
+      for (let i = debut; i < fin; i++) { const nf = norm(somme.get(cle(i))); for (let k = 0; k < 3; k++) this.nor[i * 3 + k] = nf[k]; }
     }
     quad(a, b, c, d, col, o) { return this.tri(a, b, c, col, o).tri(a, c, d, col, o); }
     /* polygone plat, visible des deux côtés */
@@ -61,7 +70,8 @@ window.ChibiMoteur = (() => {
 
     /* bandes entre des anneaux de même taille */
     peau(anneaux, col, { bouts = [1, 1], o } = {}) {
-      const n = anneaux[0].length, c = typeof col === "function" ? col : () => col;
+      const n = anneaux[0].length, c = typeof col === "function" ? col : () => col, debut = this.pos.length / 3, lisse = o?.lisse;
+      if (lisse) o = { ...o, uni: 1 };
       if (!o?.uni) { const ys = anneaux.flat().map(p => p[1]), bas = Math.min(...ys), haut = Math.max(...ys); if (haut - bas > .08) o = { ...o, deg: [bas, haut] }; }
       for (let j = 0; j < anneaux.length - 1; j++) for (let i = 0; i < n; i++) {
         const a = anneaux[j][i], b = anneaux[j][(i + 1) % n], d = anneaux[j + 1][i], e = anneaux[j + 1][(i + 1) % n], k = c(i, j);
@@ -73,6 +83,7 @@ window.ChibiMoteur = (() => {
         const r = anneaux[j], m = mul(r.reduce(add), 1 / n), k = c(0, Math.max(0, j - 1));
         for (let i = 0; i < n; i++) f ? this.tri(m, r[(i + 1) % n], r[i], k, o) : this.tri(m, r[i], r[(i + 1) % n], k, o);
       });
+      if (lisse) this.lisser(debut);
       return this;
     }
     /* révolution autour de y : profil [y, rx, rz, dz, dx] de haut en bas ; `carre` aplatit les flancs */
@@ -106,10 +117,10 @@ window.ChibiMoteur = (() => {
   /* ── Shaders ── */
   const SQUELETTE = `uniform mat4 uOs[8];`;
   const VS = `#version 300 es
-  layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; layout(location=2) in vec2 aUv; layout(location=3) in float aOs;
+  layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; layout(location=2) in vec2 aUv; layout(location=3) in float aOs; layout(location=4) in vec3 aNor;
   uniform mat4 uVP, uLum; ${SQUELETTE}
-  out vec3 vPos, vObj, vCol; out vec2 vUv; out vec4 vLum;
-  void main(){ vec4 p = uOs[int(aOs)] * vec4(aPos, 1.); vPos = p.xyz; vObj = aPos + aOs * 3.1; vCol = aCol; vUv = aUv; vLum = uLum * p; gl_Position = uVP * p; }`;
+  out vec3 vPos, vObj, vCol, vNor; out vec2 vUv; out vec4 vLum;
+  void main(){ vec4 p = uOs[int(aOs)] * vec4(aPos, 1.); vPos = p.xyz; vObj = aPos + aOs * 3.1; vNor = mat3(uOs[int(aOs)]) * aNor; vCol = aCol; vUv = aUv; vLum = uLum * p; gl_Position = uVP * p; }`;
   const OMBRE = `
   float ombre(vec4 l, float biais, float rayon){
     vec3 p = l.xyz / l.w * .5 + .5;
@@ -120,7 +131,7 @@ window.ChibiMoteur = (() => {
   }`;
   const FS = `#version 300 es
   precision highp float; precision highp sampler2DShadow;
-  in vec3 vPos, vObj, vCol; in vec2 vUv; in vec4 vLum;
+  in vec3 vPos, vObj, vCol, vNor; in vec2 vUv; in vec4 vLum;
   uniform sampler2D uVisage; uniform sampler2DShadow uCarte; uniform vec3 uSoleil;
   out vec4 c;
   ${OMBRE}
@@ -129,7 +140,8 @@ window.ChibiMoteur = (() => {
     return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
   void main(){
-    vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
+    float lisse = step(.25, dot(vNor, vNor));
+    vec3 n = normalize(lisse > .5 ? vNor : cross(dFdx(vPos), dFdy(vPos)));
     float d = dot(n, uSoleil);
     float o = ombre(vLum, .004, .0011);
     float l = smoothstep(-.2, .85, d) * mix(.45, 1., o);
@@ -138,15 +150,16 @@ window.ChibiMoteur = (() => {
     float t1 = smoothstep(.40, .60, bruit(vObj * 4.6 + bruit(vObj * 8.) * 1.4)) - .5;
     float t2 = smoothstep(.42, .58, bruit(vObj * 11. + 9.)) - .5;
     float t3 = bruit(vObj * 3.2 + 4.) - .5;
-    float force = vUv.x >= 0. ? .2 : 1.;
+    float force = lisse > .5 ? .12 : 1.;
     teinte *= 1. + (t1 * .045 + t2 * .015) * force;
     teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
-    vec3 lum = mix(vec3(.77, .74, .92), vec3(1.10, 1.06, 1.0), l);
+    vec3 lum = mix(vec3(.78, .74, .87), vec3(1.08, 1.04, .98), l);
     lum *= mix(vec3(.92, .88, .93), vec3(1.04), n.y * .5 + .5);
     vec3 r = teinte * mix(lum, vec3(1.), peint * .82);
-    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .88) * .925 + .072;
+    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .93) * .93 + .052;
+    r = min(r, vec3(.95, .935, .92));
     c = vec4(r, 1.);
   }`;
   const VS_OMBRE = `#version 300 es
@@ -163,7 +176,7 @@ window.ChibiMoteur = (() => {
   in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec3 uPieds; out vec4 c;
   ${OMBRE}
   void main(){
-    float portee = (1. - ombre(vLum, .002, .0016)) * .8 * smoothstep(2.9, 1.6, length(vPos.xz));
+    float portee = (1. - ombre(vLum, .002, .0016)) * .8 * smoothstep(2.2, 1.3, length(vPos.xz));
     float a = length((vPos.xz - vec2(-uPieds.x, uPieds.z)) / vec2(.6, .66)), b = length((vPos.xz - vec2(uPieds.x, uPieds.z)) / vec2(.6, .66));
     float contact = max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)) * .3 * (1. - uPieds.y);
     float al = max(portee, contact);
@@ -202,9 +215,9 @@ window.ChibiMoteur = (() => {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, carte, 0);
     gl.drawBuffers([gl.NONE]);
 
-    const vao = gl.createVertexArray(), tampons = [0, 1, 2, 3].map(() => gl.createBuffer()), textures = new Map();
+    const vao = gl.createVertexArray(), tampons = [0, 1, 2, 3, 4].map(() => gl.createBuffer()), textures = new Map();
     gl.bindVertexArray(vao);
-    tampons.forEach((b, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, [3, 3, 2, 1][i], gl.FLOAT, false, 0, 0); });
+    tampons.forEach((b, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, [3, 3, 2, 1, 3][i], gl.FLOAT, false, 0, 0); });
     const sol = gl.createVertexArray();
     gl.bindVertexArray(sol);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -220,7 +233,7 @@ window.ChibiMoteur = (() => {
       const S = fig.sculpture;
       n = S.pos.length / 3;
       gl.bindVertexArray(vao);
-      [S.pos, S.col, S.uv, S.os].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, tampons[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); });
+      [S.pos, S.col, S.uv, S.os, S.nor].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, tampons[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); });
       textures.forEach(t => gl.deleteTexture(t)); textures.clear();
     }
     function visage(expr) {
