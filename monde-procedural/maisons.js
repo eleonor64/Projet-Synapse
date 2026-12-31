@@ -75,7 +75,9 @@ window.Maisons = (() => {
   /* toit à deux pans, faîtage selon z : lambris, puis rangs de tuiles qui se recouvrent */
   const toit = (m, st, r, { y, w, d, h, col, bois, pignon, ov = .26, ovz = .2 }) => {
     const hw = w / 2, th = Math.atan2(h, hw), ex = hw + ov, L = ex / Math.cos(th), D = d + ovz * 2, releve = st.releve || 0;
+    m.plancher = .72;
     m.peint(pignon, "papier").plaque([[-hw, y - .02], [hw, y - .02], [0, y + h - .02]], -d / 2 + .03, d / 2 - .03);
+    m.plancher = 0;
     const rang = Math.max(3, Math.round(L / .2)), lr = L / rang, nb = Math.max(3, Math.round(D / .21)), lt = D / nb;
     [0, Math.PI].forEach(ry => m.dans({ y: y + h, ry }, c => c.dans({ rz: -th }, q => {
       q.peint(nuance(col, .58), "uni").boite(L / 2, -.075, 0, L + .02, .07, D - .04);
@@ -85,7 +87,7 @@ window.Maisons = (() => {
           let z0 = -D / 2 + j * lt + dec, z1 = z0 + lt - .018;
           z0 = Math.max(z0, -D / 2); z1 = Math.min(z1, D / 2);
           if (z1 - z0 < .05) continue;
-          const moussu = r() < st.mousse * (i < 2 ? .9 : .25), neige = st.neige && (i > rang - 4 || r() < .18);
+          const moussu = r() < st.mousse * (i < 2 ? .9 : .25), neige = st.neige && (i > 1 || r() < .25);
           q.peint(neige ? "#F4F7FF" : moussu ? nuance("#8C9452", .9 + r() * .2) : nuance(col, .88 + r() * .26), "uni")
             .dans({ x: s, y: .012 + leve + (neige ? .03 : 0), z: (z0 + z1) / 2, rz: .1 + leve * 2.2 }, t => t.boite(0, 0, 0, lr * 1.3, neige ? .085 : .048 + r() * .014, z1 - z0));
         }
@@ -137,7 +139,7 @@ window.Maisons = (() => {
     const haute = type === "haute", longue = type === "longue";
     const w = longue ? 2.15 : haute ? 1.35 : 1.6, d = longue ? 1.3 : haute ? 1.35 : 1.45;
     const h1 = .82, h2 = type === "chaumiere" || longue ? 0 : haute ? 1.02 : .72, h = h1 + h2;
-    const rh = (w / 2) * st.pente * (longue ? .92 : 1.08);
+    const rh = (longue ? d : w) / 2 * st.pente * (longue ? 1.15 : 1.08);
     const pierreRdc = style === "gothique" || (style === "alpin") || (h2 && r() < .45);
 
     /* soubassement en gros moellons */
@@ -146,7 +148,8 @@ window.Maisons = (() => {
       const face = i % 4, t = (r() - .5) * (face < 2 ? w : d);
       m.peint(nuance(st.pierre, .9 + r() * .2), "pierre").boite(face < 2 ? t : (face === 2 ? -1 : 1) * (w / 2 + .09), -.02 + r() * .06, face < 2 ? (face ? -1 : 1) * (d / 2 + .09) : t, .2 + r() * .1, .1 + r() * .05, .2, { r: .03 });
     }
-    /* murs */
+    /* murs : ils gardent leur couleur sous l'avancée du toit */
+    m.plancher = .72;
     m.peint(pierreRdc ? st.pierre : mur, pierreRdc ? "blocs" : "papier", { e: pierreRdc ? 1.8 : 1 }).boite(0, .14, 0, w, h1, d);
     const ow = h2 ? w + .14 : w, od = h2 ? d + .14 : d;
     if (h2) {
@@ -154,6 +157,7 @@ window.Maisons = (() => {
       m.peint(bois, "bois", { e: 2 }).boite(0, .14 + h1 - .06, 0, ow + .05, .11, od + .05);
       for (let i = -2; i <= 2; i++) [-1, 1].forEach(s => m.boite(i * ow * .22, .14 + h1 - .17, s * (d / 2 + .04), .09, .12, .11));
     }
+    m.plancher = 0;
     /* poteaux d'angle et sablière */
     m.peint(bois, "bois", { e: 2 });
     [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
@@ -167,7 +171,8 @@ window.Maisons = (() => {
       colombages(m, bois, ow, y, hh, od / 2 + .005, Math.PI);
     }
 
-    toit(m, st, r, { y: .14 + h, w: ow, d: od, h: rh, col, bois, pignon: mur });
+    if (longue) m.dans({ ry: Math.PI / 2 }, q => toit(q, st, r, { y: .14 + h, w: od, d: ow, h: rh, col, bois, pignon: mur, ovz: .16 }));
+    else toit(m, st, r, { y: .14 + h, w: ow, d: od, h: rh, col, bois, pignon: mur });
 
     /* porte et fenêtres sur les quatre faces */
     const px = longue ? -w * .22 : type === "echoppe" ? -w * .24 : 0;
@@ -189,11 +194,19 @@ window.Maisons = (() => {
       if (h2) fenetre(m, st, s * ow / 2, .14 + h1 + h2 * .5, 0, s * Math.PI / 2, F);
     });
     fenetre(m, st, 0, h2 ? .14 + h1 + h2 * .5 : .66, -od / 2, Math.PI, F);
-    fenetre(m, st, 0, .14 + h + rh * .34, od / 2 - .02, 0, { w: .18, h: .2, bois });
+    if (!longue) fenetre(m, st, 0, .14 + h + rh * .34, od / 2 - .02, 0, { w: .18, h: .2, bois });
+    else {
+      /* lucarne sur le long pan */
+      m.plancher = .72;
+      m.peint(mur, "papier").boite(w * .18, .14 + h + rh * .08, d * .3, .42, .36, .3);
+      m.plancher = 0;
+      m.dans({ x: w * .18, z: d * .3, ry: 0 }, q => toit(q, st, r, { y: .14 + h + rh * .08 + .36, w: .42, d: .34, h: .2, col, bois, pignon: mur, ov: .07, ovz: .06 }));
+      fenetre(m, st, w * .18, .14 + h + rh * .08 + .2, d * .3 + .16, 0, { w: .2, h: .2, bois });
+    }
 
     /* cheminée le long d'un pignon */
     const cs = r() < .5 ? -1 : 1;
-    cheminee(m, st, r, cs * w * .34, .14 + h + rh * .12, -d * .2, rh * .95 + .18);
+    cheminee(m, st, r, cs * w * .34, .14 + h + rh * .12, -d * .2, rh * (longue ? 1.05 : .95) + .18);
 
     /* objets au pied, mousse, lierre */
     const c2 = -cs;

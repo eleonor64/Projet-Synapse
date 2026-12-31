@@ -246,6 +246,19 @@
       }
     }
 
+    /* ── rochers taillés : crêtes de la montagne, écueils en mer ── */
+    {
+      const col = nuance(B.roche, .98), mousse = B.neige ? "#EEF3FC" : B.herbe;
+      let n = 0;
+      for (let j = 1; j < 9; j++) for (let i = 1; i < N - 1; i++) {
+        const k = id(i, j);
+        if (n < 7 && !P.pris[k] && H[k] >= 4 && r() < .2) { Roches.bloc(f, X(i) + .5, H[k] * PA - .03, Z(j) + .5, .34 + r() * .2, .5 + r() * .7, .34 + r() * .15, r, { col, mousse }); P.pris[k] = 1; n++; }
+      }
+      if (B.mer) for (let j = 23; j < N - 1; j += 3) for (let i = 1; i < N - 1; i += 3) {
+        if (T[id(i, j)] === "eau" && T[id(i + 1, j)] === "eau" && Math.abs(i - N / 2) > 9 && r() < .55) Roches.bloc(f, X(i) + .5, PA - .45, Z(j) + .5, .25 + r() * .2, .5 + r() * .45, .25 + r() * .2, r, { col, mousse });
+      }
+    }
+
     /* ── végétation ── */
     const libreAutour = (i, j) => {
       const y = H[id(i, j)];
