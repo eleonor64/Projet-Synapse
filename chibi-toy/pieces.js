@@ -72,14 +72,14 @@ window.ChibiPieces = (() => {
   /* la basket est modelée dans Blender (blender/chaussure.py) : chaque triangle porte un rôle et une valeur */
   function chaussure(q, cfg, s) {
     const semelle = cfg.shoeBot, dessus = cfg.shoeMain, langue = cfg.shoeTongue;
-    const C = { dessus: nuance(dessus, .9), col: nuance(dessus, .8), semelle: nuance(semelle, 1.07), lisere: cfg.sansLisere ? nuance(semelle, .82) : cfg.band || cfg.shoeSole,
+    const C = { dessus: nuance(dessus, .9), col: nuance(dessus, .8), semelle, flanc: cfg.shoeSide || nuance(semelle, .8), lisere: cfg.sansLisere ? nuance(semelle, .82) : cfg.band || cfg.shoeSole,
       languette: nuance(langue, 1.08), creux: nuance(langue, .78), blanc: "#FFFFFF", boucle: "#FFFFFF", lacet: cfg.lacet || cfg.topAcc || dessus };
     q.grain = .3;
     for (const [r, t, ...v] of globalThis.CHIBI_CHAUSSURE) {
       /* la languette et la boucle penchent vers l'intérieur, la boucle est décalée vers l'extérieur */
       if (r === "languette" || r === "creux" || r === "boucle") for (let i = 0; i < 9; i += 3) v[i] += -s * .15 * (v[i + 1] - .55) + s * (r === "boucle" ? .055 : .04);
       const blanc = r === "blanc" || r === "boucle";
-      q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), nuance(C[r], t), { uni: blanc || r === "lacet" ? 1 : 0, vif: blanc ? 1 : 0 });
+      q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), nuance(C[r], t), { uni: blanc || r === "lacet" || r === "semelle" || r === "flanc" ? 1 : 0, vif: blanc ? 1 : 0 });
     }
     q.grain = 1;
   }
@@ -582,7 +582,7 @@ window.ChibiPieces = (() => {
       hair: "couettes", hairCol: "#F2C448",
       top: "crop", sansManches: true, topCol: "#3C514F", topAcc: "#D4663C", bottom: "short", botCol: "#8DA9CF", beltCol: "#C4544C",
       hands: "moufles", handCol: "#66826E", patte: 1.5, pose: "a",
-      shoeMain: "#FFAD36", shoeSole: "#EAE0CC", band: "#C4544C", lacet: "#C4544C", shoeBot: "#6E9484", shoeTongue: "#E8A636", sock: "#62887A", cuff: "#8FB4DC"
+      shoeMain: "#FFAD36", shoeSole: "#EAE0CC", band: "#C4544C", lacet: "#C4544C", shoeBot: "#A1B095", shoeSide: "#639387", shoeTongue: "#E8A636", sock: "#62887A", cuff: "#8FB4DC"
     },
     {
       nom: "Chaton >_<", skin: "#AD7A60", expr: "blase", eyeCol: "#77744C",
@@ -590,7 +590,7 @@ window.ChibiPieces = (() => {
       hair: "carre", hairCol: "#566084",
       top: "hoodie", topCol: "#C9AE97", topAcc: "#EFE4D6", bottom: "short", botCol: "#687288", beltCol: "#8A90A4",
       hands: "moufles", handCol: "#8A85B4", lacet: "#8878B0", pose: "a",
-      shoeMain: "#FFFDEB", shoeSole: "#8880B0", shoeBot: "#B8B4CC", shoeTongue: "#D8D0C0", sock: "#817E9E", pads: "#E8AFC0", patte: 1.12, cuff: "#6E7088"
+      shoeMain: "#FFFDEB", shoeSole: "#8880B0", shoeBot: "#B0B9CD", shoeSide: "#8A80A1", shoeTongue: "#D8D0C0", sock: "#817E9E", pads: "#E8AFC0", patte: 1.12, cuff: "#6E7088"
     },
     {
       nom: "Béret Soleil", skin: "#EAB89C", expr: "blase", eyeCol: "#72745A", corps: .44, sansLisere: true, lacet: "#628CB4",
@@ -598,7 +598,7 @@ window.ChibiPieces = (() => {
       hair: "tresses", hairCol: "#DCD6CA",
       top: "robe", topCol: "#6A87AC", topAcc: "#C9D4DC", bottom: "short", botCol: "#6A87AC",
       hands: "nues", handCol: "#EBB698", pose: "a",
-      shoeMain: "#73A2CF", shoeSole: "#D8CCB8", shoeBot: "#96765C", shoeTongue: "#7AA0C0", sock: "#8A6450", cuff: "#D8CBB2"
+      shoeMain: "#73A2CF", shoeSole: "#D8CCB8", shoeBot: "#B4AB91", shoeSide: "#956553", shoeTongue: "#7AA0C0", sock: "#8A6450", cuff: "#D8CBB2"
     },
     {
       nom: "Ourson Rose", skin: "#E4AC90", expr: "blase", eyeCol: "#72745A", corps: .01, ourlet: 1.49,
@@ -606,7 +606,7 @@ window.ChibiPieces = (() => {
       hair: "macarons", hairCol: "#E6A0AA", macaronR: 0.21, macaronY: -.32,
       top: "crop", sansManches: true, topCol: "#A8454A", topAcc: "#D8A030", bottom: "jupe", botCol: "#EAD29C", beltCol: "#C9A040",
       hands: "gants", handCol: "#A8454A", pose: "a",
-      shoeMain: "#E65E58", shoeSole: "#D0A048", shoeBot: "#E8DCC4", shoeTongue: "#D86858", sock: "#94786A", cuff: "#B8A48E"
+      shoeMain: "#E65E58", shoeSole: "#D0A048", shoeBot: "#FEFFF4", shoeSide: "#C6A77F", shoeTongue: "#D86858", sock: "#94786A", cuff: "#B8A48E"
     },
     {
       nom: "Neige O_O", skin: "#9E6248", expr: "clos", eyeCol: "#77744C",
@@ -614,7 +614,7 @@ window.ChibiPieces = (() => {
       hair: "macarons", hairCol: "#9E5238", macaronR: 0.19, macaronY: -.18, meches: "courtes",
       top: "hoodie", topCol: "#7A9884", topAcc: "#D8E0D4", bottom: "short", botCol: "#DCD0B4", beltCol: "#C4B094",
       hands: "moufles", handCol: "#628A7C", moufle: "douce", patte: 1.28, pose: "a",
-      shoeMain: "#4B80AD", shoeSole: "#D8A040", shoeBot: "#6C9486", shoeTongue: "#5084A8", sock: "#517868", cuff: "#E4D8C0"
+      shoeMain: "#4B80AD", shoeSole: "#D8A040", shoeBot: "#8DB0A9", shoeSide: "#648E88", shoeTongue: "#5084A8", sock: "#517868", cuff: "#E4D8C0"
     },
     {
       nom: "Champi Menthe", skin: "#D89C80", expr: "blase", eyeCol: "#77744C",
@@ -622,7 +622,7 @@ window.ChibiPieces = (() => {
       hair: "carre", hairCol: "#6FBC9C",
       top: "robe", topCol: "#C85A50", topAcc: "#F0E8DC", bottom: "short", botCol: "#C85A50",
       hands: "moufles", handCol: "#4F4A7C", pose: "a", back: "rien",
-      shoeMain: "#FFCF43", shoeSole: "#E8948C", shoeBot: "#7C74AC", shoeTongue: "#E8C050", sock: "#635C94", cuff: "#9C94C4"
+      shoeMain: "#FFCF43", shoeSole: "#E8948C", shoeBot: "#8792B3", shoeSide: "#6B638C", shoeTongue: "#E8C050", sock: "#635C94", cuff: "#9C94C4"
     },
     {
       nom: "Sorcière Étoile", skin: "#EDBA9C", expr: "kawaii", eyeCol: "#6E52A8",

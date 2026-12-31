@@ -38,12 +38,59 @@ def prisme(nom, etages, role, b=.02):
     if b: biseau(ob, b)
     return ob
 
-# ── semelle : douze côtés, flancs bombés, grosses facettes ──
-PLAN = [(.17, .57), (.31, .46), (.365, .27), (.345, .05), (.35, -.18), (.30, -.34), (.14, -.40),
-        (-.14, -.40), (-.30, -.34), (-.35, -.18), (-.345, .05), (-.365, .27), (-.31, .46), (-.17, .57)]
-def plan(k, dx=0.0): return [(x * k + math.copysign(dx, x), f * k) for x, f in PLAN]
-prisme("semelle", [(0.0, plan(.95)), (.045, plan(1.02)), (.15, plan(1.035)), (.20, plan(.99))], "semelle", 0)
-prisme("lisere", [(.195, plan(1.0)), (.215, plan(1.015)), (.262, plan(1.01)), (.275, plan(.97))], "lisere", 0)
+# ── semelle : face avant large et plate, pans coupés, peinte en grands triangles ──
+#   sommets du contour (x, avant) : avant-droit → arrière → avant-gauche → milieu de la face
+PLAN = [(.212, .572), (.298, .526), (.352, .42), (.357, .12), (.347, -.22), (.24, -.39),
+        (-.24, -.39), (-.347, -.22), (-.357, .12), (-.352, .42), (-.298, .526), (-.212, .572), (0, .6)]
+def plan(k): return [(x * k, f * k) for x, f in PLAN]
+
+def peinte(nom, faces, role):
+    """des triangles donnés un à un, chacun avec sa valeur"""
+    bm = bmesh.new(); vus = {}
+    def v(p):
+        cle = tuple(round(c, 5) for c in p)
+        if cle not in vus: vus[cle] = bm.verts.new(P(*p))
+        return vus[cle]
+    tons = []
+    for pts, ton in faces:
+        bm.faces.new([v(p) for p in pts]); tons.append(ton)
+    ob = objet(nom, bm, role)
+    at = ob.data.attributes.new("ton", "FLOAT", "FACE")
+    for d, t in zip(at.data, tons): d.value = t
+    return ob
+
+def bande(k0, z0, k1, z1, tons):
+    """les quadrilatères entre deux contours, deux triangles chacun"""
+    a, b, n, out = plan(k0), plan(k1), len(PLAN), []
+    for i in range(n):
+        j = (i + 1) % n
+        if tons[i] is None: continue
+        t1, t2 = tons[i]
+        out.append(([(*a[i], z0), (*a[j], z0), (*b[i], z1)], t1))
+        out.append(([(*a[j], z0), (*b[j], z1), (*b[i], z1)], t2))
+    return out
+
+N = len(PLAN)
+#   filet sombre en bas, arête claire en haut
+faces = bande(.94, 0.0, 1.012, .035, [(.66, .66)] * N)
+faces += bande(1.012, .186, .993, .208, [(1.3, 1.3)] * N)
+#   flancs : pans sombres (les deux derniers segments sont la face avant, faite à part)
+flancs = [(1.14, 1.08), (1.0, 1.06), (.93, .98), (1.02, .95), (.95, 1.0), (.98, 1.02), (1.0, .95),
+          (.95, 1.02), (1.07, 1.0), (1.02, 1.08), (.86, .9), None, None]
+peinte("flancs", bande(1.012, .035, 1.012, .186, flancs), "flanc")
+#   face avant, à peine bombée : quatre grands triangles
+g, m, d = (tuple(c) for c in (plan(1.012)[-2], plan(1.012)[-1], plan(1.012)[0]))
+bas, hau = .035, .186
+for pts, ton in [(((*g, bas), (*m, bas), (*g, hau)), .93), (((*g, hau), (*m, bas), (*m, hau)), 1.2),
+                 (((*m, bas), (*d, hau), (*m, hau)), 1.08), (((*m, bas), (*d, bas), (*d, hau)), 1.02)]:
+    faces.append((list(pts), ton))
+#   dessus et dessous
+haut_, bas_ = plan(.995), plan(.94)
+for i in range(1, N - 1):
+    faces.append(([(*haut_[0], .208), (*haut_[i], .208), (*haut_[i + 1], .208)], 1.0))
+    faces.append(([(*bas_[0], 0), (*bas_[i + 1], 0), (*bas_[i], 0)], .56))
+peinte("semelle", faces, "semelle")
+prisme("lisere", [(.2, plan(.985)), (.215, plan(1.0)), (.265, plan(.995)), (.28, plan(.955))], "lisere", 0)
 
 # ── tige : bout rond et haut, col qui enserre la chaussette ──
 #   (avant, demi-largeur, hauteur du dessus)
@@ -129,7 +176,7 @@ for ob in bpy.context.scene.collection.all_objects:
     par_face = {}
     for k, t in enumerate(me.loop_triangles):
         pts = [ev.matrix_world @ me.vertices[i].co for i in t.vertices]
-        if role == "semelle": ton = random.choice((.86, .97, 1.0, 1.03, 1.08, 1.24))
+        if "ton" in me.attributes: ton = me.attributes["ton"].data[t.polygon_index].value
         elif role == "dessus": ton = par_face.setdefault(t.polygon_index, random.choice((.93, 1.0, 1.0, 1.07)))
         else: ton = 1.0
         tris.append([role, round(ton, 3), *[round(c, 4) for p in pts for c in (p.x, p.z, -p.y)]])
