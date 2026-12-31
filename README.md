@@ -34,7 +34,7 @@ Synapse/
 │   └── agora-integration/            # Référence d'intégration dans Agora (99-profil.js, 96b-cle-portraits.js, 69-encre.css)
 ├── carte-procedurale/                # Diorama de village (diorama.js : plan et terrain ; decor.js : bâtiments, végétation, habitants)
 ├── monde-procedural/                 # Studio Assets (generateurs.js, maisons.js, roches.js)
-├── chibi-toy/                        # Figurines (pieces.js : modèles ; moteur.js : scène)
+├── chibi-toy/                        # Figurines (pieces.js : modèles ; moteur.js : scène ; blender/ : basket modelée, à régénérer avec chaussure.py)
 ├── modeles-3d/                       # Collection & moteur de modèles 3D style Nintendo DS
 │   ├── index.html                    # Galerie interactive des 243 modèles
 │   ├── ds/                           # Sources complètes (moteur.js, animaux, reliques, statues, schémas, tableaux, éléments, planche, trieur)

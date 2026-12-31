@@ -90,7 +90,7 @@ def volet(nom, contour, e0, e1, role, b):
     if b: biseau(ob, b)
     return q
 volet("languette", [(-.2, 0), (.2, 0), (.25, .34), (.21, .43), (.11, .47), (-.11, .47), (-.21, .43), (-.25, .34)], -.04, .04, "languette", .016)
-q = volet("creux", [(-.165, .29), (.165, .29), (.185, .35), (.14, .4), (-.14, .4), (-.185, .35)], .03, .062, "creux", 0)
+q = volet("creux", [(-.14, .3), (.14, .3), (.15, .35), (.11, .385), (-.11, .385), (-.15, .35)], .03, .062, "creux", 0)
 
 # boucle : un cadre d'un seul tenant, plus large que haut, à cheval sur le bas du volet
 def boucle(cv):

@@ -73,7 +73,7 @@ window.ChibiPieces = (() => {
   function chaussure(q, cfg) {
     const semelle = cfg.shoeBot, dessus = cfg.shoeMain, langue = cfg.shoeTongue;
     const C = { dessus: nuance(dessus, .9), col: nuance(dessus, .8), semelle: nuance(semelle, 1.07), lisere: cfg.sansLisere ? nuance(semelle, .82) : cfg.band || cfg.shoeSole,
-      languette: nuance(langue, 1.08), creux: nuance(langue, .56), blanc: "#FFFFFF", lacet: cfg.lacet || cfg.topAcc || dessus };
+      languette: nuance(langue, 1.08), creux: nuance(langue, .86), blanc: "#FFFFFF", lacet: cfg.lacet || cfg.topAcc || dessus };
     q.grain = .3;
     for (const [r, t, ...v] of globalThis.CHIBI_CHAUSSURE) q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), nuance(C[r], t), { uni: r === "blanc" || r === "lacet" ? 1 : 0, vif: r === "blanc" ? 1 : 0 });
     q.grain = 1;

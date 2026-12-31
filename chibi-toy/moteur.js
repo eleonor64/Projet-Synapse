@@ -164,7 +164,7 @@ window.ChibiMoteur = (() => {
     teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
-    vec3 lum = mix(vec3(.95, .89, .9), vec3(1.07, 1.03, .97), l);
+    vec3 lum = mix(vec3(.905, .845, .875), vec3(1.095, 1.055, .995), l);
     lum *= mix(vec3(.92, .88, .93), vec3(1.04), n.y * .5 + .5);
     vec3 r = teinte * mix(lum, vec3(1.), peint * .25);
     r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .98) * .955 + .028;
