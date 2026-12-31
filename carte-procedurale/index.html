@@ -120,6 +120,10 @@
   .meta-line { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
 
   @media (max-width: 640px) {
+    .bar-tl, .bar-tr { left: 10px; right: auto; }
+    .bar-tr { left: auto; right: 10px; top: 64px; }
+    .bar-tl { top: 14px; }
+    .bar-tr .pill { padding: 0 11px; font-size: 12px; height: 34px; }
     .bar-tl .hide-sm { display: none; }
     .drawer { width: calc(100vw - 36px); }
   }
@@ -206,7 +210,7 @@
   if (!view) { $("stats-box").textContent = "WebGL2 indisponible."; return; }
 
   /* le cadrage tient compte de la forme de l'écran */
-  const distance = v => v.rayon / Math.tan(.42 / 2) * .72 / Math.min(1, innerWidth / innerHeight / 1.25);
+  const distance = v => v.rayon / Math.tan(.42 / 2) * .72 / Math.min(1, innerWidth / innerHeight / 1.15);
   function cadre(nom, direct) {
     state.vue = nom;
     const v = monde.vues[nom], cible = { cx: v.cx, cy: v.cy, cz: v.cz, yaw: v.yaw, pitch: v.pitch, dist: distance(v) };

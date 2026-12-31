@@ -17,6 +17,9 @@ Puis ouvre `http://localhost:8000` :
 - **Customisateur 3D autonome** : `customisateur/index.html` (toutes les pièces débloquées, palettes, bouton aléatoire, export JSON).
 - **Galerie des 243 modèles 3D** : `modeles-3d/index.html` (filtres par famille, recherche, inspection interactive à 360°).
 - **Planche d'atelier complète** : `modeles-3d/ds/planche.html` (tous les modèles bruts depuis les sources).
+- **Carte procédurale** : `carte-procedurale/index.html` (diorama de village, réglable par graine et région ; `?seed=7&biome=med&amb=golden`).
+- **Studio Assets** : `monde-procedural/index.html` (générateurs par graine, export .OBJ).
+- **Chibi-Toy** : `chibi-toy/index.html` (figurines et customiseur).
 
 ---
 
@@ -29,6 +32,9 @@ Synapse/
 │   ├── index.html                    # Éditeur autonome prêt à l'emploi
 │   ├── encre/                        # Moteur WebGL2 + tête, coiffes, tenues, accessoires, amis, auras, décors, gestes, garde-robe
 │   └── agora-integration/            # Référence d'intégration dans Agora (99-profil.js, 96b-cle-portraits.js, 69-encre.css)
+├── carte-procedurale/                # Diorama de village (diorama.js : plan et terrain ; decor.js : bâtiments, végétation, habitants)
+├── monde-procedural/                 # Studio Assets (generateurs.js, maisons.js, roches.js)
+├── chibi-toy/                        # Figurines (pieces.js : modèles ; moteur.js : scène)
 ├── modeles-3d/                       # Collection & moteur de modèles 3D style Nintendo DS
 │   ├── index.html                    # Galerie interactive des 243 modèles
 │   ├── ds/                           # Sources complètes (moteur.js, animaux, reliques, statues, schémas, tableaux, éléments, planche, trieur)
