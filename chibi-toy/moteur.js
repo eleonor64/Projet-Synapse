@@ -277,7 +277,7 @@ window.ChibiMoteur = (() => {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       /* cadrage : toute la figurine, chapeau compris */
       const asp = L / H, fov = .36, haut = 5.95 / zoom, dist = haut / 2 / Math.tan(fov / 2) / Math.min(1, asp / .78);
-      const cible = [0, 2.55, 0];
+      const cible = [0, 2.5, 0];
       const oeil = add(cible, mul([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], dist));
       const vp = M.mul(M.persp(fov, asp, .5, 80), M.vise(oeil, cible));
       /* le soleil tourne avec la caméra, comme sur un plateau de studio */
