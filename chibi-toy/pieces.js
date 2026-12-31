@@ -87,24 +87,30 @@ window.ChibiPieces = (() => {
   const axe = y => .335 + (1.1 - y) * .23;
   function chaussette(q, cfg, s, h, av) {
     const c = cfg.sock, k = cfg.cuff || nuance(c, 1.3), N = 8;
-    /* un anneau : hauteur, rayon, décalage des facettes, inclinaison, déport vers l'extérieur.
-       Peu profond devant (la languette passe devant), plus plein derrière. */
-    const anneau = ([y, r, ph = 0, inc = 0, dx = 0], devant = .54) => Array.from({ length: N }, (_, j) => {
-      const t = (j + .5 + ph) / N * TAU, av0 = Math.cos(t);
-      return [s * (axe(y) + dx) + Math.sin(t) * r, y + h + Math.sin(t + 1.3 * s) * inc, av - .09 + av0 * r * (av0 > 0 ? devant : .95)];
+    /* un anneau : hauteur, rayon, décalage des facettes, inclinaison, déport vers l'extérieur,
+       affaissement du côté extérieur, froissé. Peu profond devant (la languette passe devant). */
+    const hasard = (i, j) => (Math.imul(i * 31 + j * 17 + 3 + (s > 0 ? 11 : 0) + c.charCodeAt(2), 2654435761) >>> 24) / 255 - .5;
+    const anneau = ([y, r, ph = 0, inc = 0, dx = 0, chute = 0, froisse = 0], devant = .54, i = 0) => Array.from({ length: N }, (_, j) => {
+      const t = (j + .5 + ph) / N * TAU, av0 = Math.cos(t), dehors = s * Math.sin(t);
+      const rr = r * (1 + froisse * .13 * hasard(i, j)) * (1 + chute * .6 * Math.max(0, dehors));
+      return [s * (axe(y) + dx) + Math.sin(t) * rr, y + h + Math.sin(t + 1.3 * s) * inc - chute * Math.max(0, dehors + .25) + froisse * .034 * hasard(j, i + 5), av - .09 + av0 * rr * (av0 > 0 ? devant : .95)];
     });
     /* chaque facette a sa teinte, comme peinte à la main */
     const peint = (i, j) => (Math.imul(i * 7 + j * 13 + 5 + (s > 0 ? 3 : 0), 2654435761) >>> 29) / 7;
     q.grain = .25;
-    /* cotes relevées sur la vidéo : trois bourrelets qui s'élargissent vers le bas,
-       portés vers l'extérieur sous un revers étroit */
-    const plis = [[.985, .24, 0, 0, .036], [.9, .306, .12, .014, .068], [.845, .312, .12, .014, .071],
-      [.763, .24, 0, 0, .051], [.683, .324, -.1, -.018, .032], [.627, .329, -.1, -.018, .026],
-      [.54, .254, 0, 0, .014], [.44, .345, .08, .012, .002], [.384, .348, .08, .012, -.002], [.315, .254, 0, 0, -.002]];
-    const ton = [1.07, .98, .8, 1.09, .98, .8, 1.09, .98, .8];
-    q.peau(plis.map(p => anneau(p)), (i, j) => nuance(c, ton[j] * (.93 + .14 * peint(i, j))), { bouts: [0, 0] });
-    /* le revers : étroit, haut, évasé, à pans francs */
-    q.peau([[.955, .226, 0, 0, .022], [.975, .243, 0, 0, .022], [1.172, .287, 0, 0, .022], [1.185, .26, 0, 0, .022], [1.1, .125, 0, 0, .012]].map(p => anneau(p, .95)), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
+    /* trois plis qui tombent : un dessus en pente, une lèvre basse qui retombe (surtout dehors),
+       puis le tissu rentre d'un coup sous elle. Cotes relevées sur la vidéo. */
+    const plis = [[1.035, .225, 0, 0, .036],
+      [.985, .292, .08, .006, .056, 0, .3], [.905, .33, .12, .016, .068, .022, .8], [.84, .31, .12, .016, .068, .028, .8],
+      [.792, .236, 0, 0, .05, .006],
+      [.748, .282, -.06, -.012, .04, .006, .5], [.655, .34, -.14, -.022, .03, .04, 1], [.604, .318, -.14, -.022, .026, .046, 1],
+      [.572, .236, 0, 0, .016, .008],
+      [.522, .29, .04, .006, .01, .004, .5], [.428, .352, .1, .016, .002, .032, 1], [.372, .334, .1, .016, -.002, .034, 1],
+      [.31, .25, 0, 0, -.002]];
+    const ton = [1, 1.2, 1.06, .86, 1, 1.2, 1.06, .86, 1, 1.2, 1.06, .86];
+    q.peau(plis.map((p, i) => anneau(p, .54, i)), (i, j) => nuance(c, ton[i] * (.94 + .12 * peint(i, j))), { bouts: [0, 0] });
+    /* le revers : un tissu rabattu, évasé, dont le bord pend un peu dehors */
+    q.peau([[1.012, .23, 0, 0, .022], [1.02, .252, 0, .004, .026, .022], [1.172, .288, 0, .008, .022, .006], [1.182, .262, 0, .008, .022, .004], [1.1, .125, 0, 0, .012]].map((p, i) => anneau(p, .95, i)), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
     q.grain = 1;
   }
   /* un cœur enroulé sur la cuisse : chaque point suit le cylindre de la jambe */
