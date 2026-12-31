@@ -42,8 +42,8 @@ window.ChibiMoteur = (() => {
       const amp = uni ? 0 : .014 * this.grain;
       P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
       const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), base = hex(couleur).map(v => v * (this.eclat || 1));
-      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .095 * this.grain;
-      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 5.5), Math.floor(g[1] * 5.5), Math.floor(g[2] * 5.5)) - .5) * .13 * this.grain;
+      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .05 * this.grain;
+      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 5), Math.floor(g[1] * 5), Math.floor(g[2] * 5)) - .5) * .17 * this.grain;
       const chaud = uni ? 0 : (hasard(g[2] * 17, g[0] * 13, g[1] * 11) - .5) * .05 * this.grain;
       const rgb = [clamp(base[0] * (1 + fin + tache + chaud), 0, 1), clamp(base[1] * (1 + fin + tache), 0, 1), clamp(base[2] * (1 + fin + tache - chaud), 0, 1)];
       [a, b, c].forEach((source, i) => {
@@ -132,7 +132,7 @@ window.ChibiMoteur = (() => {
     vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
     float d = dot(n, uSoleil);
     float o = ombre(vLum, .004, .0011);
-    float l = smoothstep(-.2, .85, d) * mix(.42, 1., o);
+    float l = smoothstep(-.2, .85, d) * mix(.45, 1., o);
     vec3 teinte = vCol;
     /* coups de pinceau : deux tailles de taches à bords assez nets, avec une dérive chaude ou froide */
     float t1 = smoothstep(.40, .60, bruit(vObj * 4.6 + bruit(vObj * 8.) * 1.4)) - .5;
@@ -143,10 +143,10 @@ window.ChibiMoteur = (() => {
     teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
-    vec3 lum = mix(vec3(.69, .65, .80), vec3(1.11, 1.06, 1.0), l);
-    lum *= mix(vec3(.86, .80, .82), vec3(1.04), n.y * .5 + .5);
-    vec3 r = teinte * mix(lum, vec3(1.), peint * .45);
-    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, 1.02) * .97 + .015;
+    vec3 lum = mix(vec3(.77, .74, .92), vec3(1.10, 1.06, 1.0), l);
+    lum *= mix(vec3(.92, .88, .93), vec3(1.04), n.y * .5 + .5);
+    vec3 r = teinte * mix(lum, vec3(1.), peint * .82);
+    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .88) * .925 + .072;
     c = vec4(r, 1.);
   }`;
   const VS_OMBRE = `#version 300 es
@@ -163,14 +163,14 @@ window.ChibiMoteur = (() => {
   in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec3 uPieds; out vec4 c;
   ${OMBRE}
   void main(){
-    float portee = (1. - ombre(vLum, .002, .0028)) * .55 * smoothstep(2.5, 1.0, length(vPos.xz));
+    float portee = (1. - ombre(vLum, .002, .0016)) * .8 * smoothstep(2.9, 1.6, length(vPos.xz));
     float a = length((vPos.xz - vec2(-uPieds.x, uPieds.z)) / vec2(.6, .66)), b = length((vPos.xz - vec2(uPieds.x, uPieds.z)) / vec2(.6, .66));
     float contact = max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)) * .3 * (1. - uPieds.y);
     float al = max(portee, contact);
     c = vec4(vec3(.56, .53, .76) * al, al);
   }`;
 
-  const SOLEIL = norm([-.42, .9, .85]);
+  const SOLEIL = norm([-.8, .95, .6]);
   const LUM = M.mul(M.ortho(-3.4, 3.4, -3.6, 3.6, 1, 20), M.vise(add(mul(SOLEIL, 9), [0, 2, 0]), [0, 2, 0]));
 
   function programme(gl, vs, fs) {
@@ -261,8 +261,8 @@ window.ChibiMoteur = (() => {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       /* cadrage : toute la figurine, chapeau compris */
-      const asp = L / H, fov = .36, haut = 5.5 / zoom, dist = haut / 2 / Math.tan(fov / 2) / Math.min(1, asp / .78);
-      const cible = [0, 2.35, 0];
+      const asp = L / H, fov = .36, haut = 5.95 / zoom, dist = haut / 2 / Math.tan(fov / 2) / Math.min(1, asp / .78);
+      const cible = [0, 2.55, 0];
       const oeil = add(cible, mul([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], dist));
       const vp = M.mul(M.persp(fov, asp, .5, 80), M.vise(oeil, cible));
       /* le soleil tourne avec la caméra, comme sur un plateau de studio */
