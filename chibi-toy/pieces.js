@@ -69,49 +69,33 @@ window.ChibiPieces = (() => {
   }
 
   /* ═══ Jambes, chaussettes et baskets (une fois par côté, fixées au corps) ═══ */
-  /* coques empilées à la même base : [y, demi-largeur, avant, arrière] → un seul volume */
-  const forme = (q, rangs, col, carre = .78) => q.tour(rangs.map(([y, l, av, ar]) => [y, l, (av - ar) / 2, (av + ar) / 2]).reverse(), 11, col, { carre });
+  /* la basket est modelée dans Blender (blender/chaussure.py) : chaque triangle porte un rôle et une valeur */
   function chaussure(q, cfg) {
-    const semelle = cfg.shoeBot, dessus = cfg.shoeMain, lacet = cfg.lacet || cfg.topAcc || dessus;
-    q.grain = .5;
-    if (globalThis.CHIBI_CHAUSSURE) {
-      /* essai : la basket modelée dans Blender (blender/chaussure.py), recolorée par rôle */
-      const C = { dessus, dessus_clair: nuance(dessus, 1.1), semelle, claire: nuance(semelle, 1.2), lisere: cfg.sansLisere ? semelle : cfg.band || cfg.shoeSole,
-        languette: cfg.shoeTongue, sombre: nuance(cfg.shoeTongue, .6), blanc: BLANC, lacet };
-      for (const [r, ...v] of globalThis.CHIBI_CHAUSSURE) q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), C[r], { uni: r === "blanc" || r === "lacet" ? 1 : 0 });
-      q.grain = 1;
-      return;
-    }
-    forme(q, [[0, .352, .57, -.362], [.03, .37, .595, -.385], [.19, .37, .595, -.385], [.215, .352, .572, -.368]], semelle);
-    forme(q, [[.21, .355, .575, -.372], [.27, .348, .57, -.366]], cfg.sansLisere ? semelle : cfg.band || cfg.shoeSole);
-    forme(q, [[.265, .34, .558, -.358], [.37, .338, .55, -.362], [.46, .316, .49, -.355], [.53, .286, .36, -.34], [.6, .255, .235, -.318], [.68, .232, .17, -.298]], dessus, .66);
-    /* languette debout, légèrement couchée en arrière, et grosse boucle carrée */
-    q.dans(M.chaine(M.t(0, .645, .29), M.rx(-.48), M.s(1, .9, 1)), b => {
-      const t = cfg.shoeTongue;
-      b.tour([[.27, .12, .04], [.23, .2, .06], [0, .22, .07], [-.19, .21, .075]].map(([y, x, z]) => [y, x, z, -.03]), 12, nuance(t, 1.1), { carre: .5 });
-      b.tour([[.17, .14, .03], [.07, .15, .03]].map(([y, x, z]) => [y, x, z, .025]), 12, nuance(t, .66), { carre: .5 });
-      for (const [x, y, l, h] of [[0, .06, .31, .05], [0, -.12, .31, .05], [-.13, -.03, .05, .14], [.13, -.03, .05, .14]]) b.boite(x, y, .082, l, h, .08, BLANC, { uni: 1 });
-    });
-    /* lacets croisés sur le devant */
-    for (const s of [-1, 1]) {
-      /* deux chevrons peu saillants qui se croisent */
-      for (const [y0, y1] of [[.525, .48], [.47, .515]]) q.tube([[s * .17, y0, .47, .028, .7], [0, y1, .5 + (y1 < .5 ? .012 : 0), .028, .7]], 5, nuance(lacet, .92), { o: { uni: 1 } });
-      q.boule(s * .17, .475, .48, .05, .05, .05, BLANC, { n: 8, m: 5 });
-    }
+    const semelle = cfg.shoeBot, dessus = cfg.shoeMain, langue = cfg.shoeTongue;
+    const C = { dessus: nuance(dessus, .9), col: nuance(dessus, .8), semelle, lisere: cfg.sansLisere ? nuance(semelle, .82) : cfg.band || cfg.shoeSole,
+      languette: nuance(langue, 1.08), creux: nuance(langue, .56), blanc: BLANC, lacet: cfg.lacet || cfg.topAcc || dessus };
+    q.grain = .3;
+    for (const [r, t, ...v] of globalThis.CHIBI_CHAUSSURE) q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), nuance(C[r], t), { uni: r === "blanc" || r === "lacet" ? 1 : 0 });
     q.grain = 1;
   }
   /* axe de la jambe : une droite de la hanche à la cheville, partagée par la peau et la chaussette */
-  const axe = y => .34 + (1.15 - y) * .27;
+  const axe = y => .335 + (1.1 - y) * .23;
   function chaussette(q, cfg, s, h, av) {
-    const c = cfg.sock, k = cfg.cuff || nuance(c, 1.3);
-    const anneau = ([y, r]) => Array.from({ length: 10 }, (_, j) => {
-      const t = j / 10 * TAU;
-      return [s * axe(y) + Math.sin(t) * r, y + h, av - .04 + Math.cos(t) * r * .92];
+    const c = cfg.sock, k = cfg.cuff || nuance(c, 1.3), N = 8;
+    /* un anneau : hauteur, rayon, décalage (facettes en biais), inclinaison */
+    const anneau = ([y, r, ph = 0, inc = 0]) => Array.from({ length: N }, (_, j) => {
+      const t = (j + .5 + ph) / N * TAU;
+      return [s * axe(y) + Math.sin(t) * r, y + h + Math.sin(t + 1.3 * s) * inc, av - .09 + Math.cos(t) * r * .82];
     });
-    q.grain = .4;
-    q.peau([[1.12, .225], [1.0, .31], [.91, .252], [.81, .32], [.72, .252], [.62, .31], [.5, .24]].map(anneau), (i, j) => j % 2 ? nuance(c, .93) : c, { bouts: [0, 0] });
-    /* revers ouvert : lèvre évasée et intérieur sombre */
-    q.peau([[1.1, .2], [1.09, .25], [1.25, .285], [1.265, .25], [1.17, .15]].map(a => anneau(a)), (i, j) => j > 2 ? nuance(k, .6) : k, { bouts: [0, 0] });
+    /* chaque facette a sa teinte, comme peinte à la main */
+    const peint = (i, j) => (Math.imul(i * 7 + j * 13 + 5 + (s > 0 ? 3 : 0), 2654435761) >>> 29) / 7;
+    q.grain = .25;
+    /* trois gros bourrelets à arête vive : large dessus clair, dessous court dans l'ombre */
+    const plis = [[.97, .25], [.885, .34, .1, .014], [.825, .332, .1, .014], [.75, .268], [.68, .335, -.1, -.018], [.622, .325, -.1, -.018], [.55, .262], [.49, .318, .08, .012], [.44, .31, .08, .012], [.37, .245]];
+    const ton = [1.07, .98, .8, 1.09, .98, .8, 1.09, .98, .8];
+    q.peau(plis.map(anneau), (i, j) => nuance(c, ton[j] * (.93 + .14 * peint(i, j))), { bouts: [0, 0] });
+    /* le revers : haut, évasé, à pans francs */
+    q.peau([[.9, .232], [.92, .262], [1.13, .312], [1.145, .284], [1.02, .185]].map(anneau), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
     q.grain = 1;
   }
   /* un cœur enroulé sur la cuisse : chaque point suit le cylindre de la jambe */
@@ -126,7 +110,7 @@ window.ChibiPieces = (() => {
       q.tube([[s * .19, 1.8 + H, 0, .115], [s * axe(1.5), 1.5, av * .55, .103], [s * axe(1.05), 1.05 + h, av, .092]], 10, cfg.skin, { o: { lisse: 1 } });
       if (s === 1) coeur(q, axe(1.39), 1.39 + h * .6, av * .6, .1);
       chaussette(q, cfg, s, h, av);
-      q.dans(M.chaine(M.t(s * .56, h, av), M.ry(s * .22), M.s(.95, 1, 1)), b => chaussure(b, cfg));
+      q.dans(M.chaine(M.t(s * .535, h, av), M.ry(s * .2), M.s(.94, 1, 1)), b => chaussure(b, cfg));
     }
   }
 
