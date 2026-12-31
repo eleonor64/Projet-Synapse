@@ -193,7 +193,7 @@ window.ChibiPieces = (() => {
   /* ═══ Bras et mains : sculptés autour de l'épaule puis du coude, pendants ═══ */
   function main(q, cfg, s) {
     const y = -L2, c = cfg.handCol;
-    if (cfg.hands === "moufles") q.dans(M.chaine(M.t(0, y, 0), M.s(cfg.patte || 1.18, cfg.patte || 1.18, cfg.patte || 1.18), M.t(0, -y, 0)), q => {
+    if (cfg.hands === "moufles") q.dans(M.chaine(M.t(0, y, 0), M.s(cfg.patte || (cfg.hands === "moufles" ? 1.18 : 1.34), cfg.patte || (cfg.hands === "moufles" ? 1.18 : 1.34), cfg.patte || (cfg.hands === "moufles" ? 1.18 : 1.34)), M.t(0, -y, 0)), q => {
       q.boule(0, y - .2, .02, .25, .26, .21, c, { n: 11, m: 7 });
       q.tube([[-s * .16, y - .1, .06, .1], [-s * .27, y - .17, .13, .085], [-s * .28, y - .24, .17, .045]], 8, c);
       q.tour([[y + .06, .15], [y - .03, .165]], 10, cfg.cuff || nuance(c, 1.3), { bouts: [0, 0] });
@@ -269,8 +269,10 @@ window.ChibiPieces = (() => {
       if (st === "couettes") {
         q.tour([[Y_TETE + .3, .1, .1, -.08, s * .58], [Y_TETE + .18, .1, .1, -.08, s * .6]], 8, cfg.beltCol || "#C4544C");
         q.tour([[Y_TETE + .24, .13, .13, -.06, s * .66], [Y_TETE + .13, .13, .13, -.06, s * .7]], 9, cfg.beltCol || "#C4544C");
-        meche(q, [[s * .57, .24, -.14, .09], [s * .86, .08, -.2, .19], [s * 1.08, -.34, -.2, .25], [s * 1.16, -.78, -.18, .2]], c, .55);
-        for (const [dx, dy, l] of [[-.2, -1.34, .16], [.06, -1.48, .18], [.3, -1.2, .15]]) meche(q, [[s * 1.14, -.66, -.18, l], [s * (1.16 + dx * .6), (dy - .66) * .5, -.17, l * .95], [s * (1.16 + dx), dy, -.15, .006]], dy < -1.45 ? f : c, .5);
+        /* un éventail de mèches plates de longueurs décalées, sans coude */
+        [[.68, -1.05, .11, -.08, c], [.88, -1.48, .14, -.2, f], [1.08, -1.62, .16, -.16, c], [1.28, -1.28, .13, -.2, clair], [.98, -1.12, .12, -.05, clair]].forEach(([bx, by, l, z, col]) => {
+          meche(q, [[s * .6, .22, -.12, .1], [s * (.72 + (bx - .6) * .5), .02, z, l * 1.1], [s * (.68 + (bx - .6) * .92), by * .45, z, l], [s * bx, by, z + .03, .006]], col, .32);
+        });
         meche(q, [[s * .5, .18, .14, .09], [s * .6, -.3, .22, .08], [s * .56, -.8, .24, .005]], clair);
       } else if (st === "macarons") {
         const r = (cfg.macaronR || .18) * 1.45;
@@ -365,11 +367,17 @@ window.ChibiPieces = (() => {
         T([[1.38, .2], [1.31, .54], [1.12, .8], [.84, .95], [.58, 1.02], [.46, 1.03]], c);
         T([[.47, 1.035], [.42, 1.1], [.3, 1.1], [.23, 1.01]], nuance(c, .76), [0, 0]);
         T([[.24, 1.01], [.38, .62], [.4, .4]], nuance(a, .9), [0, 0]);
-        for (const [x, y, z, r] of [[-.14, .9, .88, .23], [.68, .82, .6, .18], [-.82, .74, .42, .2], [.34, 1.28, .4, .19], [-.52, 1.2, -.2, .18], [.88, .76, -.34, .2], [-.12, 1.22, -.54, .19], [.6, .55, .84, .13], [-.68, .55, .78, .12], [0, .78, -.92, .2]])
-          {
-          const t = Math.atan2(x, z), e = Math.atan2(y - .55, Math.hypot(x, z));
-          q.dans(M.chaine(M.t(x * .975, Y + y, z * .955), M.ry(t), M.rx(-e)), b => { b.grain = .1; b.boule(0, 0, -.015, r * (r > .18 ? 1.15 : .85), r * (r > .18 ? 1.1 : .85), r * .14, a, { n: 8, m: 4 }); b.grain = .9; });
+        /* pois drapés sur la cloche : chaque sommet suit le profil, ils ne peuvent plus être coupés */
+        const profil = [[1.38, .2], [1.31, .54], [1.12, .8], [.84, .95], [.58, 1.02], [.46, 1.03]];
+        const rayon = y => { for (let i = 1; i < profil.length; i++) if (y >= profil[i][0]) { const [y0, r0] = profil[i - 1], [y1, r1] = profil[i]; return r1 + (r0 - r1) * clampY((y - y1) / (y0 - y1)); } return 1.03; };
+        const clampY = v => Math.max(0, Math.min(1, v));
+        const sur = (t, y) => { const r = rayon(y) + .032; return [Math.sin(t) * r, Y + y + .012, Math.cos(t) * r * .93 - .03]; };
+        q.grain = 0;
+        for (const [t, y, r] of [[-.16, .9, .21], [.85, .84, .17], [-1.1, .76, .19], [.6, 1.22, .15], [-2.0, 1.1, .17], [1.95, .8, .18], [3.0, 1.12, .18], [.5, .62, .09], [-.8, 1.2, .1], [3.9, .74, .17]]) {
+          const c0 = sur(t, y), bord = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU, yy = y + Math.sin(a) * r * .85; return sur(t + Math.cos(a) * r / rayon(y), yy); });
+          bord.forEach((p, i) => q.tri(c0, p, bord[(i + 1) % 9], a, { uni: 1 }));
         }
+        q.grain = .9;
       });
     } else if (H === "astro") {
       q.tour([[1.04, .18], [.94, .48], [.66, .68], [.34, .72], [.2, .69]].map(([y, x]) => [Y + y, x, x * .9, -.03]), 16, c);
@@ -392,7 +400,7 @@ window.ChibiPieces = (() => {
         b.boule(0, .12, .375, .085, .095, .05, a, { n: 8, m: 5 });
       });
     } else if (H === "casque") {
-      q.tube([[-.66, Y + .02, 0, .075], [-.6, Y + .42, 0, .075], [-.32, Y + .64, 0, .075], [0, Y + .7, 0, .075], [.32, Y + .64, 0, .075], [.6, Y + .42, 0, .075], [.66, Y + .02, 0, .075]], 8, c);
+      q.tube([[-.66, Y + .02, 0, .08], [-.6, Y + .37, 0, .08], [-.34, Y + .55, 0, .085], [0, Y + .59, 0, .085], [.34, Y + .55, 0, .085], [.6, Y + .37, 0, .08], [.66, Y + .02, 0, .08]], 8, c);
       for (const s of [-1, 1]) q.dans(M.chaine(M.t(s * .66, Y - .05, 0), M.rz(Math.PI / 2)), b => { b.tour([[.13, .24], [-.13, .24]], 12, c); b.tour([[s < 0 ? .19 : -.12, .14], [s < 0 ? .12 : -.19, .14]], 11, a); });
     }
   }
@@ -421,7 +429,9 @@ window.ChibiPieces = (() => {
       q.eclat = 1.2;
       crane(q, cfg);
       q.visage = null; q.eclat = 1;
+      if (cfg.hat === "sorciere") q.plafond = Y_TETE + .21;
       cheveux(q, cfg);
+      q.plafond = null;
       if (cfg.hat && cfg.hat !== "rien") chapeau(q, cfg);
       q.grain = 1;
     });

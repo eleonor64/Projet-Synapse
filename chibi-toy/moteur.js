@@ -38,6 +38,7 @@ window.ChibiMoteur = (() => {
 
     tri(a, b, c, couleur, { uni = 0, deg = null } = {}) {
       let P = [a, b, c].map(p => M.point(this.mat, p));
+      if (this.plafond != null) P = P.map(p => [p[0], Math.min(p[1], this.plafond), p[2]]);
       /* sommets légèrement bousculés : même point, même décalage, donc aucune fente */
       const amp = uni ? 0 : .014 * this.grain;
       const g1 = Math.min(1, this.grain);
@@ -177,7 +178,7 @@ window.ChibiMoteur = (() => {
   in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec3 uPieds; out vec4 c;
   ${OMBRE}
   void main(){
-    float portee = (1. - ombre(vLum, .002, .0016)) * .72 * smoothstep(2.2, 1.3, length(vPos.xz));
+    float portee = (1. - ombre(vLum, .002, .0009)) * .72 * smoothstep(2.2, 1.3, length(vPos.xz));
     float a = length((vPos.xz - vec2(-uPieds.x, uPieds.z)) / vec2(.6, .66)), b = length((vPos.xz - vec2(uPieds.x, uPieds.z)) / vec2(.6, .66));
     float contact = max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)) * .3 * (1. - uPieds.y);
     float al = max(portee, contact);
