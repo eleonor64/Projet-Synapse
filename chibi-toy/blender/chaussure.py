@@ -92,16 +92,19 @@ def volet(nom, contour, e0, e1, role, b):
 volet("languette", [(-.165, 0), (.165, 0), (.202, .34), (.185, .385), (.115, .448), (-.115, .448), (-.185, .385), (-.202, .34)], -.04, .04, "languette", .016)
 q = volet("creux", [(-.125, .02), (.125, .02), (.167, .345), (.1, .41), (-.1, .41), (-.167, .345)], .03, .062, "creux", 0)
 
-# boucle : un cadre d'un seul tenant, plus large que haut, à cheval sur le bas du volet
+# boucle : un cadre d'un seul tenant, légèrement pliée en son milieu (le haut dessine un M)
 def boucle(cv):
     bm = bmesh.new()
-    def rect(w, h, e): return [bm.verts.new(q(u, cv + v, e)) for u, v in ((-w, -h), (w, -h), (w, h), (-w, h))]
-    a, b, c, d = rect(.15, .128, .045), rect(.09, .058, .045), rect(.15, .128, .115), rect(.09, .058, .115)
-    for i in range(4):
-        j = (i + 1) % 4
+    def cadre(w, h, e, creux_haut, creux_bas):
+        pts = [(-w, -h, 0, 0), (0, -h, creux_bas, .012), (w, -h, 0, 0), (w, h, 0, 0), (0, h, creux_haut, .012), (-w, h, 0, 0)]
+        return [bm.verts.new(q(u, cv + v - dv, e - de)) for u, v, dv, de in pts]
+    a, b = cadre(.15, .128, .045, .012, .004), cadre(.09, .058, .045, .009, .004)
+    c, d = cadre(.15, .128, .115, .012, .004), cadre(.09, .058, .115, .009, .004)
+    for i in range(6):
+        j = (i + 1) % 6
         for f in ((c[i], c[j], d[j], d[i]), (a[j], a[i], b[i], b[j]), (a[i], a[j], c[j], c[i]), (d[i], d[j], b[j], b[i])):
             bm.faces.new(f)
-    ob = objet("boucle", bm, "boucle"); biseau(ob, .012)
+    ob = objet("boucle", bm, "boucle"); biseau(ob, .01)
 boucle(.12)
 
 # lacets croisés, posés sur la surface réelle de la tige
