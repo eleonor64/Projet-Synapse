@@ -89,20 +89,20 @@ def volet(nom, contour, e0, e1, role, b):
     ob = objet(nom, bm, role)
     if b: biseau(ob, b)
     return q
-volet("languette", [(-.2, 0), (.2, 0), (.25, .34), (.21, .43), (.11, .47), (-.11, .47), (-.21, .43), (-.25, .34)], -.04, .04, "languette", .016)
-q = volet("creux", [(-.14, .3), (.14, .3), (.15, .35), (.11, .385), (-.11, .385), (-.15, .35)], .03, .062, "creux", 0)
+volet("languette", [(-.165, 0), (.165, 0), (.202, .34), (.185, .385), (.115, .448), (-.115, .448), (-.185, .385), (-.202, .34)], -.04, .04, "languette", .016)
+q = volet("creux", [(-.125, .2), (.125, .2), (.167, .345), (.1, .41), (-.1, .41), (-.167, .345)], .03, .062, "creux", 0)
 
 # boucle : un cadre d'un seul tenant, plus large que haut, à cheval sur le bas du volet
 def boucle(cv):
     bm = bmesh.new()
     def rect(w, h, e): return [bm.verts.new(q(u, cv + v, e)) for u, v in ((-w, -h), (w, -h), (w, h), (-w, h))]
-    a, b, c, d = rect(.19, .128, .045), rect(.1, .056, .045), rect(.19, .128, .12), rect(.1, .056, .12)
+    a, b, c, d = rect(.15, .128, .045), rect(.09, .058, .045), rect(.15, .128, .115), rect(.09, .058, .115)
     for i in range(4):
         j = (i + 1) % 4
         for f in ((c[i], c[j], d[j], d[i]), (a[j], a[i], b[i], b[j]), (a[i], a[j], c[j], c[i]), (d[i], d[j], b[j], b[i])):
             bm.faces.new(f)
-    ob = objet("boucle", bm, "blanc"); biseau(ob, .012)
-boucle(.14)
+    ob = objet("boucle", bm, "boucle"); biseau(ob, .012)
+boucle(.12)
 
 # lacets croisés, posés sur la surface réelle de la tige
 dg = bpy.context.evaluated_depsgraph_get()
@@ -110,10 +110,10 @@ bvh = BVHTree.FromObject(haut, dg)
 def sur(x, f, saillie):
     p, n, *_ = bvh.ray_cast(P(x, f, 2), Vector((0, 0, -1)))
     return p + Vector((0, 0, saillie))
-for k, (f0, f1) in enumerate([(.345, .48), (.48, .345), (.405, .41)]):
+for k, (f0, f1) in enumerate([(.372, .505), (.505, .372), (.432, .437)]):
     tube(f"lacet{k}", [sur(-.18 + .36 * t, f0 + (f1 - f0) * t, .02 + .012 * k) for t in (0, .25, .5, .75, 1)], .025 if k < 2 else .03, "lacet")
 for s in (-1, 1):
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.056, location=sur(s * .205, .405, .03))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.056, location=sur(s * .205, .432, .03))
     bpy.context.object["role"] = "blanc"
 
 # ── export : triangles, rôle et valeur ──

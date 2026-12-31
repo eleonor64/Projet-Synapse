@@ -70,12 +70,17 @@ window.ChibiPieces = (() => {
 
   /* ═══ Jambes, chaussettes et baskets (une fois par côté, fixées au corps) ═══ */
   /* la basket est modelée dans Blender (blender/chaussure.py) : chaque triangle porte un rôle et une valeur */
-  function chaussure(q, cfg) {
+  function chaussure(q, cfg, s) {
     const semelle = cfg.shoeBot, dessus = cfg.shoeMain, langue = cfg.shoeTongue;
     const C = { dessus: nuance(dessus, .9), col: nuance(dessus, .8), semelle: nuance(semelle, 1.07), lisere: cfg.sansLisere ? nuance(semelle, .82) : cfg.band || cfg.shoeSole,
-      languette: nuance(langue, 1.08), creux: nuance(langue, .86), blanc: "#FFFFFF", lacet: cfg.lacet || cfg.topAcc || dessus };
+      languette: nuance(langue, 1.08), creux: nuance(langue, .78), blanc: "#FFFFFF", boucle: "#FFFFFF", lacet: cfg.lacet || cfg.topAcc || dessus };
     q.grain = .3;
-    for (const [r, t, ...v] of globalThis.CHIBI_CHAUSSURE) q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), nuance(C[r], t), { uni: r === "blanc" || r === "lacet" ? 1 : 0, vif: r === "blanc" ? 1 : 0 });
+    for (const [r, t, ...v] of globalThis.CHIBI_CHAUSSURE) {
+      /* la languette et la boucle penchent vers l'intérieur, la boucle est décalée vers l'extérieur */
+      if (r === "languette" || r === "creux" || r === "boucle") for (let i = 0; i < 9; i += 3) v[i] += -s * .15 * (v[i + 1] - .55) + s * (r === "boucle" ? .055 : .04);
+      const blanc = r === "blanc" || r === "boucle";
+      q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), nuance(C[r], t), { uni: blanc || r === "lacet" ? 1 : 0, vif: blanc ? 1 : 0 });
+    }
     q.grain = 1;
   }
   /* axe de la jambe : une droite de la hanche à la cheville, partagée par la peau et la chaussette */
@@ -114,7 +119,7 @@ window.ChibiPieces = (() => {
       q.tube([[s * .19, 1.8 + H, 0, .115], [s * axe(1.5), 1.5, av * .55, .103], [s * axe(1.05), 1.05 + h, av, .092]], 10, cfg.skin, { o: { lisse: 1 } });
       if (s === 1) coeur(q, axe(1.39), 1.39 + h * .6, av * .6, .1);
       chaussette(q, cfg, s, h, av);
-      q.dans(M.chaine(M.t(s * .535, h, av), M.ry(s * .11), M.s(.94, 1, 1)), b => chaussure(b, cfg));
+      q.dans(M.chaine(M.t(s * .535, h, av), M.ry(s * .11), M.s(.94, 1, 1)), b => chaussure(b, cfg, s));
     }
   }
 
