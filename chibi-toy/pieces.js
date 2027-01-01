@@ -33,64 +33,63 @@ window.ChibiPieces = (() => {
         /* sourcils froncés ou tombants : la paupière penche, le bas de l'oeil ne bouge pas */
         const pente = expr === "fache" ? -.34 : expr === "triste" ? .26 : 0;
         const pl = (dx, dy) => p(dx, dy + (dy < haut + 20 ? pente * dx : 0));
-        if (!grand) forme("rgba(228,130,56,.4)", [p(-52, haut + 4), p(-18, haut - 36), p(14, haut - 42), p(46, haut - 34), p(68, haut + 4)]);
+        if (!grand) forme("rgba(228,130,56,.62)", [p(-52, haut + 4), p(-18, haut - 40), p(14, haut - 48), p(46, haut - 36), p(68, haut + 4)]);
         const blanc = [pl(-52, haut + 10), pl(-20, haut), pl(32, haut - 2), pl(56, haut + 6), p(54, 24), p(40, 42), p(18, 54), p(-8, 56), p(-30, 48), p(-46, 30)];
         g.save(); forme("#FBF4EC", blanc); g.clip();
-        const ix = cx + (grand ? 5 : -5) * s;
-        disque(ix, cy + 14, 55, grand ? 58 : 64, nuance(iris, .46));
-        disque(ix, cy + 32, 40, 37, nuance(iris, .78));
-        disque(ix, cy + 51, 27, 12, nuance(iris, 1.18));
+        const ix = grand ? cx + 5 * s : cx + 16;   /* regard de cote, les deux iris du meme cote */
+        disque(ix, cy + 14, grand ? 55 : 50, grand ? 58 : 64, nuance(iris, grand ? .46 : .66));
+        disque(ix, cy + 32, 40, 37, nuance(iris, grand ? .78 : .98));
+        disque(ix, cy + 51, 27, 12, nuance(iris, grand ? 1.18 : 1.3));
         if (expr === "etoile" || expr === "coeur") {
           const forme2 = expr === "etoile" ? Array.from({ length: 10 }, (_, i) => { const t = i / 10 * TAU, k = i % 2 ? 13 : 32; return [ix + Math.sin(t) * k, cy + 18 - Math.cos(t) * k * 1.15]; })
             : Array.from({ length: 24 }, (_, i) => { const t = i / 24 * TAU; return [ix + 30 * Math.sin(t) ** 3, cy + 16 - 2.4 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]; });
           forme(expr === "etoile" ? "#FFE27A" : "#FF6F92", forme2);
         } else if (expr === "chat") { disque(ix, cy + 26, 34, 40, nuance(iris, 1.45)); disque(ix, cy + 24, 8, 36, "#140C0C"); }
-        else disque(ix, cy + 22, 15, 20, grand ? "#140C0C" : nuance(iris, .36));
-        if (!grand) disque(cx - 15, cy + 42, 9, 9, "#EDE6D8");
+        else disque(ix, cy + 22, 15, 20, grand ? "#140C0C" : nuance(iris, .48));
         forme("rgba(60,30,30,.28)", [p(-60, haut - 6), p(60, haut - 6), p(60, haut + 14), p(-60, haut + 16)]);
         if (grand) disque(cx - 17, cy - 8, 14, 14, "#EDE6D8");
         if (grand) disque(cx + 16, cy + 26, 6, 6, "#FFFFFF");
         g.restore();
         /* paupière épaisse, pointe vers l'extérieur et trois cils dessous */
-        forme(encre, [pl(-55, haut + 3), pl(-38, haut - 6), pl(42, haut - 7), pl(60, haut - 3), pl(55, haut + 13), pl(44, haut + 7), pl(-38, haut + 7), pl(-52, haut + 13)]);
-        if (expr === "triste") { forme("#BEE4FF", [p(36, 50), p(50, 74), p(47, 86), p(36, 90), p(25, 86), p(22, 74)]); disque(...p(31, 78), 6, 8, "#FFFFFF"); }
-        trait([p(19, 55), p(54, 28)], 5);
-        for (const [x, y, dx, dy] of [[23, 54, 1, 9], [38, 43, 3, 9], [52, 32, 5, 8]]) trait([p(x, y), p(x + dx, y + dy)], 11);
+        forme(encre, [pl(-55, haut + 5), pl(-38, haut - 2), pl(42, haut - 3), pl(60, haut + 1), pl(56, haut + 14), pl(44, haut + 7), pl(-38, haut + 7), pl(-52, haut + 11)]);
+        if (!grand) trait([pl(-42, haut - 6), pl(0, haut - 9), pl(46, haut - 6)], 4, "rgba(110,50,40,.45)");
+        if (expr === "triste") { forme("#BEE4FF", [p(36, 62), p(50, 86), p(47, 98), p(36, 102), p(25, 98), p(22, 86)]); disque(...p(31, 90), 6, 8, "#FFFFFF"); }
+        trait([pl(57, haut + 9), p(55, Math.max(24, haut + 11)), p(40, 43), p(18, 55)], 7);
+        for (const [x, y, dx, dy] of [[19, 60, 0, 9], [36, 51, 2, 9], [52, 39, 4, 8]]) trait([p(x, y), p(x + dx, y + dy)], 9);
         trait([p(-30, 52), p(10, 59)], 4, "rgba(36,23,24,.45)");
       } else if (ferme || expr === "joyeux") {                /* ^^ : deux arcs vers le haut */
         g.strokeStyle = encre; g.lineWidth = 17; g.beginPath(); g.moveTo(...p(-46, 38)); g.quadraticCurveTo(...p(4, -24), ...p(54, 34)); g.stroke();
         trait([p(54, 34), p(68, 30)], 9);
-      } else if (expr === "points") {
-        disque(cx, cy + 18, 25, 36, encre); disque(cx - 8, cy + 6, 8, 10, "#FFFFFF");
       } else if (expr === "spirale") {
-        disque(cx, cy + 12, 52, 56, "#FFFDF8");
-        trait(Array.from({ length: 60 }, (_, i) => { const t = i * .27, r = 2 + i * .84; return [cx + Math.cos(t) * r * s, cy + 12 + Math.sin(t) * r * 1.05]; }), 8);
+        disque(cx, cy + 12, 70, 74, "#FFFDF8");
+        trait(Array.from({ length: 60 }, (_, i) => { const t = i * .27, r = 3 + i * 1.13; return [cx + Math.cos(t) * r * s, cy + 12 + Math.sin(t) * r * 1.05]; }), 12);
       } else if (expr === "larmes") {                          /* T_T */
         forme("rgba(150,205,250,.85)", [p(-22, 24), p(22, 24), p(26, 96), p(-26, 96)]);
         trait([p(-42, 22), p(46, 22)], 16); trait([p(0, 22), p(0, 40)], 14);
       } else if (expr === "clos") {
         g.fillStyle = "rgba(228,130,56,.7)"; g.beginPath(); g.moveTo(...p(-54, 12)); g.quadraticCurveTo(...p(0, -92), ...p(66, 6)); g.quadraticCurveTo(...p(4, 52), ...p(-54, 12)); g.fill();
-        forme(encre, [p(-54, 10), p(-30, 27), p(0, 35), p(32, 28), p(62, 6), p(76, 4), p(58, 26), p(32, 40), p(0, 46), p(-30, 37)]);
+        g.fillStyle = encre; g.beginPath(); g.moveTo(...p(-54, 10)); g.quadraticCurveTo(...p(2, 63), ...p(70, 4)); g.quadraticCurveTo(...p(6, 81), ...p(-54, 10)); g.fill();
         for (const [x, y, dx, dy] of [[6, 44, 4, 12], [28, 39, 10, 11], [47, 30, 14, 8]]) trait([p(x, y), p(x + dx, y + dy)], 9);
       } else if (expr === "surpris") {
-        disque(cx, cy + 4, 50, 52, encre);
-        disque(cx, cy + 4, 34, 36, "#FFFDF8");
+        disque(cx, cy + 4, 74, 77, encre);
+        disque(cx, cy + 4, 55, 58, "#FFFDF8");
       } else {                                                /* > < */
-        trait([p(46, -30), p(-34, 6), p(44, 40)], 19);
+        trait([p(40, -17), p(-34, 6), p(40, 30)], 23);
+        for (const k of [0, 1, 2]) trait([p(10 + k * 15, 65), p(17 + k * 15, 53)], 6, "rgba(206,66,70,.6)");
       }
     }
     trait([[X(-.008), Y(-.17)], [X(.012), Y(-.183)]], 7, "rgba(96,40,30,.3)");
     const my = Y(-.27);
     g.save(); g.translate(256, my); g.scale(1.05, 1.05); g.translate(-256, -my);
     /* la bouche suit l'expression, sauf si la tenue en choisit une (le temps d'un geste, celle du geste l'emporte) */
-    const AUTO = { xd: "vague", xd_open: "crie", surpris: "o", kawaii: "sourire", joyeux: "rire", etoile: "rire", coeur: "chat", points: "petite", larmes: "vague", spirale: "vague", clin: "langue", fache: "moue" };
+    const AUTO = { clos: "vague", xd: "vague", xd_open: "crie", surpris: "o", kawaii: "sourire", joyeux: "rire", etoile: "rire", coeur: "chat", larmes: "vague", spirale: "vague", clin: "langue", fache: "moue" };
     const bouche = (expr === (cfg.expr || "blase") && cfg.bouche) || AUTO[expr] || "trait";
     const levre = "#4A1C18", rouge = "#D8686C";
     const courbe = (a, b, cpt, l = 7, col = encre) => { g.strokeStyle = col; g.lineWidth = l; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(...cpt, ...b); g.stroke(); };
     const demi = (col, x, y, rx, ry) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI); g.closePath(); g.fill(); };
-    if (bouche === "vague") trait([[236, my + 4], [248, my - 3], [258, my + 5], [268, my - 3], [278, my + 3]], 7);
+    if (bouche === "vague") trait([[232, my + 4], [244, my - 4], [256, my + 4], [268, my - 4], [280, my + 4]], 9, "#3C1412");
     else if (bouche === "crie") { disque(256, my + 6, 19, 17, encre); disque(256, my + 13, 11, 7, rouge); }
-    else if (bouche === "o") disque(256, my + 4, 9, 11, encre);
+    else if (bouche === "o") { disque(256, my + 4, 23, 13, "#3C1412"); disque(256, my + 9, 13, 5, "#A84A48"); }
     else if (bouche === "sourire") trait([[238, my - 2], [248, my + 8], [264, my + 8], [276, my - 2]], 7);
     else if (bouche === "rire") { demi(encre, 256, my - 6, 30, 30); g.save(); g.beginPath(); g.ellipse(256, my - 6, 30, 30, 0, 0, Math.PI); g.clip(); disque(256, my - 6, 30, 7, "#FFFDF8"); disque(256, my + 24, 18, 12, rouge); g.restore(); }
     else if (bouche === "chat") { courbe([230, my - 2], [256, my], [242, my + 16]); courbe([256, my], [282, my - 2], [270, my + 16]); }
@@ -98,7 +97,7 @@ window.ChibiPieces = (() => {
     else if (bouche === "moue") courbe([240, my + 8], [272, my + 8], [256, my - 10], 8, levre);
     else if (bouche === "croc") { for (const x of [243, 269]) forme("#FFFDF8", [[x - 6, my + 2], [x + 6, my + 2], [x, my + 18]]); courbe([234, my], [278, my], [256, my + 9], 7, levre); }   /* les crocs passent sous la lèvre */
     else if (bouche === "petite") trait([[248, my + 1], [264, my + 1]], 7, levre);
-    else trait([[236, my + 3], [249, my - 2], [264, my - 2], [276, my + 3]], 8, levre);
+    else trait([[230, my + 4], [244, my - 2], [268, my - 2], [282, my + 4]], 11, levre);
     g.restore();
     return c;
   }
@@ -1294,7 +1293,7 @@ window.ChibiPieces = (() => {
       shoeMain: "#D2554F", shoeSole: "#F4F0E8", shoeBot: "#8890A8", shoeSide: "#384A70", shoeTongue: "#E87870", sock: "#E8E4DC", cuff: "#46608C", lacet: "#F4F0E8"
     },
     {
-      nom: "Panda Brume", back: "bambou", skin: "#EAC0A2", expr: "points", eyeCol: "#4A424E", corps: .08, ourlet: 1.55,
+      nom: "Panda Brume", back: "bambou", skin: "#EAC0A2", expr: "blase", eyeCol: "#4A424E", corps: .08, ourlet: 1.55,
       hat: "panda", hatMain: "#EFEAE2", hair: "carre", hairCol: "#4A4254",
       top: "hoodie", topCol: "#EFEAE2", mancheCol: "#433A48", pocheCol: "#433A48", topAcc: "#433A48", bottom: "short", botCol: "#433A48", beltCol: "#EFEAE2", shortRev: "#EFEAE2",
       hands: "moufles", handCol: "#433A48", pads: "#E8AFC0", patte: 1.12, cuff: "#EFEAE2", revers: "#EFEAE2", pose: "a",
@@ -1392,7 +1391,7 @@ window.ChibiPieces = (() => {
   const OPTIONS = {
     hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champi"],["grenouille","Grenouille"],["fraise","Fraise"],["marin","Marin"],["panda","Panda"],["dino","Dino"],["chauve","Chauve-souris"],["cerf","Cerf"],["licorne","Licorne"],["koala","Koala"],["casquette","Casquette"],["seau","Bob"],["ruban","Grand nœud"],["meduse","Méduse"],["requin","Requin"],["mouton","Mouton"],["renard","Kitsune"],["astro","Astronaute"],["cornes","Cornes"],["sorciere","Sorcière"],["couronne","Couronne"],["casque","Casque"],["rien","Aucun"]],
     hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"],["queue","Queue haute"],["long","Long ondulé"],["raide","Long raide"]],
-    expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"],["mi_clos","Mi-clos"],["fache","Fâché"],["triste","Larme"],["larmes","T_T"],["joyeux","^^"],["clin","Clin d'oeil"],["etoile","Étoiles"],["coeur","Coeurs"],["chat","Pupilles de chat"],["points","Petits points"],["spirale","Spirales"]],
+    expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"],["mi_clos","Mi-clos"],["fache","Fâché"],["triste","Larme"],["larmes","T_T"],["joyeux","^^"],["clin","Clin d'oeil"],["etoile","Étoiles"],["coeur","Coeurs"],["chat","Pupilles de chat"],["spirale","Spirales"]],
     bouche: [["","Selon les yeux"],["trait","Moue plate"],["petite","Petite"],["sourire","Sourire"],["rire","Grand rire"],["chat",":3"],["langue","Langue"],["moue","Boudeuse"],["o","O"],["vague","Vague"],["crie","Cri"],["croc","Crocs"]],
     top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"],["manteau","Manteau long"]],
     bottom: [["short","Mini-short"],["jupe","Mini-jupe"],["volants","Jupe à volants"],["large","Pantalon large"]],

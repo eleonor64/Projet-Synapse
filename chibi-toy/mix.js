@@ -53,7 +53,7 @@ globalThis.ChibiMix = (() => {
     const hands = poids([["moufles", 55], ["gants", 20], ["nues", 25]]);
     const hair = un(["couettes", "carre", "tresses", "macarons", "long", "raide"]);   /* la queue haute traverse les bonnets */
     const cfg = {
-      nom: "Graine " + graine, graine: String(graine), skin: un(PEAUX), expr: poids([["blase", 38], ["kawaii", 12], ["clos", 8], ["xd", 5], ["surpris", 4], ["mi_clos", 8], ["fache", 5], ["triste", 3], ["larmes", 2], ["joyeux", 7], ["clin", 5], ["etoile", 4], ["coeur", 3], ["chat", 5], ["points", 6], ["spirale", 1]]), eyeCol: un(YEUX),
+      nom: "Graine " + graine, graine: String(graine), skin: un(PEAUX), expr: poids([["blase", 38], ["kawaii", 12], ["clos", 8], ["xd", 5], ["surpris", 4], ["mi_clos", 8], ["fache", 5], ["triste", 3], ["larmes", 2], ["joyeux", 7], ["clin", 5], ["etoile", 4], ["coeur", 3], ["chat", 5], ["spirale", 1]]), eyeCol: un(YEUX),
       corps: .05 + r() * .35, ourlet: 1.5 + r() * .07,
       hat, hatMain: nomTheme === "creme" ? theme.c[0] : theme.c[r() < .75 ? 0 : 1], hatAcc: hat === "marin" ? F.marine.c[0] : hat === "fraise" ? F.vert.c[1] : theme.c[2], hatBot: theme.c[1], hatHaut: theme.c[2],
       hair, hairCol: un(CHEVEUX), macaronR: .18 + r() * .04, macaronY: -.32 + r() * .2,
