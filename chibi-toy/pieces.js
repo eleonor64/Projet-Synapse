@@ -286,7 +286,8 @@ window.ChibiPieces = (() => {
       const c = cfg.botCol, b = petit ? .26 : .6;
       q.grain = .2;
       gaine([[1.98, .17, -.06], [1.55, .15], [1.12, .122], [b + .3, .18], [b, .3, .02]], c);
-      q.tube([[x(1.9) + s * .17, 1.9 + h, 0, .016], [x(1.5) + s * .15, 1.5 + h, av * .4, .016], [x(1.1) + s * .125, 1.1 + h, av * .7, .016], [x(b + .3) + s * .18, b + .3 + h, av, .016], [x(b) + s * .3, b + h, av + .02, .016]], 4, cfg.shortRev || nuance(c, 1.3));
+      /* le liseré suit le bord du pantalon, cote pour cote */
+      q.tube([[1.9, .17, -.056], [1.55, .15, 0], [1.12, .122, 0], [b + .3, .18, 0], [b, .3, .02]].map(([y, r, dx]) => [x(y) + s * (dx + r * .97), y + h, y < 1.3 ? av : av * .55, .016]), 4, cfg.topAcc, { o: { uni: 1 } });
       gaine([[b + .07, .275, .02], [b - .01, .31, .02]], cfg.shortRev || nuance(c, 1.2));
     } else if (cfg.bottom === "baggy") {
       /* baggy : très ample, fourche basse, le tissu s'entasse en gros plis sur la chaussure */
@@ -553,14 +554,16 @@ window.ChibiPieces = (() => {
         doudoune: [[2.48, .5, .32], [2.36, .7, .44], [2.24, .72, .46], [2.16, .5, .35], [2.08, .72, .46], [1.96, .76, .48], [1.84, .65, .42], [1.78, .45, .32]],
         blouson: [[2.58, .19, .16], [2.53, .54, .27], [2.44, .68, .3], [2.3, .58, .29], [2.14, .4, .26], [2.02, .36, .24]] }[haut];
       q.grain = .12;
+      const avant = q.mat, [y, rx, rz] = R[R.length - 1];
+      if (haut === "oversize") q.mat = M.mul(avant, M.s(.8, 1, .84));
       q.tour(R, 12, c, { bouts: [0, 0] });
-      const [y, rx, rz] = R[R.length - 1];
       q.tour([[y, rx, rz], [y - .04, rx - .03, rz - .03]], 12, nuance(c, .72), { bouts: [0, 0] });
       if (haut === "oversize") { q.tour([[1.62, .655, .415], [1.46, .6, .385]], 12, a, { bouts: [0, 0] }); q.boite(0, 1.86, .4, .5, .24, .04, nuance(c, .8), { uni: 1 }); }
       if (haut === "cape") { q.tour([[2.56, .24, .22], [2.38, .47, .37]], 12, a, { bouts: [0, 0] }); q.boule(0, 2.36, .38, .07, .07, .04, nuance(a, .6), { n: 8, m: 4 }); }
       if (haut === "doudoune") { q.tour([[2.68, .28, .24], [2.54, .27, .23], [2.48, .5, .32]], 12, a, { bouts: [0, 0] }); q.tour([[2.19, .54, .38], [2.16, .515, .365], [2.13, .54, .38]], 12, nuance(c, .7), { bouts: [0, 0] }); }
       if (haut !== "cape" && haut !== "doudoune") q.tour([[2.64, .16, .14], [2.56, .2, .17]], 12, a, { bouts: [0, 0] });
       if (haut === "doudoune" || haut === "blouson") q.boite(0, (2.5 + y) / 2, Math.max(...R.map(v => v[2])) + .005, .035, 2.5 - y, .02, a, { uni: 1 });
+      q.mat = avant;
     }
     else if (haut === "crop") {
       torseNu(q, cfg.skin);
@@ -570,7 +573,7 @@ window.ChibiPieces = (() => {
       else q.tour([[2.62, .13, .12], [2.52, .15, .135]], 12, nuance(c, .8), { bouts: [0, 0] });
       q.boite(.08, 2.385, .222, .12, .07, .048, a).boite(0, 2.33, .22, .165, .13, .05, a).boite(0, 2.335, .248, .045, .045, .01, nuance(a, .5)).boite(0, 2.43, .212, .075, .05, .04, nuance(a, .7));
       for (const s of [-1, 1]) q.tube([[s * .12, 2.56, .11, .012], [s * .03, 2.43, .215, .012]], 4, nuance(a, .7), { o: { uni: 1 } });
-    } else if (haut === "hoodie") {
+    } else if (haut === "hoodie") q.dans(M.s(.83, 1, .88), q => {   /* près du corps : à pleine largeur il faisait une boîte */
       q.grain = .08;
       q.tour([[2.56, .15, .13], [2.48, .32, .22], [2.28, .35, .255], [1.96, .418, .308], [1.87, .41, .3]], 12, c);
       q.tour([[1.96, .432, .322], [1.84, .416, .308]], 12, nuance(c, .86), { bouts: [0, 0] });
@@ -609,7 +612,8 @@ window.ChibiPieces = (() => {
       }
       for (const s of [-1, 1]) q.tube([[s * .075, 2.54, .15, .02], [s * .085, 2.38, .262, .018], [s * .09, 2.28, .27, .026]], 5, a, { o: { uni: 1 } });
       q.grain = .25;
-    } else if (haut === "manteau") {
+    });
+    else if (haut === "manteau") {
       /* manteau long et évasé, croisé, à col rabattu */
       const o = cfg.ourlet ?? 1.32;
       const R = [[2.56, .15, .13], [2.47, .31, .21], [2.2, .31, .23], [1.96, .34, .255], [1.68, .46, .36], [o, .6, .48]];
