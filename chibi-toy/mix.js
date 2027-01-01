@@ -53,7 +53,7 @@ globalThis.ChibiMix = (() => {
     const hands = poids([["moufles", 55], ["gants", 20], ["nues", 25]]);
     const hair = un(["couettes", "carre", "tresses", "macarons", "long", "raide"]);   /* la queue haute traverse les bonnets */
     const cfg = {
-      nom: "Graine " + graine, graine: String(graine), skin: un(PEAUX), expr: poids([["blase", 55], ["kawaii", 15], ["clos", 10], ["xd", 10], ["surpris", 10]]), eyeCol: un(YEUX),
+      nom: "Graine " + graine, graine: String(graine), skin: un(PEAUX), expr: poids([["blase", 38], ["kawaii", 12], ["clos", 8], ["xd", 5], ["surpris", 4], ["mi_clos", 8], ["fache", 5], ["triste", 3], ["larmes", 2], ["joyeux", 7], ["clin", 5], ["etoile", 4], ["coeur", 3], ["chat", 5], ["points", 6], ["spirale", 1]]), eyeCol: un(YEUX),
       corps: .05 + r() * .35, ourlet: 1.5 + r() * .07,
       hat, hatMain: nomTheme === "creme" ? theme.c[0] : theme.c[r() < .75 ? 0 : 1], hatAcc: hat === "marin" ? F.marine.c[0] : hat === "fraise" ? F.vert.c[1] : theme.c[2], hatBot: theme.c[1], hatHaut: theme.c[2],
       hair, hairCol: un(CHEVEUX), macaronR: .18 + r() * .04, macaronY: -.32 + r() * .2,
@@ -64,6 +64,7 @@ globalThis.ChibiMix = (() => {
       lacet: r() < .5 ? F.creme.c[2] : accent, sock: chaussettes.c[r() < .5 ? 0 : 1], cuff: r() < .6 ? chaussettes.c[2] : haut.c[0],
     };
     if (hands === "nues") cfg.handCol = cfg.skin;
+    if (r() < .4) cfg.bouche = un(["trait", "petite", "sourire", "rire", "chat", "langue", "moue", "o", "vague", "dents", "croc"]);
     /* jambes : chaussette en accordéon le plus souvent, sinon bottes ou bas (le pantalon large couvre tout) */
     if (cfg.bottom !== "large") {
       const jambe = poids([["chaussette", 70], ["botte", 15], ["bas", 15]]);

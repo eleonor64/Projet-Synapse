@@ -26,26 +26,48 @@ window.ChibiPieces = (() => {
     for (const s of [-1, 1]) {
       const cx = X(s * .26), cy = Y(-.04);
       const p = (dx, dy) => [cx + dx * s * 1.38, cy + dy * 1.94];   /* dx positif : vers l'extérieur */
-      if (expr === "blase" || expr === "kawaii") {
-        const grand = expr === "kawaii", haut = grand ? -20 : 9;
+      const ferme = expr === "clin" && s > 0;               /* le clin d'oeil : un seul des deux */
+      const ouvert = ["blase", "kawaii", "mi_clos", "fache", "triste", "etoile", "coeur", "chat", "clin"].includes(expr);
+      if (ouvert && !ferme) {
+        const grand = ["kawaii", "etoile", "coeur", "triste"].includes(expr), haut = grand ? -20 : expr === "mi_clos" ? 27 : 9;
+        /* sourcils froncés ou tombants : la paupière penche, le bas de l'oeil ne bouge pas */
+        const pente = expr === "fache" ? -.34 : expr === "triste" ? .26 : 0;
+        const pl = (dx, dy) => p(dx, dy + (dy < haut + 20 ? pente * dx : 0));
         if (!grand) forme("rgba(228,130,56,.4)", [p(-52, haut + 4), p(-18, haut - 36), p(14, haut - 42), p(46, haut - 34), p(68, haut + 4)]);
-        const blanc = [p(-52, haut + 10), p(-20, haut), p(32, haut - 2), p(56, haut + 6), p(54, 24), p(40, 42), p(18, 54), p(-8, 56), p(-30, 48), p(-46, 30)];
+        const blanc = [pl(-52, haut + 10), pl(-20, haut), pl(32, haut - 2), pl(56, haut + 6), p(54, 24), p(40, 42), p(18, 54), p(-8, 56), p(-30, 48), p(-46, 30)];
         g.save(); forme("#FBF4EC", blanc); g.clip();
         const ix = cx + (grand ? 5 : -5) * s;
         disque(ix, cy + 14, 55, grand ? 58 : 64, nuance(iris, .46));
         disque(ix, cy + 32, 40, 37, nuance(iris, .78));
         disque(ix, cy + 51, 27, 12, nuance(iris, 1.18));
-        disque(ix, cy + 22, 15, 20, grand ? "#140C0C" : nuance(iris, .36));
+        if (expr === "etoile" || expr === "coeur") {
+          const forme2 = expr === "etoile" ? Array.from({ length: 10 }, (_, i) => { const t = i / 10 * TAU, k = i % 2 ? 13 : 32; return [ix + Math.sin(t) * k, cy + 18 - Math.cos(t) * k * 1.15]; })
+            : Array.from({ length: 24 }, (_, i) => { const t = i / 24 * TAU; return [ix + 30 * Math.sin(t) ** 3, cy + 16 - 2.4 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]; });
+          forme(expr === "etoile" ? "#FFE27A" : "#FF6F92", forme2);
+        } else if (expr === "chat") { disque(ix, cy + 26, 34, 40, nuance(iris, 1.45)); disque(ix, cy + 24, 8, 36, "#140C0C"); }
+        else disque(ix, cy + 22, 15, 20, grand ? "#140C0C" : nuance(iris, .36));
         if (!grand) disque(cx - 15, cy + 42, 9, 9, "#EDE6D8");
         forme("rgba(60,30,30,.28)", [p(-60, haut - 6), p(60, haut - 6), p(60, haut + 14), p(-60, haut + 16)]);
         if (grand) disque(cx - 17, cy - 8, 14, 14, "#EDE6D8");
         if (grand) disque(cx + 16, cy + 26, 6, 6, "#FFFFFF");
         g.restore();
         /* paupière épaisse, pointe vers l'extérieur et trois cils dessous */
-        forme(encre, [p(-55, haut + 3), p(-38, haut - 6), p(42, haut - 7), p(60, haut - 3), p(55, haut + 13), p(44, haut + 7), p(-38, haut + 7), p(-52, haut + 13)]);
+        forme(encre, [pl(-55, haut + 3), pl(-38, haut - 6), pl(42, haut - 7), pl(60, haut - 3), pl(55, haut + 13), pl(44, haut + 7), pl(-38, haut + 7), pl(-52, haut + 13)]);
+        if (expr === "triste") { forme("#BEE4FF", [p(36, 50), p(50, 74), p(47, 86), p(36, 90), p(25, 86), p(22, 74)]); disque(...p(31, 78), 6, 8, "#FFFFFF"); }
         trait([p(18, 52), p(52, 25)], 5);
         for (const [x, y, dx, dy] of [[19, 51, 1, 9], [34, 42, 3, 9], [47, 31, 5, 8]]) trait([p(x, y), p(x + dx, y + dy)], 11);
         trait([p(-30, 52), p(10, 59)], 4, "rgba(36,23,24,.45)");
+      } else if (ferme || expr === "joyeux") {                /* ^^ : deux arcs vers le haut */
+        g.strokeStyle = encre; g.lineWidth = 17; g.beginPath(); g.moveTo(...p(-46, 38)); g.quadraticCurveTo(...p(4, -24), ...p(54, 34)); g.stroke();
+        trait([p(54, 34), p(68, 30)], 9);
+      } else if (expr === "points") {
+        disque(cx, cy + 18, 25, 36, encre); disque(cx - 8, cy + 6, 8, 10, "#FFFFFF");
+      } else if (expr === "spirale") {
+        disque(cx, cy + 12, 52, 56, "#FFFDF8");
+        trait(Array.from({ length: 60 }, (_, i) => { const t = i * .27, r = 2 + i * .84; return [cx + Math.cos(t) * r * s, cy + 12 + Math.sin(t) * r * 1.05]; }), 8);
+      } else if (expr === "larmes") {                          /* T_T */
+        forme("rgba(150,205,250,.85)", [p(-22, 24), p(22, 24), p(26, 96), p(-26, 96)]);
+        trait([p(-42, 22), p(46, 22)], 16); trait([p(0, 22), p(0, 40)], 14);
       } else if (expr === "clos") {
         g.fillStyle = "rgba(228,130,56,.7)"; g.beginPath(); g.moveTo(...p(-54, 12)); g.quadraticCurveTo(...p(0, -92), ...p(66, 6)); g.quadraticCurveTo(...p(4, 52), ...p(-54, 12)); g.fill();
         forme(encre, [p(-54, 10), p(-30, 27), p(0, 35), p(32, 28), p(62, 6), p(76, 4), p(58, 26), p(32, 40), p(0, 46), p(-30, 37)]);
@@ -60,11 +82,24 @@ window.ChibiPieces = (() => {
     trait([[X(-.008), Y(-.17)], [X(.012), Y(-.183)]], 7, "rgba(96,40,30,.3)");
     const my = Y(-.27);
     g.save(); g.translate(256, my); g.scale(1.05, 1.05); g.translate(-256, -my);
-    if (expr === "xd") trait([[236, my + 4], [248, my - 3], [258, my + 5], [268, my - 3], [278, my + 3]], 7);
-    else if (expr === "xd_open") { disque(256, my + 6, 19, 17, encre); disque(256, my + 13, 11, 7, "#D8686C"); }
-    else if (expr === "surpris") disque(256, my + 4, 9, 11, encre);
-    else if (expr === "kawaii") trait([[238, my - 2], [248, my + 8], [264, my + 8], [276, my - 2]], 7);
-    else trait([[236, my + 3], [249, my - 2], [264, my - 2], [276, my + 3]], 8, "#4A1C18");
+    /* la bouche suit l'expression, sauf si la tenue en choisit une (le temps d'un geste, celle du geste l'emporte) */
+    const AUTO = { xd: "vague", xd_open: "crie", surpris: "o", kawaii: "sourire", joyeux: "rire", etoile: "rire", coeur: "chat", points: "petite", larmes: "vague", spirale: "vague", clin: "langue", fache: "moue" };
+    const bouche = (expr === (cfg.expr || "blase") && cfg.bouche) || AUTO[expr] || "trait";
+    const levre = "#4A1C18", rouge = "#D8686C";
+    const courbe = (a, b, cpt, l = 7, col = encre) => { g.strokeStyle = col; g.lineWidth = l; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(...cpt, ...b); g.stroke(); };
+    const demi = (col, x, y, rx, ry) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI); g.closePath(); g.fill(); };
+    if (bouche === "vague") trait([[236, my + 4], [248, my - 3], [258, my + 5], [268, my - 3], [278, my + 3]], 7);
+    else if (bouche === "crie") { disque(256, my + 6, 19, 17, encre); disque(256, my + 13, 11, 7, rouge); }
+    else if (bouche === "o") disque(256, my + 4, 9, 11, encre);
+    else if (bouche === "sourire") trait([[238, my - 2], [248, my + 8], [264, my + 8], [276, my - 2]], 7);
+    else if (bouche === "rire") { demi(encre, 256, my - 6, 30, 30); g.save(); g.beginPath(); g.ellipse(256, my - 6, 30, 30, 0, 0, Math.PI); g.clip(); disque(256, my - 6, 30, 7, "#FFFDF8"); disque(256, my + 24, 18, 12, rouge); g.restore(); }
+    else if (bouche === "chat") { courbe([230, my - 2], [256, my], [242, my + 16]); courbe([256, my], [282, my - 2], [270, my + 16]); }
+    else if (bouche === "langue") { demi(rouge, 268, my + 2, 12, 20); trait([[268, my + 4], [268, my + 14]], 3, "#B84A54"); courbe([232, my - 2], [280, my], [256, my + 10], 7); }
+    else if (bouche === "moue") courbe([240, my + 8], [272, my + 8], [256, my - 10], 8, levre);
+    else if (bouche === "dents") { forme(encre, [[226, my - 6], [286, my - 6], [276, my + 16], [236, my + 16]]); forme("#FFFDF8", [[231, my - 2], [281, my - 2], [273, my + 12], [239, my + 12]]); trait([[233, my + 5], [279, my + 5]], 3); for (const x of [247, 265]) trait([[x, my - 2], [x, my + 12]], 3); }
+    else if (bouche === "croc") { courbe([234, my], [278, my], [256, my + 9], 7, levre); for (const x of [243, 269]) forme("#FFFDF8", [[x - 6, my + 3], [x + 6, my + 3], [x, my + 15]]); }
+    else if (bouche === "petite") trait([[248, my + 1], [264, my + 1]], 7, levre);
+    else trait([[236, my + 3], [249, my - 2], [264, my - 2], [276, my + 3]], 8, levre);
     g.restore();
     return c;
   }
@@ -1246,7 +1281,7 @@ window.ChibiPieces = (() => {
       shoeMain: "#F2CA5A", shoeSole: "#F4EEE0", shoeBot: "#A8B890", shoeSide: "#6F9460", shoeTongue: "#F0C050", sock: "#7FA468", cuff: "#EFE6D0", lacet: "#6F9460"
     },
     {
-      nom: "Fraisinette", boucle: 1, back: "noeud", pepins: "#F8DE8A", skin: "#EDBA9C", expr: "kawaii", eyeCol: "#8C4838", corps: .12,
+      nom: "Fraisinette", boucle: 1, back: "noeud", pepins: "#F8DE8A", skin: "#EDBA9C", expr: "coeur", eyeCol: "#8C4838", corps: .12,
       hat: "fraise", hatMain: "#D9565E", hatAcc: "#6E9A5C", hair: "couettes", hairCol: "#7A4A48",
       top: "robe", topCol: "#D9565E", jupeCol: "#D9565E", topAcc: "#FFF4EC", bottom: "short", botCol: "#E8737A",
       hands: "nues", handCol: "#EDBA9C", pose: "a",
@@ -1260,7 +1295,7 @@ window.ChibiPieces = (() => {
       shoeMain: "#D2554F", shoeSole: "#F4F0E8", shoeBot: "#8890A8", shoeSide: "#384A70", shoeTongue: "#E87870", sock: "#E8E4DC", cuff: "#46608C", lacet: "#F4F0E8"
     },
     {
-      nom: "Panda Brume", back: "bambou", skin: "#EAC0A2", expr: "blase", eyeCol: "#4A424E", corps: .08, ourlet: 1.55,
+      nom: "Panda Brume", back: "bambou", skin: "#EAC0A2", expr: "points", eyeCol: "#4A424E", corps: .08, ourlet: 1.55,
       hat: "panda", hatMain: "#EFEAE2", hair: "carre", hairCol: "#4A4254",
       top: "hoodie", topCol: "#EFEAE2", mancheCol: "#433A48", pocheCol: "#433A48", topAcc: "#433A48", bottom: "short", botCol: "#433A48", beltCol: "#EFEAE2", shortRev: "#EFEAE2",
       hands: "moufles", handCol: "#433A48", pads: "#E8AFC0", patte: 1.12, cuff: "#EFEAE2", revers: "#EFEAE2", pose: "a",
@@ -1283,7 +1318,7 @@ window.ChibiPieces = (() => {
       shoeMain: "#55E6E1", shoeSole: "#ECEAE6", shoeBot: "#344058", shoeTongue: "#F6D458", sock: "#3A4864"
     },
     {
-      nom: "Fée Royale", chaussure: "babies", skin: "#EBB698", expr: "kawaii", eyeCol: "#D87A96",
+      nom: "Fée Royale", chaussure: "babies", skin: "#EBB698", expr: "etoile", eyeCol: "#D87A96",
       hat: "couronne", hatMain: "#F4CC58", hatAcc: "#EC6E94",
       hair: "couettes", hairCol: "#F6E2A2",
       top: "robe", topCol: "#F4B4CC", topAcc: "#FFF8F0", bottom: "jupe", botCol: "#F4B4CC",
@@ -1291,7 +1326,7 @@ window.ChibiPieces = (() => {
       shoeMain: "#FFB0CF", shoeSole: "#FFF8F2", shoeBot: "#C67E9A", shoeTongue: "#F4CC58", sock: "#F8DCE6"
     },
     {
-      nom: "Kitsune Renard", skin: "#E8B294", expr: "clos", eyeCol: "#8C4838",
+      nom: "Kitsune Renard", skin: "#E8B294", expr: "chat", eyeCol: "#8C4838",
       hat: "renard", hatMain: "#E07850", hatAcc: "#FAF4EA",
       hair: "carre", hairCol: "#362C3A",
       top: "robe", topCol: "#FAF2E6", topAcc: "#D85848", collar: true, bottom: "jupe", botCol: "#D85848",
@@ -1321,16 +1356,16 @@ window.ChibiPieces = (() => {
       nom: "Méduse Lune", objetCol: "#F2B4D4", objet: "ballon", chaussure: "babies", skin: "#EAC0A2", expr: "clos", eyeCol: "#6E52A8", corps: 0.06, hat: "meduse", hatMain: "#B9A6E0", hatAcc: "#F2B4D4", hair: "long", hairCol: "#7CA2D4", top: "robe", topCol: "#B9A6E0", jupeCol: "#D4C6EE", topAcc: "#FFF6FA", bottom: "short", botCol: "#B9A6E0", hands: "nues", handCol: "#EAC0A2", pose: "a", shoeMain: "#F2B4D4", shoeSole: "#FFF6FA", shoeBot: "#B9A6E0", shoeSide: "#9C86C8", shoeTongue: "#FFD4E8", sock: "#D4C6EE", cuff: "#F2B4D4", lacet: "#FFF6FA"
     },
     {
-      nom: "Requin Marée", skin: "#C99272", expr: "blase", eyeCol: "#3A5478", corps: 0.38, hat: "requin", hatMain: "#6E8CB4", back: "queue_requin", hair: "carre", hairCol: "#3E3048", top: "hoodie", topCol: "#6E8CB4", empiece: "#F2EEE6", topAcc: "#F2EEE6", bottom: "short", botCol: "#3E4C70", beltCol: "#F2EEE6", shortRev: "#F2EEE6", hands: "moufles", handCol: "#6E8CB4", pose: "a", shoeMain: "#3E4C70", shoeSole: "#F2EEE6", shoeBot: "#8890A8", shoeSide: "#6E8CB4", shoeTongue: "#8CA8CC", sock: "#F2EEE6", cuff: "#6E8CB4", lacet: "#F2EEE6"
+      nom: "Requin Marée", bouche: "dents", skin: "#C99272", expr: "fache", eyeCol: "#3A5478", corps: 0.38, hat: "requin", hatMain: "#6E8CB4", back: "queue_requin", hair: "carre", hairCol: "#3E3048", top: "hoodie", topCol: "#6E8CB4", empiece: "#F2EEE6", topAcc: "#F2EEE6", bottom: "short", botCol: "#3E4C70", beltCol: "#F2EEE6", shortRev: "#F2EEE6", hands: "moufles", handCol: "#6E8CB4", pose: "a", shoeMain: "#3E4C70", shoeSole: "#F2EEE6", shoeBot: "#8890A8", shoeSide: "#6E8CB4", shoeTongue: "#8CA8CC", sock: "#F2EEE6", cuff: "#6E8CB4", lacet: "#F2EEE6"
     },
     {
       nom: "Mouton Nuage", chaussure: "babies", back: "filet", skin: "#BC8264", expr: "clos", eyeCol: "#4A3830", corps: 0.42, hat: "mouton", hatMain: "#F4EFE4", hatAcc: "#C8A878", hair: "carre", hairCol: "#7A4A48", top: "hoodie", topCol: "#F4EFE4", pocheCol: "#E8B8A8", topAcc: "#E8B8A8", bottom: "short", botCol: "#6E5878", beltCol: "#E8B8A8", shortRev: "#F4EFE4", hands: "moufles", handCol: "#6E5878", pads: "#E8B8A8", patte: 1.1, pose: "a", shoeMain: "#E8B8A8", shoeSole: "#F4EFE4", shoeBot: "#A89098", shoeSide: "#6E5878", shoeTongue: "#F4D4C8", sock: "#F4EFE4", cuff: "#6E5878", lacet: "#6E5878"
     },
     {
-      nom: "Chauve Minuit", chaussure: "plateforme", skin: "#EAC0A2", expr: "blase", eyeCol: "#8C3850", corps: 0.08, hat: "chauve", hatMain: "#584A72", hatAcc: "#E8909C", back: "ailes_chauve", hair: "carre", hairCol: "#D8D0E4", top: "robe", topCol: "#453A58", jupeCol: "#453A58", topAcc: "#E8909C", bottom: "short", botCol: "#453A58", hands: "gants", handCol: "#584A72", pose: "a", shoeMain: "#453A58", shoeSole: "#E8E0F0", shoeBot: "#8880A0", shoeSide: "#342C44", shoeTongue: "#7A6C98", sock: "#E8909C", cuff: "#453A58", lacet: "#E8909C"
+      nom: "Chauve Minuit", bouche: "croc", chaussure: "plateforme", skin: "#EAC0A2", expr: "blase", eyeCol: "#8C3850", corps: 0.08, hat: "chauve", hatMain: "#584A72", hatAcc: "#E8909C", back: "ailes_chauve", hair: "carre", hairCol: "#D8D0E4", top: "robe", topCol: "#453A58", jupeCol: "#453A58", topAcc: "#E8909C", bottom: "short", botCol: "#453A58", hands: "gants", handCol: "#584A72", pose: "a", shoeMain: "#453A58", shoeSole: "#E8E0F0", shoeBot: "#8880A0", shoeSide: "#342C44", shoeTongue: "#7A6C98", sock: "#E8909C", cuff: "#453A58", lacet: "#E8909C"
     },
     {
-      nom: "Cerf Noisette", back: "baluchon", chaussure: "bottine", skin: "#BC8264", expr: "kawaii", eyeCol: "#5A3C28", corps: 0.24, hat: "cerf", hatMain: "#B47A4E", hatAcc: "#E8D4B0", hair: "tresses", hairCol: "#5A3424", top: "hoodie", topCol: "#B47A4E", empiece: "#FFF4E4", topAcc: "#FFF4E4", bottom: "short", botCol: "#5E6E48", beltCol: "#E8D4B0", shortRev: "#FFF4E4", hands: "moufles", handCol: "#8C5C3C", pose: "a", shoeMain: "#8C5C3C", shoeSole: "#F4EEE0", shoeBot: "#B8A088", shoeSide: "#5E6E48", shoeTongue: "#B47A4E", sock: "#E8D4B0", cuff: "#5E6E48", lacet: "#F4EEE0"
+      nom: "Cerf Noisette", bouche: "chat", back: "baluchon", chaussure: "bottine", skin: "#BC8264", expr: "kawaii", eyeCol: "#5A3C28", corps: 0.24, hat: "cerf", hatMain: "#B47A4E", hatAcc: "#E8D4B0", hair: "tresses", hairCol: "#5A3424", top: "hoodie", topCol: "#B47A4E", empiece: "#FFF4E4", topAcc: "#FFF4E4", bottom: "short", botCol: "#5E6E48", beltCol: "#E8D4B0", shortRev: "#FFF4E4", hands: "moufles", handCol: "#8C5C3C", pose: "a", shoeMain: "#8C5C3C", shoeSole: "#F4EEE0", shoeBot: "#B8A088", shoeSide: "#5E6E48", shoeTongue: "#B47A4E", sock: "#E8D4B0", cuff: "#5E6E48", lacet: "#F4EEE0"
     },
     {
       nom: "Licorne Dragée", objetAcc: "#C4A4E4", objetCol: "#F8D870", objet: "baton", chaussure: "chausson", skin: "#EDBA9C", expr: "clos", eyeCol: "#7A5CA8", corps: 0.14, hat: "licorne", hatMain: "#F8F2F4", hatAcc: "#F2A8C8", back: "queue_licorne", hair: "long", hairCol: "#F2A8C8", top: "hoodie", topCol: "#F8F2F4", pocheCol: "#C4A4E4", topAcc: "#C4A4E4", bottom: "short", botCol: "#9CB4E8", beltCol: "#F8D870", shortRev: "#F8F2F4", hands: "moufles", handCol: "#C4A4E4", pose: "a", shoeMain: "#F2A8C8", shoeSole: "#FFF8F8", shoeBot: "#C4A4E4", shoeSide: "#9CD4C4", shoeTongue: "#FFD0E4", sock: "#F8F2F4", cuff: "#9CB4E8", lacet: "#C4A4E4"
@@ -1339,26 +1374,27 @@ window.ChibiPieces = (() => {
       nom: "Koala Brume", objetCol: "#F8F2EE", objet: "peluche", chaussure: "chausson", skin: "#AD7A60", expr: "clos", eyeCol: "#4A3830", corps: 0.4, hat: "koala", hatMain: "#9CA4B0", hatAcc: "#F2B8B8", hair: "carre", hairCol: "#3E3048", top: "hoodie", topCol: "#9CA4B0", empiece: "#F4F0EA", topAcc: "#F4F0EA", bottom: "short", botCol: "#6E8C6C", beltCol: "#F4F0EA", shortRev: "#F4F0EA", hands: "moufles", handCol: "#9CA4B0", pads: "#F2B8B8", patte: 1.12, pose: "a", shoeMain: "#6E8C6C", shoeSole: "#F4F0EA", shoeBot: "#A8B0B8", shoeSide: "#58705A", shoeTongue: "#8CA888", sock: "#F4F0EA", cuff: "#9CA4B0", lacet: "#F4F0EA"
     },
     {
-      nom: "Facteur Comète", objet: "lanterne", chaussure: "bottine", skin: "#BC8264", expr: "blase", eyeCol: "#3A5478", corps: 0.22, hat: "casquette", hatMain: "#3E5476", hatAcc: "#E0A43C", back: "sacoche", hair: "carre", hairCol: "#B8603C", top: "manteau", topCol: "#E0A43C", topAcc: "#3E5476", boutons: "#FFF0C8", beltCol: "#3E5476", col: "#FFF4E4", bottom: "short", botCol: "#3E5476", botte: "#6A4434", hands: "gants", handCol: "#6A4434", pose: "a", shoeMain: "#6A4434", shoeSole: "#F4E4C4", shoeBot: "#A8846C", shoeSide: "#4A3028", shoeTongue: "#E0A43C", sock: "#3E5476", cuff: "#E0A43C", lacet: "#F4E4C4"
+      nom: "Facteur Comète", bouche: "petite", objet: "lanterne", chaussure: "bottine", skin: "#BC8264", expr: "mi_clos", eyeCol: "#3A5478", corps: 0.22, hat: "casquette", hatMain: "#3E5476", hatAcc: "#E0A43C", back: "sacoche", hair: "carre", hairCol: "#B8603C", top: "manteau", topCol: "#E0A43C", topAcc: "#3E5476", boutons: "#FFF0C8", beltCol: "#3E5476", col: "#FFF4E4", bottom: "short", botCol: "#3E5476", botte: "#6A4434", hands: "gants", handCol: "#6A4434", pose: "a", shoeMain: "#6A4434", shoeSole: "#F4E4C4", shoeBot: "#A8846C", shoeSide: "#4A3028", shoeTongue: "#E0A43C", sock: "#3E5476", cuff: "#E0A43C", lacet: "#F4E4C4"
     },
     {
-      nom: "Lanterne Prune", dosAcc: "#F0B050", dosCol: "#C4546C", back: "parasol", chaussure: "plateforme", skin: "#EDBA9C", expr: "clos", eyeCol: "#8C3850", corps: 0.1, hat: "ruban", hatMain: "#2E8C8C", hatAcc: "#F0B050", hair: "raide", hairCol: "#CFC4E0", top: "crop", topCol: "#F6EEDC", topAcc: "#C4546C", manches: "cloche", bottom: "volants", botCol: "#8A3E66", shortRev: "#F0B050", beltCol: "#C4546C", bas: "#F6EEDC", hands: "nues", handCol: "#EDBA9C", pose: "a", shoeMain: "#8A3E66", shoeSole: "#F6EEDC", shoeBot: "#C8A8B8", shoeSide: "#5E2848", shoeTongue: "#C4546C", sock: "#F6EEDC", cuff: "#8A3E66", lacet: "#F0B050"
+      nom: "Lanterne Prune", bouche: "sourire", dosAcc: "#F0B050", dosCol: "#C4546C", back: "parasol", chaussure: "plateforme", skin: "#EDBA9C", expr: "clos", eyeCol: "#8C3850", corps: 0.1, hat: "ruban", hatMain: "#2E8C8C", hatAcc: "#F0B050", hair: "raide", hairCol: "#CFC4E0", top: "crop", topCol: "#F6EEDC", topAcc: "#C4546C", manches: "cloche", bottom: "volants", botCol: "#8A3E66", shortRev: "#F0B050", beltCol: "#C4546C", bas: "#F6EEDC", hands: "nues", handCol: "#EDBA9C", pose: "a", shoeMain: "#8A3E66", shoeSole: "#F6EEDC", shoeBot: "#C8A8B8", shoeSide: "#5E2848", shoeTongue: "#C4546C", sock: "#F6EEDC", cuff: "#8A3E66", lacet: "#F0B050"
     },
     {
-      nom: "Skate Sorbet", dosAcc: "#FFF4D8", dosCol: "#F08A9C", skin: "#D89C80", expr: "blase", eyeCol: "#4E6848", corps: 0.2, hat: "casque", hatMain: "#F08A9C", hatAcc: "#8CD4C4", back: "planche", hair: "queue", hairCol: "#E87858", top: "hoodie", topCol: "#8CD4C4", empiece: "#FFF4D8", topAcc: "#FFF4D8", bottom: "large", botCol: "#5C74A8", shortRev: "#A8C0E0", beltCol: "#F08A9C", hands: "nues", handCol: "#D89C80", pose: "a", shoeMain: "#F08A9C", shoeSole: "#FFF8F0", shoeBot: "#8CD4C4", shoeSide: "#C8607C", shoeTongue: "#FFF4D8", sock: "#FFF4D8", cuff: "#8CD4C4", lacet: "#FFF8F0"
+      nom: "Skate Sorbet", dosAcc: "#FFF4D8", dosCol: "#F08A9C", skin: "#D89C80", expr: "clin", eyeCol: "#4E6848", corps: 0.2, hat: "casque", hatMain: "#F08A9C", hatAcc: "#8CD4C4", back: "planche", hair: "queue", hairCol: "#E87858", top: "hoodie", topCol: "#8CD4C4", empiece: "#FFF4D8", topAcc: "#FFF4D8", bottom: "large", botCol: "#5C74A8", shortRev: "#A8C0E0", beltCol: "#F08A9C", hands: "nues", handCol: "#D89C80", pose: "a", shoeMain: "#F08A9C", shoeSole: "#FFF8F0", shoeBot: "#8CD4C4", shoeSide: "#C8607C", shoeTongue: "#FFF4D8", sock: "#FFF4D8", cuff: "#8CD4C4", lacet: "#FFF8F0"
     },
     {
-      nom: "Averse Corail", objetAcc: "#3E8C94", objetCol: "#F8D870", objet: "parapluie", chaussure: "bottine", skin: "#AD7A60", expr: "kawaii", eyeCol: "#3E5A6C", corps: 0.18, hat: "seau", hatMain: "#E8685C", hatAcc: "#F8D870", hair: "tresses", hairCol: "#2E3448", top: "manteau", topCol: "#E8685C", topAcc: "#F8D870", boutons: "#FFF4D8", beltCol: "#C4483C", manches: "ballon", bottom: "short", botCol: "#3E6C7C", botte: "#3E8C94", hands: "nues", handCol: "#AD7A60", pose: "a", shoeMain: "#3E8C94", shoeSole: "#F4EEE0", shoeBot: "#88B0B4", shoeSide: "#2C6870", shoeTongue: "#F8D870", sock: "#3E8C94", cuff: "#F8D870", lacet: "#F4EEE0"
+      nom: "Averse Corail", objetAcc: "#3E8C94", objetCol: "#F8D870", objet: "parapluie", chaussure: "bottine", skin: "#AD7A60", expr: "joyeux", eyeCol: "#3E5A6C", corps: 0.18, hat: "seau", hatMain: "#E8685C", hatAcc: "#F8D870", hair: "tresses", hairCol: "#2E3448", top: "manteau", topCol: "#E8685C", topAcc: "#F8D870", boutons: "#FFF4D8", beltCol: "#C4483C", manches: "ballon", bottom: "short", botCol: "#3E6C7C", botte: "#3E8C94", hands: "nues", handCol: "#AD7A60", pose: "a", shoeMain: "#3E8C94", shoeSole: "#F4EEE0", shoeBot: "#88B0B4", shoeSide: "#2C6870", shoeTongue: "#F8D870", sock: "#3E8C94", cuff: "#F8D870", lacet: "#F4EEE0"
     },
     {
-      nom: "Herboriste Sauge", objetAcc: "#8A5A3C", objetCol: "#F2C24A", objet: "fleur", chaussure: "babies", skin: "#EAC0A2", expr: "blase", eyeCol: "#6E7C3C", corps: 0.14, hat: "sorciere", hatMain: "#6E8C6C", hatAcc: "#C8A060", fleur: "#F4F0E4", back: "cape", hair: "long", hairCol: "#9E5238", top: "robe", topCol: "#D8C8A0", jupeCol: "#A87C50", topAcc: "#6E8C6C", manches: "ballon", mancheCol: "#F4EEDC", bottom: "short", botCol: "#6E8C6C", bas: "#5A4A60", basRaye: "#E8DCC0", hands: "nues", handCol: "#EAC0A2", pose: "a", shoeMain: "#5A4038", shoeSole: "#E8DCC0", shoeBot: "#A89478", shoeSide: "#3E2C28", shoeTongue: "#C8A060", sock: "#5A4A60", cuff: "#6E8C6C", lacet: "#E8DCC0"
+      nom: "Herboriste Sauge", objetAcc: "#8A5A3C", objetCol: "#F2C24A", objet: "fleur", chaussure: "babies", skin: "#EAC0A2", expr: "mi_clos", eyeCol: "#6E7C3C", corps: 0.14, hat: "sorciere", hatMain: "#6E8C6C", hatAcc: "#C8A060", fleur: "#F4F0E4", back: "cape", hair: "long", hairCol: "#9E5238", top: "robe", topCol: "#D8C8A0", jupeCol: "#A87C50", topAcc: "#6E8C6C", manches: "ballon", mancheCol: "#F4EEDC", bottom: "short", botCol: "#6E8C6C", bas: "#5A4A60", basRaye: "#E8DCC0", hands: "nues", handCol: "#EAC0A2", pose: "a", shoeMain: "#5A4038", shoeSole: "#E8DCC0", shoeBot: "#A89478", shoeSide: "#3E2C28", shoeTongue: "#C8A060", sock: "#5A4A60", cuff: "#6E8C6C", lacet: "#E8DCC0"
     }
   ];
 
   const OPTIONS = {
     hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champi"],["grenouille","Grenouille"],["fraise","Fraise"],["marin","Marin"],["panda","Panda"],["dino","Dino"],["chauve","Chauve-souris"],["cerf","Cerf"],["licorne","Licorne"],["koala","Koala"],["casquette","Casquette"],["seau","Bob"],["ruban","Grand nœud"],["meduse","Méduse"],["requin","Requin"],["mouton","Mouton"],["renard","Kitsune"],["astro","Astronaute"],["cornes","Cornes"],["sorciere","Sorcière"],["couronne","Couronne"],["casque","Casque"],["rien","Aucun"]],
     hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"],["queue","Queue haute"],["long","Long ondulé"],["raide","Long raide"]],
-    expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"]],
+    expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"],["mi_clos","Mi-clos"],["fache","Fâché"],["triste","Larme"],["larmes","T_T"],["joyeux","^^"],["clin","Clin d'oeil"],["etoile","Étoiles"],["coeur","Coeurs"],["chat","Pupilles de chat"],["points","Petits points"],["spirale","Spirales"]],
+    bouche: [["","Selon les yeux"],["trait","Moue plate"],["petite","Petite"],["sourire","Sourire"],["rire","Grand rire"],["chat",":3"],["langue","Langue"],["moue","Boudeuse"],["o","O"],["vague","Vague"],["crie","Cri"],["dents","Dents serrées"],["croc","Crocs"]],
     top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"],["manteau","Manteau long"]],
     bottom: [["short","Mini-short"],["jupe","Mini-jupe"],["volants","Jupe à volants"],["large","Pantalon large"]],
     chaussure: [["","Baskets"],["plateforme","Plateformes"],["bottine","Bottines"],["babies","Babies"],["chausson","Chaussons"]],
