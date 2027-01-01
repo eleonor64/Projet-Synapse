@@ -101,7 +101,7 @@ window.ChibiPieces = (() => {
     /* trois plis qui tombent : un dessus en pente, une lèvre basse qui retombe (surtout dehors),
        puis le tissu rentre d'un coup sous elle. Cotes relevées sur la vidéo. */
     const plis = [[1.035, .225, 0, 0, .036],
-      [.985, .292, .08, .006, .056, 0, .3], [.905, .33, .12, .016, .068, .022, .8], [.84, .31, .12, .016, .068, .028, .8],
+      [.992, .24, .1, .01, .058, 0, 0], [.898, .338, .12, .016, .072, .024, .5], [.842, .318, .12, .016, .07, .028, .5],
       [.792, .236, 0, 0, .05, .006],
       [.748, .282, -.06, -.012, .04, .006, .5], [.655, .34, -.14, -.022, .03, .04, 1], [.604, .318, -.14, -.022, .026, .046, 1],
       [.572, .236, 0, 0, .016, .008],
@@ -109,8 +109,16 @@ window.ChibiPieces = (() => {
       [.31, .25, 0, 0, -.002]];
     const ton = [1, 1.2, 1.06, .86, 1, 1.2, 1.06, .86, 1, 1.2, 1.06, .86];
     q.peau(plis.map((p, i) => anneau(p, .54, i)), (i, j) => nuance(c, ton[i] * (.94 + .12 * peint(i, j))), { bouts: [0, 0] });
-    /* le revers : un tissu rabattu, évasé, dont le bord pend un peu dehors */
-    q.peau([[1.012, .23, 0, 0, .022], [1.02, .252, 0, .004, .026, .022], [1.172, .288, 0, .008, .022, .006], [1.182, .262, 0, .008, .022, .004], [1.1, .125, 0, 0, .012]].map((p, i) => anneau(p, .95, i)), (i, j) => j > 2 ? nuance(k, .55) : j === 2 ? nuance(k, 1.12) : nuance(k, (j ? .91 : .8) + .18 * peint(i, 3)), { bouts: [0, 0] });
+    /* le revers : un bol penché, plus haut dehors, au bas rentré. Facettes inégales comme sur la vidéo :
+       un grand pan devant puis un pan de côté. Angles comptés depuis la face, positifs vers l'autre jambe. */
+    const coins = [-102, -56, 16, 62, 100, 142, 190, 238].map(a => -s * a * TAU / 360).sort((a, b) => a - b);
+    const bol = ([y, r]) => coins.map(t => [s * (axe(y) + .032) + Math.sin(t) * r, y + h + .015 * s * Math.sin(t) + (y > 1.1 ? .028 * Math.max(0, Math.cos(t)) : 0), av - .09 + Math.cos(t) * r * (Math.cos(t) > 0 ? .86 : .9)]);
+    const valeur = [.74, .9, 1, 1.14, .55];
+    q.peau([[.99, .18], [.996, .232], [1.04, .27], [1.157, .292], [1.169, .264], [1.08, .125]].map(bol), (i, j) => {
+      const a = -s * Math.atan2(Math.sin(coins[i]) + Math.sin(coins[(i + 1) % 8]), Math.cos(coins[i]) + Math.cos(coins[(i + 1) % 8])) * 360 / TAU;
+      const pan = j === 1 || j === 2 ? (a > 25 && a < 130 ? .86 : Math.abs(a + 20) < 20 ? 1.07 : .97) : 1;
+      return nuance(k, valeur[j] * pan * (.97 + .06 * peint(i, 3)));
+    }, { bouts: [0, 0] });
     q.grain = 1;
   }
   /* un cœur enroulé sur la cuisse : chaque point suit le cylindre de la jambe */
@@ -122,8 +130,8 @@ window.ChibiPieces = (() => {
   function jambes(q, cfg, pose, H) {
     for (const s of [-1, 1]) {
       const h = pose.levee === s ? .3 : 0, av = h ? .28 : 0;
-      q.tube([[s * .19, 1.8 + H, 0, .115], [s * axe(1.5), 1.5, av * .55, .103], [s * axe(1.05), 1.05 + h, av, .092]], 10, cfg.skin, { o: { lisse: 1 } });
-      if (s === 1) coeur(q, axe(1.39), 1.39 + h * .6, av * .6, .1);
+      q.tube([[s * .19, 1.8 + H, 0, .115], [s * (axe(1.5) + .045), 1.5, av * .55, .103], [s * (axe(1.05) + .07), 1.05 + h, av, .092]], 10, cfg.skin, { o: { lisse: 1 } });
+      if (s === 1) coeur(q, axe(1.39) + .05, 1.39 + h * .6, av * .6, .1);
       chaussette(q, cfg, s, h, av);
       q.dans(M.chaine(M.t(s * .535, h, av), M.ry(s * .11), M.s(.94, 1, 1)), b => chaussure(b, cfg, s));
     }
