@@ -31,6 +31,7 @@
   <div class="nav">
     <a class="btn" href="index.html">Chibis</a>
     <button id="retour" hidden>Galerie</button>
+    <button id="masc">Mascottes</button>
     <button id="autres" class="primary">Autres animaux</button>
   </div>
 </header>
@@ -40,9 +41,10 @@
 </main>
 <script src="moteur.js?v=202"></script>
 <script src="animaux.js?v=8"></script>
+<script src="mascottes.js?v=2"></script>
 <script>
-  const A = ChibiAnimaux, $ = id => document.getElementById(id), fabrique = c => A.figurine(c);
-  let page = Number(new URLSearchParams(location.search).get("graine")) || 0, vues = [], grand = null, fiche = null;
+  const A = ChibiAnimaux, B = ChibiMascottes, $ = id => document.getElementById(id), fabrique = c => c.type ? B.figurine(c) : A.figurine(c);
+  let mascottes = new URLSearchParams(location.search).has("mascottes"), page = Number(new URLSearchParams(location.search).get("graine")) || 0, vues = [], grand = null, fiche = null;
   const galerie = Array.from({ length: 9 }, () => {
     const carte = document.createElement("div"), toile = document.createElement("canvas");
     carte.className = "carte"; carte.appendChild(toile); $("grille").appendChild(carte);
@@ -50,7 +52,7 @@
   });
   function remplir() {
     galerie.forEach((g, i) => {
-      const f = page ? A.tirage(page * 100 + i) : A.vedettes()[i];
+      const f = mascottes ? { type: B.LISTE[i].type, teinte: page % 3 } : page ? A.tirage(page * 100 + i) : A.vedettes()[i];
       g.carte.onclick = () => ouvrir(f);
       if (vues[i]) vues[i].setConfig(f);
       else vues[i] = ChibiMoteur.mount(g.toile, { config: f, fabrique, yaw: .35 });
@@ -64,6 +66,11 @@
   }
   function reglages() {
     const boite = $("reglages"); boite.textContent = "";
+    if (fiche.type) {
+      const m = B.LISTE.find(x => x.type === fiche.type), t = document.createElement("div"), d = document.createElement("div"); t.textContent = m.nom + " — couleurs"; d.className = "pastilles";
+      m.teintes.forEach(([c], i) => { const b = document.createElement("button"); b.style.background = c; b.setAttribute("aria-label", "Couleur " + (i + 1)); b.onclick = () => { fiche.teinte = i; grand.setConfig(fiche); }; d.appendChild(b); });
+      boite.append(t, d); return;
+    }
     const maj = () => { grand.setConfig(fiche); reglages(); };
     const noms = { espece: "Animal", yeux: "Yeux", tenue: "Tenue", capuche: "Capuche", objet: "Objet", accessoire: "Accessoire" };
     for (const [cle, options] of Object.entries(A.OPTIONS)) {
@@ -84,6 +91,9 @@
   }
   $("retour").onclick = () => { $("grille").style.display = ""; $("atelier").style.display = "none"; $("retour").hidden = true; };
   $("autres").onclick = () => { page++; $("retour").onclick(); remplir(); };
+  const titre = () => { $("masc").textContent = mascottes ? "Animaux" : "Mascottes"; $("autres").textContent = mascottes ? "Autres couleurs" : "Autres animaux"; };
+  $("masc").onclick = () => { mascottes = !mascottes; page = 0; titre(); $("retour").onclick(); remplir(); };
+  titre();
   remplir();
 </script>
 </body>
