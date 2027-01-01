@@ -959,13 +959,14 @@ window.ChibiPieces = (() => {
 
   /* ═══ Bras et mains : sculptés autour de l'épaule puis du coude, pendants ═══ */
   function main(q, cfg, s) {
-    const y = -L2, c = cfg.handCol, k = cfg.patte || (cfg.hands === "moufles" ? 1.2 : 1.3);
+    const y = -L2, c = cfg.handCol, k = cfg.patte || (cfg.hands === "moufles" ? 1.2 : cfg.hands === "doigts" ? 1.45 : 1.3);
     q.dans(M.chaine(M.t(0, y, 0), M.s(k, k, k), M.t(0, -y, 0)), q => {
       /* un doigt : deux phalanges légèrement repliées */
       const doigt = (x, y0, r, long, col) => q.tube([[x, y0, .01, r], [x * 1.12, y0 - long * .55, .025, r * .95], [x * 1.16, y0 - long, .06, r * .6]], 6, col, { o: { uni: 0 } });
       if (cfg.hands === "moufles" && cfg.pads) {
         /* patte de chat : revers épais, paume ronde, quatre orteils et coussinets */
-        q.dans(M.chaine(M.t(0, y, 0), M.s(.94, 1.01, .95), M.t(0, -y, 0)), m => {
+        /* le long du corps : paume tournée vers la cuisse, les coussinets se devinent de face */
+        q.dans(M.chaine(M.ry(-s * 1.15), M.t(0, y, 0), M.s(.94, 1.01, .95), M.t(0, -y, 0)), m => {
           m.tour([[y + .045, .12], [y + .025, .162], [y - .055, .165], [y - .075, .13]], 12, cfg.revers || "#EEE8E2");
           m.tour([[y - .05, .13], [y - .14, .21, .17], [y - .25, .235, .18], [y - .34, .2, .15], [y - .38, .1, .08]], 11, c);
           for (const [x, dy] of [[-.15, -.34], [-.052, -.39], [.052, -.39], [.15, -.34]]) m.boule(x, y + dy, .05, .068, .075, .095, c, { n: 8, m: 5 });
@@ -999,6 +1000,18 @@ window.ChibiPieces = (() => {
         q.grain = 1;
         q.mat = q0;
         q.etoffe = 0;
+      } else if (cfg.hands === "doigts") {
+        /* main à cinq doigts, paume vers la cuisse et pouce devant ; quelques facettes par doigt */
+        const peau = cfg.skin, L = { o: { lisse: 1 } };
+        /* main levée du coucou : la paume reste face à nous */
+        q.dans(M.ry(cfg.pose === "coucou" && s === 1 ? 0 : -s * 1.2), m => {
+          m.tour([[y + .02, .055, .045], [y - .045, .062, .043], [y - .09, .096, .04], [y - .155, .098, .034]], 8, peau, L);
+          [[.073, .12, .012], [.025, .14, 0], [-.024, .128, -.008], [-.07, .098, -.012]].forEach(([x, long, plie]) => {
+            const x0 = s * x, y0 = y - .145;
+            m.tube([[x0, y0, 0, .025], [x0 * 1.14, y0 - long * .55, .014 + plie, .022], [x0 * 1.22, y0 - long, .045 + plie * 2, .015]], 5, peau, L);
+          });
+          m.tube([[s * .065, y - .055, .006, .036], [s * .135, y - .115, .024, .028], [s * .15, y - .18, .046, .017]], 5, peau, L);
+        });
       } else {
         const peau = cfg.skin, L = { o: { lisse: 1 } };
         q.tour([[y + .02, .055, .045], [y - .06, .095, .055], [y - .13, .09, .05], [y - .18, .07, .04], [y - .21, .035, .025]], 8, peau, L);
@@ -2541,7 +2554,7 @@ window.ChibiPieces = (() => {
     chaussure: [["","Baskets"],["plateforme","Plateformes"],["bottine","Bottines"],["chausson","Chaussons"],["bulle","Semelle bulle"],["neige","Bottes de neige"],["boucles","Bottes à boucles"],["ailes","Montantes ailées"]],
     chaussettes: [["","Accordéon"],["tombantes","Tombantes"],["depareillees","Dépareillées"],["jambieres","Jambières rayées"]],
     objet: [["","Rien"],["ballon","Ballon"],["fleur","Fleur géante"],["baton","Bâton étoilé"],["lanterne","Lanterne"],["peluche","Peluche"],["sac","Sac"],["telephone","Téléphone"]],
-    hands: [["moufles","Moufles"],["nues","Mains fines"]],
+    hands: [["moufles","Moufles"],["nues","Mains fines"],["doigts","Mains à doigts"]],
     back: [["rien","Aucun"],["ailes","Ailes"],["sac","Sac à dos"],["cape","Cape"],["queue_renard","Queue Kitsune"],["queue_dino","Queue Dino"],["ailes_chauve","Ailes de chauve-souris"],["queue_licorne","Queue Licorne"],["sacoche","Sacoche"],["parasol","Ombrelle"],["planche","Planche de skate"],["filet","Filet à papillons"],["baluchon","Baluchon"],["queue_requin","Queue Requin"],["queue_rayee","Queue annelée"]],
     pose: [["a","A-stance"],["coucou","Coucou"],["timide","Timide"],["dynamique","Dynamique"],["joyeux","Saut"],["course","En course"],["hanche","Main sur la hanche"],["repos","Appuyée"],["fiere","Mains aux hanches"],["pudique","Pieds en dedans"],["marche","En marche"],["assise","Assise"],["curieuse","Curieuse"],["victoire","Bras en l'air"],["detendue","Détendue"],["offrande","Mains jointes"],["tete_mains","Mains sur la tête"],["penchee","Penchée"],["coup","Coup de pied"],["flamant","Pied levé"],["sage","Mains dans le dos"],["telephone","Au téléphone"],["sac","Sac à la main"],["reverence","Révérence"]],
     timidite: [[.1,"Assurée"],[.45,"Tranquille"],[.85,"Timide"]],
