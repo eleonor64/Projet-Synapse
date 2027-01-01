@@ -168,14 +168,15 @@ window.ChibiPieces = (() => {
       q.tour([[.8, .19, .19], [.71, .188, .188]], 12, acc, { bouts: [0, 0] });
       for (let k = 0; k < 3; k++) { const y = .36 + k * .11, z = .205 - k * .025; q.tube([[-.075, y, z - .025, .017], [0, y + .045, z, .017], [.075, y + .09, z - .03, .017]], 5, cfg.lacet || sem, u).tube([[.075, y, z - .025, .017], [0, y + .045, z + .004, .017], [-.075, y + .09, z - .03, .017]], 5, cfg.lacet || sem, u); }
     } else if (type === "babies") {
-      /* vernis à bride : bout rond, décolleté ouvert sur la chaussette, semelle fine */
+      /* vernis à bride, vraiment ouvert : bout et contrefort, la chaussette blanche se voit au milieu */
       dalle(0, .055, .215, .315, .07, sem, .8);
-      dessus([[.22, .11, .09, .25], [.19, .17, .14, .23], [.12, .2, .18, .2], [.05, .205, .2, .18]], c);
-      q.tour([[.24, .165, .15, -.09], [.15, .195, .18, -.09], [.05, .2, .185, -.08]], 12, c, { bouts: [0, 0] });
-      q.tour([[.255, .172, .157, -.09], [.235, .175, .16, -.09]], 12, acc, { bouts: [0, 0] });
-      q.tube([[-.19, .16, .06, .045, .4], [-.11, .33, .07, .045, .4], [.11, .33, .07, .045, .4], [.19, .16, .06, .045, .4]], 6, acc, u);
-      q.boule(s * .15, .29, .11, .05, .05, .035, cfg.boutons || "#F8D870", { n: 7, m: 4 });
-      q.boule(-.07, .205, .33, .055, .022, .03, "#FFFFFF", { n: 6, m: 3 });
+      q.tour([[.3, .135, .13, -.08], [.2, .165, .2, .01], [.11, .18, .27, .05], [.06, .175, .27, .05]], 12, "#F6F4F0", { bouts: [1, 0] });
+      q.tour([[.125, .208, .33, .04], [.05, .212, .335, .04]], 14, c, { bouts: [0, 0] });
+      q.boule(0, .1, .25, .205, .105, .13, c, { n: 11, m: 6 });
+      q.boule(0, .15, -.17, .185, .13, .13, c, { n: 11, m: 6 });
+      q.tube([[-.2, .13, .05, .04, .4], [-.12, .31, .06, .04, .4], [.12, .31, .06, .04, .4], [.2, .13, .05, .04, .4]], 6, c, u);
+      q.boule(s * .17, .24, .09, .05, .05, .04, cfg.boutons || "#F8D870", { n: 7, m: 4 });
+      q.boule(-.07, .17, .36, .055, .022, .025, "#FFFFFF", { n: 6, m: 3 });
     } else if (type === "bulle") {
       /* grosse basket à semelle en bulles, deux scratchs et une étoile */
       const etoile = (x, y, z, r, col, face) => {
@@ -184,7 +185,7 @@ window.ChibiPieces = (() => {
       };
       /* semelle haute avec trois bulles d'air en demi-sphères, dessus lisse, une étoile */
       dalle(.03, .2, .255, .36, .07, bas, .8); dalle(0, .035, .24, .345, .07, nuance(bas, .75), .8);
-      for (const m of [-1, 1]) for (let k = 0; k < 3; k++) q.boule(m * .245, .115, -.13 + k * .2, .065, .08, .08, "#E8F8FF", { n: 8, m: 5 });
+      for (const m of [-1, 1]) for (let k = 0; k < 3; k++) q.boule(m * .232, .112, -.17 + k * .21, .055, .07, .098, "#E8F8FF", { n: 10, m: 7 }).boule(m * .284, .138, -.14 + k * .21, .008, .018, .03, "#FFFFFF", { n: 5, m: 3 });
       dalle(.2, .235, .25, .355, .07, sem, .8);
       dessus([[.52, .15, .15, -.06], [.45, .22, .25, .02], [.34, .24, .32, .07], [.23, .235, .33, .07]], c);
       q.tour([[.34, .15, .11, .31], [.23, .19, .16, .3]], 12, acc, { bouts: [1, 0] });
@@ -308,11 +309,12 @@ window.ChibiPieces = (() => {
       /* même ligne brisée que la peau : hanche, mi-cuisse, genou, cheville */
       const P = [[1.94, .19], [1.5, axe(1.5) + .0534], [1.05, axe(1.05) + .0817], [.22, axe(.22)]];
       const dx = y => { let i = 0; while (i < 2 && y < P[i + 1][0]) i++; return P[i][1] + (P[i + 1][1] - P[i][1]) * (P[i][0] - y) / (P[i][0] - P[i + 1][0]) - axe(y) - .012; };
-      gaine([[1.7, .14], [1.45, .136], [1.14, .134], [1.05, .14], [.82, .168], [.56, .158], [.4, .14], [.22, .145]].map(([y, r]) => [y, r, dx(y)]), c);
-      gaine([[1.76, .17], [1.65, .162]].map(([y, r]) => [y, r, dx(y)]), bord);
-      for (const [y, r] of [[1.42, .152], [.56, .176]]) {
-        gaine([[y + .035, r, dx(y)], [y - .035, r, dx(y)]], sangle);
-        q.boite(x(y) + s * (dx(y) + r - .01), y + h, (y < 1.3 ? av : av * .55) + r * .45, .06, .08, .035, cfg.boutons || "#F8D870", { uni: 1 });
+      /* grosses bottes jusqu'en haut de la jambe, plis au genou et à la cheville */
+      gaine([[1.72, .182], [1.45, .182], [1.18, .17], [1.12, .19], [1.07, .166], [1.01, .188], [.95, .17], [.76, .21], [.56, .196], [.44, .216], [.39, .19], [.33, .218], [.22, .2]].map(([y, r]) => [y, r, dx(y)]), c);
+      gaine([[1.82, .212], [1.69, .204]].map(([y, r]) => [y, r, dx(y)]), bord);
+      for (const [y, r] of [[1.42, .194], [.66, .218]]) {
+        gaine([[y + .045, r, dx(y)], [y - .045, r, dx(y)]], sangle);
+        q.boite(x(y) + s * (dx(y) + r - .01), y + h, (y < 1.3 ? av : av * .55) + r * .45, .06, .1, .04, cfg.boutons || "#F8D870", { uni: 1 });
       }
     } else if (cfg.botte) {
       const c = cfg.botte;
@@ -328,6 +330,14 @@ window.ChibiPieces = (() => {
       gaine([[1.06, .128], [.96, .126]], c);
       gaine([[.96, .131], [.925, .131]], k); gaine([[.925, .127], [.9, .127]], c); gaine([[.9, .131], [.865, .131]], k);
       gaine([[.865, .128], [.79, .162, .012], [.74, .13], [.66, .175, -.012], [.6, .142], [.52, .182, .01], [.46, .15], [.38, .175], [.22, .14]], c);
+      if (cfg.chaussettes === "depareillees") for (const [y, a2] of [[.8, .3], [.66, -.6], [.66, 1], [.52, 0]]) q.boule(x(y) + Math.sin(a2) * .168, y + h, av + Math.cos(a2) * .168, .032, .032, .02, k, { n: 6, m: 4 });
+    } else if (cfg.chaussettes === "depareillees" && !cfg.bas) {
+      /* la jumelle rayée : mêmes volumes que l'autre, revers fermé sur la peau */
+      const c = cfg.sock, k = cfg.cuff || cfg.topAcc;
+      q.grain = .2;
+      gaine([[1.07, .112], [1.05, .132], [.97, .13]], c);
+      const P = [[.97, .129], [.88, .142], [.79, .16], [.7, .162], [.61, .152], [.52, .16], [.43, .15], [.34, .165], [.22, .14]];
+      for (let i = 0; i < P.length - 1; i++) gaine([P[i], P[i + 1]], i % 2 ? c : k);
     } else {
       /* bas montants, ou socquette quand il n'y a qu'une petite chaussure */
       const raye = cfg.chaussettes === "depareillees", c = cfg.bas || cfg.sock, haut = cfg.bas || raye ? 1.56 : .68, n = petit ? Math.round((haut - .16) / .1) : 9, r = y => petit ? .104 : .108 + Math.max(0, 1 - y) * .16;
@@ -654,9 +664,9 @@ window.ChibiPieces = (() => {
       for (const k of [.25, .5, .75]) q.tube([[...at(k - .02), .1], [...at(k + .02), .1]], 8, "#5C7C50");
       for (const [dx, dy] of [[.3, .06], [.16, .26], [-.06, .28]]) q.tube([[...B, .02, .3], [B[0] + dx * .5, B[1] + dy * .5, B[2], .085, .2], [B[0] + dx, B[1] + dy, B[2], .004, .2]], 6, "#8DB872");
     } else if (cfg.back === "queue_dino") {
-      const pts = [[0, 1.9, -.24, .2], [0, 1.6, -.62, .19], [0, 1.28, -.92, .14], [0, 1.18, -1.22, .08], [0, 1.34, -1.44, .008]];
-      q.tube(pts, 10, cfg.hatMain);
-      for (const [y, z, h] of [[1.8, -.66, .15], [1.47, -.96, .13], [1.31, -1.2, .1]]) q.tube([[0, y - .04, z + .06, h * .6, .3], [0, y + h * .8, z - h * .5, .004, .3]], 7, cfg.hatAcc, { o: { uni: 1 } });
+      /* grosse queue qui part sur le côté et se relève, cinq plaques dorsales */
+      q.tube([[0, 1.9, -.24, .24], [.26, 1.52, -.62, .22], [.7, 1.24, -.82, .17], [1.14, 1.24, -.86, .1], [1.48, 1.56, -.84, .008]], 10, cfg.hatMain);
+      for (const [x, y, z, h] of [[.08, 1.92, -.56, .17], [.36, 1.68, -.74, .17], [.68, 1.4, -.86, .15], [1.0, 1.32, -.9, .13], [1.26, 1.4, -.9, .1]]) q.tube([[x, y - .06, z + .03, h * .6, .4], [x + h * .25, y + h, z - h * .3, .004, .3]], 6, cfg.hatAcc, { o: { uni: 1 } });
     } else if (cfg.back === "queue_requin") {
       /* pédoncule épais qui part sur le côté et nageoire en croissant */
       const c = cfg.hatMain, u = { o: { uni: 1 } };
@@ -684,25 +694,46 @@ window.ChibiPieces = (() => {
       q.boule(.07, 1.86, -.3, .13, .13, .13, "#FFF6FA", { n: 8, m: 5 });
     } else if (cfg.back === "sacoche") {
       const cuir = cfg.sacCol || "#8A5A3C";
-      q.tube([[-.22, 2.56, .08, .028], [-.04, 2.34, .29, .028], [.22, 2.08, .31, .028], [.5, 1.82, .22, .028], [.64, 1.66, .06, .028]], 6, cuir, { o: { uni: 1 } });
-      q.tube([[-.22, 2.56, .04, .028], [-.02, 2.32, -.29, .028], [.28, 2.04, -.33, .028], [.62, 1.68, -.06, .028]], 6, cuir, { o: { uni: 1 } });
-      q.tour([[1.72, .15, .19, .02, .66], [1.6, .17, .22, .02, .68], [1.38, .16, .21, .02, .68], [1.34, .1, .15, .02, .68]], 10, cuir, { carre: .6 });
-      q.tour([[1.74, .165, .205, .02, .665], [1.56, .185, .235, .02, .682]], 10, nuance(cuir, 1.18), { carre: .6, bouts: [1, 0] });
-      q.boule(.87, 1.56, .02, .035, .04, .04, cfg.boutons || "#F0C050", { n: 7, m: 4 });
+      q.tube([[-.22, 2.56, .08, .058, .35], [-.04, 2.34, .29, .058, .35], [.22, 2.08, .31, .058, .35], [.5, 1.82, .22, .058, .35], [.64, 1.66, .06, .058, .35]], 6, cuir, { o: { uni: 1 } });
+      q.tube([[-.22, 2.56, .04, .058, .35], [-.02, 2.32, -.29, .058, .35], [.28, 2.04, -.33, .058, .35], [.62, 1.68, -.06, .058, .35]], 6, cuir, { o: { uni: 1 } });
+      q.dans(M.chaine(M.t(.72, 1.5, .02), M.s(1.4, 1.3, 1.35), M.t(-.66, -1.55, -.02)), w => {
+        w.tour([[1.72, .15, .19, .02, .66], [1.6, .17, .22, .02, .68], [1.38, .16, .21, .02, .68], [1.34, .1, .15, .02, .68]], 10, cuir, { carre: .6 });
+        w.tour([[1.74, .165, .205, .02, .665], [1.56, .185, .235, .02, .682]], 10, nuance(cuir, 1.22), { carre: .6, bouts: [1, 0] });
+        w.boite(.87, 1.56, .02, .03, .09, .08, cfg.boutons || "#F0C050", { uni: 1 });
+      });
     } else if (cfg.back === "parasol") {
-      /* ombrelle ouverte posée sur l'épaule : un grand disque derrière la tête */
-      const c = cfg.dosCol || cfg.hatAcc, a = cfg.dosAcc || cfg.topCol, C = [.62, 3.2, -1.05], n = 12, u = { o: { uni: 1 } };
+      /* ombrelle bombée et opaque, bord festonné, manche posé sur l'épaule */
+      const c = cfg.dosCol || cfg.hatAcc, a = cfg.dosAcc || cfg.topCol, C = [.66, 3.3, -.86], n = 10, u = { o: { uni: 1 } };
       q.grain = .1;
-      const bord = i => { const t = i / n * TAU; return [C[0] + Math.sin(t) * 1.12, C[1] + Math.cos(t) * 1.12, C[2] + .26 + (i % 2) * .02]; };
-      for (let i = 0; i < n; i++) { const col = i % 2 ? c : nuance(c, 1.14), p = bord(i), p2 = bord(i + 1), A = [C[0], C[1], C[2] - .12]; q.tri(A, p, p2, col, { uni: 1 }).tri(A, p2, p, col, { uni: 1 }); q.tube([[...p, .02], [...p2, .02]], 5, a, u); q.tube([[C[0], C[1], C[2] - .1, .016], [...p, .016]], 4, a, u); }
-      q.boule(C[0], C[1], C[2] - .16, .09, .09, .08, a, { n: 9, m: 5 });
-      q.tube([[C[0], C[1], C[2], .034], [.14, 2.4, -.46, .034], [-.06, 1.85, -.3, .036]], 7, "#8A5A3C", u);
+      const pt = (i, r, z) => { const t = i / n * TAU; return [C[0] + Math.sin(t) * r, C[1] + Math.cos(t) * r, C[2] + z]; };
+      const sommet = [C[0], C[1], C[2] - .3];
+      for (let i = 0; i < n; i++) {
+        const col = i % 2 ? c : nuance(c, 1.16), A = pt(i, .5, -.18), B = pt(i + 1, .5, -.18), D = pt(i, .8, .06), E = pt(i + 1, .8, .06), M2 = pt(i + .5, .72, .02);
+        q.tri(sommet, A, B, col, { uni: 1 }).tri(A, D, M2, col, { uni: 1 }).tri(A, M2, B, col, { uni: 1 }).tri(B, M2, E, col, { uni: 1 });
+        const p = v => [v[0], v[1], v[2] + .025], dessous = nuance(col, .7);
+        q.tri(p(sommet), p(B), p(A), dessous, { uni: 1 }).tri(p(A), p(M2), p(D), dessous, { uni: 1 }).tri(p(A), p(B), p(M2), dessous, { uni: 1 }).tri(p(B), p(E), p(M2), dessous, { uni: 1 });
+        q.tube([[...D, .016], [...M2, .016], [...E, .016]], 4, a, u);
+      }
+      q.boule(C[0], C[1], C[2] - .34, .08, .08, .07, a, { n: 8, m: 5 });
+      q.tube([[C[0], C[1], C[2] + .05, .036], [.14, 2.4, -.46, .036], [-.06, 1.85, -.3, .038]], 7, "#8A5A3C", u);
     } else if (cfg.back === "planche") {
-      const c = cfg.dosCol || cfg.hatMain, a = cfg.dosAcc || cfg.hatAcc, u = { o: { uni: 1 } }, A = [-.52, 1.12, -.5], B = [.98, 3.2, -.86], at = k => A.map((v, i) => v + (B[i] - v) * k);
+      /* vraie planche plate : nez relevés, grip sombre, quatre grosses roues qui dépassent */
+      const c = cfg.dosCol || cfg.hatMain, a = cfg.dosAcc || cfg.hatAcc, u = { o: { uni: 1 } }, A = [-.52, 1.14, -.52], B = [.98, 3.2, -.86];
+      const d = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...d), w = [d[1] / L, -d[0] / L];
       q.grain = .1;
-      q.tube([[...at(0), .05, .22], [...at(.07), .24, .18], [...at(.5), .25, .18], [...at(.93), .24, .18], [...at(1), .05, .22]], 12, c);
-      q.tube([[...at(.2), .253, .185], [...at(.33), .254, .185]], 12, a); q.tube([[...at(.66), .254, .185], [...at(.72), .253, .185]], 12, a);
-      for (const k of [.17, .83]) for (const m of [-1, 1]) { const p = at(k); q.tube([[p[0] + m * .22, p[1] - m * .11, p[2] - .1, .09], [p[0] + m * .27, p[1] - m * .14, p[2] - .16, .09]], 10, "#F4EEE0", u); }
+      const R = [[0, .1, .14], [.07, .23, .03], [.14, .26, 0], [.5, .24, 0], [.86, .26, 0], [.93, .23, .03], [1, .1, .14]];
+      const pt = ([k, l, z], m, plus = 0) => [A[0] + d[0] * k + w[0] * l * m, A[1] + d[1] * k + w[1] * l * m, A[2] + (B[2] - A[2]) * k - z + plus];
+      const quad = (P, Q, S, T, col) => q.tri(P, Q, S, col, { uni: 1 }).tri(P, S, T, col, { uni: 1 }).tri(P, S, Q, col, { uni: 1 }).tri(P, T, S, col, { uni: 1 });
+      for (let i = 0; i < R.length - 1; i++) {
+        quad(pt(R[i], -1), pt(R[i], 1), pt(R[i + 1], 1), pt(R[i + 1], -1), i === 2 || i === 3 ? "#34323A" : a);
+        quad(pt(R[i], -1, .07), pt(R[i], 1, .07), pt(R[i + 1], 1, .07), pt(R[i + 1], -1, .07), c);
+        for (const m of [-1, 1]) quad(pt(R[i], m), pt(R[i + 1], m), pt(R[i + 1], m, .07), pt(R[i], m, .07), nuance(c, .75));
+      }
+      for (const k of [.18, .82]) for (const m of [-1, 1]) {
+        const p = pt([k, .29, 0], m, -.09), p2 = pt([k, .4, 0], m, -.09);
+        q.tube([[...p, .11], [...p2, .11]], 9, "#F4EEE0", u);
+        q.tube([[...pt([k, 0, 0], 1, -.07), .035], [...p, .035]], 5, "#8A8C98", u);
+      }
     } else if (cfg.back === "filet") {
       const u = { o: { uni: 1 } }, C = [1.02, 3.72, -.9], r = .46, bord = i => { const t = i / 14 * TAU; return [C[0] + Math.sin(t) * r, C[1] + Math.cos(t) * r, C[2]]; };
       q.tube([[-.4, 1.35, -.4, .036], [.72, 3.3, -.88, .034]], 7, "#B88A58", u);
@@ -712,17 +743,20 @@ window.ChibiPieces = (() => {
       for (const k of [.35, .68]) for (let i = 0; i < 14; i += 2) { const m = p => p.map((v, j) => v + (fond[j] - v) * k); q.tube([[...m(bord(i)), .008], [...m(bord(i + 2)), .008]], 4, "#F4F0E4", u); }
     } else if (cfg.back === "baluchon") {
       const c = cfg.dosCol || "#D9565E", u = { o: { uni: 1 } };
-      /* gros bâton posé sur l'épaule, le balluchon pend derrière, bien à côté de la tête */
-      q.tube([[-.34, 1.72, .36, .055], [.18, 2.46, .18, .058], [.62, 2.72, -.24, .056], [1.1, 2.86, -.62, .052]], 7, "#8A5A3C", u);
+      /* le bâton passe derrière l'épaule, loin du menton ; le gros balluchon noué est à son bout */
+      q.tube([[-.52, 1.5, -.26, .055], [.05, 2.2, -.38, .058], [.62, 2.72, -.48, .056], [1.06, 2.98, -.58, .052]], 7, "#8A5A3C", u);
       q.grain = .2;
-      q.tour([[2.82, .08, .08, -.62, 1.08], [2.66, .22, .2, -.62, 1.1], [2.42, .42, .36, -.62, 1.12], [2.18, .4, .34, -.62, 1.12], [2.02, .22, .2, -.62, 1.1]], 9, (i, j) => j % 2 ? c : nuance(c, .88), { bouts: [1, 1] });
-      for (const m of [-1, 1]) q.tube([[1.08, 2.86, -.62, .09, .5], [1.08 + m * .2, 3.1, -.6, .12, .3], [1.08 + m * .36, 3.06, -.6, .012, .3]], 6, nuance(c, .82));
-      for (const [dx, dy] of [[-.18, .06], [.16, -.06], [0, -.2], [.2, .18]]) q.boule(1.1 + dx, 2.36 + dy, -.27, .06, .06, .03, "#FFF4E4", { n: 7, m: 4 });
+      q.tour([[2.96, .08, .08, -.6, 1.08], [2.8, .24, .22, -.6, 1.12], [2.54, .46, .4, -.6, 1.16], [2.26, .44, .38, -.6, 1.16], [2.08, .24, .22, -.6, 1.14]], 9, (i, j) => j % 2 ? c : nuance(c, .88), { bouts: [1, 1] });
+      for (const m of [-1, 1]) q.tube([[1.08, 3.0, -.6, .1, .5], [1.08 + m * .22, 3.24, -.58, .13, .3], [1.08 + m * .4, 3.2, -.58, .012, .3]], 6, nuance(c, .82));
+      for (const [dx, dy] of [[-.2, .08], [.18, -.06], [0, -.2], [.22, .2]]) q.boule(1.15 + dx, 2.46 + dy, -.22, .065, .065, .03, "#FFF4E4", { n: 7, m: 4 });
     } else if (cfg.back === "queue_renard") {
       /* fuseau en S, très gros au milieu, qui sort sur le côté, bout blanc */
       const c = cfg.hatMain;
       q.tube([[0, 1.84, -.22, .09], [.32, 1.5, -.48, .19], [.68, 1.44, -.58, .29], [.98, 1.7, -.58, .3], [1.08, 2.04, -.56, .22]], 8, c);
-      q.tube([[1.075, 2.01, -.562, .228], [1.04, 2.34, -.54, .14], [.9, 2.56, -.52, .01]], 8, cfg.hatAcc);
+      q.tube([[1.075, 2.01, -.562, .228], [1.04, 2.34, -.54, .14], [.9, 2.56, -.52, .01]], 8, "#FFFBF2");
+      /* touffes en dents de scie sur le dos de la queue */
+      for (const [x, y, dx, dy, r, col] of [[.56, 1.2, .02, -.2, .1, c], [.92, 1.42, .18, -.17, .12, c], [1.22, 1.72, .22, -.04, .12, c], [1.28, 2.04, .17, .1, .11, c], [1.2, 2.24, .15, .14, .09, "#FFFBF2"]])
+        q.tube([[x - dx * .4, y - dy * .4, -.58, r], [x + dx, y + dy, -.57, .004]], 5, col, { o: { uni: 1 } });
     }
   }
 
@@ -772,7 +806,8 @@ window.ChibiPieces = (() => {
         const gant = cfg.hands === "gants", peau = cfg.skin;
         if (gant) {
           /* gant : petit poing rond, trois phalanges */
-          q.tour([[y + .17, .16], [y + .06, .11], [y - .02, .118]], 10, nuance(c, 1.25), { bouts: [0, 0] });
+          q.tour([[y + .09, .112], [y - .02, .11]], 12, c, { bouts: [0, 0] });
+          q.tour([[y + .115, .117], [y + .085, .118]], 12, BLANC, { bouts: [0, 0] });
           q.boule(0, y + .025, .115, .025, .025, .018, BLANC, { n: 7, m: 4 });
           q.tube([[0, y + .03, 0, .055, .75], [0, y - .04, 0, .09, .66]], 10, c);
           q.tour([[y - .03, .082, .06], [y - .1, .096, .07], [y - .155, .088, .066]], 10, c, { bouts: [1, 0] });
@@ -809,12 +844,11 @@ window.ChibiPieces = (() => {
       q.tube([[.1, -.06, .05, .012], [.2, -.2, .06, .012]], 4, a, u);
       q.boule(.22, -.26, .06, .07, .075, .05, a, { n: 7, m: 4 });
     } else if (o === "parapluie") {
-      /* fermé, tenu comme une canne */
-      q.tube([[-.02, .06, 0, .03], [-.02, .18, 0, .03], [.06, .25, 0, .03], [.13, .18, 0, .03]], 7, bois, u);
-      q.tube([[0, .08, 0, .026], [.16, -1.0, 0, .02]], 6, bois, u);
-      q.tube([[.015, -.04, 0, .045], [.05, -.3, 0, .17], [.14, -.9, 0, .075], [.185, -1.22, 0, .015]], 9, (i, j) => j % 2 ? c : nuance(c, .82));
-      q.tube([[.035, -.18, 0, .09], [.05, -.27, 0, .168]], 9, a);
-      q.tube([[.185, -1.2, 0, .02], [.21, -1.38, 0, .008]], 5, bois, u);
+      /* fermé, tenu par sa crosse en J logée dans la paume ; six pans, bride et embout */
+      q.tube([[-.13, -.06, 0, .045], [-.135, .08, 0, .045], [-.07, .16, 0, .047], [0, .1, 0, .047], [.012, -.08, 0, .045], [.03, -.3, 0, .034]], 8, bois, u);
+      q.tube([[.025, -.24, 0, .03], [.05, -.38, 0, .13], [.09, -.62, 0, .2], [.165, -1.16, 0, .07], [.19, -1.32, 0, .03]], 6, (i, j) => j % 2 ? c : nuance(c, .78), { o: { uni: 1 } });
+      q.tube([[.082, -.56, 0, .194], [.095, -.65, 0, .198]], 10, a);
+      q.tube([[.188, -1.3, 0, .032], [.215, -1.46, 0, .012]], 6, bois, u);
     } else if (o === "fleur") {
       q.tube([[-.02, -.22, 0, .028], [0, .3, 0, .028], [.08, .82, .02, .026], [.2, 1.2, .04, .024]], 7, "#6E9A5C", u);
       q.tube([[.02, .38, 0, .012, .3], [.24, .52, .02, .1, .25], [.42, .5, .02, .006, .2]], 7, "#7EAC6C", u);
@@ -884,7 +918,17 @@ window.ChibiPieces = (() => {
       ? [[.5, .04], [.63, .06], [.74, .045], [.8, -.01], [.8, -.08], [.745, -.135], [.63, -.19], [.5, -.26]]
       : [[.5, .03], [.68, .065], [.88, .055], [.66, -.18], [.5, -.26]];
     for (const s of [-1, 1]) {
-      if (genre === "petites") { q.boule(s * .67, Y_TETE - .09, .02, .14, .17, .07, c, { n: 8, m: 5 }); q.boule(s * .7, Y_TETE - .09, .075, .075, .1, .03, creux, { n: 6, m: 4 }); continue; }
+      if (genre === "petites") { q.boule(s * .6, Y_TETE - .09, .02, .085, .11, .06, c, { n: 8, m: 5 }); q.boule(s * .625, Y_TETE - .09, .07, .04, .06, .02, creux, { n: 6, m: 4 }); continue; }
+      if (genre === "rondes") {
+        /* pavillon rond, tourné vers l'avant : bourrelet et creux rosé */
+        const rose = nuance(c, .78);
+        q.dans(M.chaine(M.t(s * .66, Y_TETE - .08, -.01), M.ry(s * -.35)), w => {
+          w.boule(0, 0, 0, .14, .15, .05, c, { n: 10, m: 6 });
+          w.tube(Array.from({ length: 10 }, (_, i) => { const a = (i / 9 * 1.5 - .75) * Math.PI; return [s * Math.cos(a) * .115, Math.sin(a) * .125, .035, .034]; }), 6, c);
+          w.boule(s * .015, -.01, .04, .075, .085, .025, rose, { n: 8, m: 5 });
+        });
+        continue;
+      }
       const P = ([x, y], z) => [s * x, Y_TETE + y, z - (x - .5) * .12];
       /* chaque face est posée deux fois, dans les deux sens : visible de partout */
       const t = (a, b, d, col) => q.tri(a, b, d, col, { uni: 1 }).tri(a, d, b, col, { uni: 1 });
