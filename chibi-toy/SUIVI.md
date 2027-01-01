@@ -41,3 +41,9 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Continuer à corriger jusqu’à une note bien plus haute, en cherchant à chaque tour une MÉTHODE qui rapproche de la réf.
 - Tout à la fin : personnalité (poses, âme, regard, respiration selon la timidité, léger écart de taille et de musculature, maintien).
 - Tour 3 : juge 45,7/100. Nouvelle méthode : couleurs mesurées automatiquement dans la vidéo (scratchpad juge/calib).
+
+## Tour 4 (méthodes nouvelles)
+- Tête plus ronde d’après la figurine DS (docs/propositions-ds-3d), mèches écartées des joues.
+- Couleurs des préréglages mesurées dans la vidéo (scratchpad juge/calib).
+- Poses des chapeaux trouvées par recherche automatique sur la silhouette (scratchpad juge/opt).
+- Les propositions DS (regards, carrures, poses) serviront pour la personnalité.
