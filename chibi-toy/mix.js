@@ -36,7 +36,7 @@ globalThis.ChibiMix = (() => {
       bas: ["jupe", "evase", "bermuda"], basH: ["bermuda", "large"], chaussures: ["bottine", "neige"], dos: ["parasol", "sacoche"], objets: ["fleur"] },
     magie: { chapeaux: ["sorciere", "cornes", "champignon", "chauve", "rien"], hauts: ["robe", "cape"], hautsH: ["cape"],
       bas: ["volants", "jupe"], basH: ["cargo", "bermuda"], chaussures: ["ailes", "bottine"], dos: ["cape", "ailes", "ailes_chauve"], objets: ["baton", "lanterne"] },
-    plein_air: { chapeaux: ["marin", "grenouille", "requin", "meduse", "rien"], hauts: ["tshirt", "doudoune"], hautsH: ["tshirt", "doudoune"],
+    plein_air: { chapeaux: ["marin", "grenouille", "requin", "meduse", "rien"], hauts: ["tshirt", "oversize"], hautsH: ["tshirt", "oversize"],
       bas: ["bermuda", "short"], basH: ["bermuda", "short"], chaussures: ["boucles", "neige"], dos: ["filet", "baluchon"], objets: ["ballon", "lanterne"] },
   };
   const HUMEURS = {
@@ -131,7 +131,7 @@ globalThis.ChibiMix = (() => {
     else if (cfg.pose === "telephone") { cfg.objet = "telephone"; cfg.objetCol = neutre.c[0]; cfg.objetAcc = accent; }
     else if (r() < .25) { const o = de("objets", "objet"); if (o.length) { cfg.objet = un(o); cfg.objetCol = (r() < .6 ? haut : ami).c[r() < .6 ? 0 : 2]; cfg.objetAcc = accent; } }
     if (cfg.back === "rien" && r() < .3) { const d = de("dos", "dos").filter(x => !(top === "cape" && (x === "sac" || x === "cape"))); if (d.length) cfg.back = un(d); }
-    if (!["hoodie", "oversize", "doudoune", "cape"].includes(top) && r() < .3) cfg.manches = r() < .5 ? "ballon" : "cloche";
+    if (!["hoodie", "oversize", "cape"].includes(top) && r() < .3) cfg.manches = r() < .5 ? "ballon" : "cloche";
     if (top === "crop") cfg.sansManches = r() < .7;
     if (hat === "marin") cfg.marin = true;
     if (top === "hoodie") {
