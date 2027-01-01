@@ -48,20 +48,12 @@ window.ChibiMoteur = (() => {
         return [x * d, y + E * .75 * Math.sin(7.1 * x + 1.7) * Math.sin(6.2 * z + .6), z * d];
       });
       /* sommets légèrement bousculés : même point, même décalage, donc aucune fente */
-      const amp = uni ? 0 : .014 * this.grain;
+      const amp = uni ? 0 : .008 * this.grain;
       const g1 = Math.min(1, this.grain);
       P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
-      const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), brut = hex(couleur), y = brut[0] * .3 + brut[1] * .59 + brut[2] * .11, k = vif ? 1.04 : 1 - Math.max(0, y - .68) * .42, base = brut.map(v => v * (this.eclat || 1) * k);
-      const fin = uni || E ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .05 * g1;
-      const tache = uni ? 0 : (hasard(Math.floor(g[0] * 4), Math.floor(g[1] * 4), Math.floor(g[2] * 4)) - .5) * .11 * g1;
-      const chaud = uni ? 0 : (hasard(Math.floor(g[2] * 4), Math.floor(g[0] * 4), Math.floor(g[1] * 4)) - .5) * .085 * g1;
-      const rgb = [clamp(base[0] * (1 + fin + tache + chaud), 0, 1), clamp(base[1] * (1 + fin + tache), 0, 1), clamp(base[2] * (1 + fin + tache - chaud), 0, 1)];
-      /* grandes taches de pinceau sur l'étoffe */
-      if (E && !uni) {
-        const t = Math.sin(7.7 * g[0] + 3.1 * g[1]) + Math.sin(8.9 * g[1] - 5.3 * g[2] + 2) + Math.sin(6.1 * g[2] + 4.7 * g[0] + 4);
-        const m = t > .9 ? .045 : t < -.9 ? -.045 : 0, f = (hasard(g[0] * 53, g[1] * 47, g[2] * 41) - .5) * .025;
-        rgb.forEach((v, i) => rgb[i] = clamp(v * (1 + m + f) + (m > 0 ? .02 : 0), 0, 1));
-      }
+      /* aplats : une seule couleur par pièce, le volume vient de la lumière et pas de taches */
+      const brut = hex(couleur), y = brut[0] * .3 + brut[1] * .59 + brut[2] * .11, k = vif ? 1.04 : 1 - Math.max(0, y - .68) * .3;
+      const rgb = brut.map(v => clamp(v * (this.eclat || 1) * k, 0, 1));
       [a, b, c].forEach((source, i) => {
         const p = P[i], d = deg ? .955 + .08 * clamp((source[1] - deg[0]) / (deg[1] - deg[0] || 1), 0, 1) : 1;
         this.pos.push(...p); this.col.push(...rgb.map(v => Math.min(1, v * d))); this.os.push(this.k); this.nor.push(0, 0, 0);
@@ -79,6 +71,23 @@ window.ChibiMoteur = (() => {
         for (let k = 0; k < 3; k++) { const q = cle(i + k); somme.set(q, add(somme.get(q) || [0, 0, 0], nf)); }
       }
       for (let i = debut; i < fin; i++) { const nf = norm(somme.get(cle(i))); for (let k = 0; k < 3; k++) this.nor[i * 3 + k] = nf[k]; }
+    }
+    /* ombrage d'un seul tenant : les facettes voisines à moins de 55° partagent leur normale, les vraies arêtes restent vives */
+    adoucir() {
+      const P = this.pos, N = this.nor, n = P.length / 3, faces = new Map(), face = [];
+      const cle = i => this.os[i] + ":" + Math.round(P[i * 3] * 250) + "," + Math.round(P[i * 3 + 1] * 250) + "," + Math.round(P[i * 3 + 2] * 250);
+      for (let i = 0; i < n; i += 3) {
+        const [a, b, c] = [0, 1, 2].map(k => P.slice((i + k) * 3, (i + k) * 3 + 3)), v = cross(sub(b, a), sub(c, a));
+        face.push([v, norm(v)]);
+        for (let k = 0; k < 3; k++) { const q = cle(i + k); (faces.get(q) || faces.set(q, []).get(q)).push(i / 3); }
+      }
+      for (let i = 0; i < n; i++) {
+        if (N[i * 3] || N[i * 3 + 1] || N[i * 3 + 2]) continue;
+        const u = face[i / 3 | 0][1]; let s = [0, 0, 0];
+        for (const f of faces.get(cle(i))) { const [v, w] = face[f]; if (u[0] * w[0] + u[1] * w[1] + u[2] * w[2] > .57) s = add(s, v); }
+        const m = norm(s); N[i * 3] = m[0]; N[i * 3 + 1] = m[1]; N[i * 3 + 2] = m[2];
+      }
+      return this;
     }
     quad(a, b, c, d, col, o) { return this.tri(a, b, c, col, o).tri(a, c, d, col, o); }
     /* polygone plat, visible des deux côtés */
@@ -163,42 +172,30 @@ window.ChibiMoteur = (() => {
   const FS = `#version 300 es
   precision highp float; precision highp sampler2DShadow;
   in vec3 vPos, vObj, vCol, vNor; in vec2 vUv; in vec4 vLum;
-  uniform sampler2D uVisage; uniform sampler2DShadow uCarte; uniform vec3 uSoleil;
+  uniform sampler2D uVisage; uniform sampler2DShadow uCarte; uniform vec3 uSoleil, uTeinte; uniform float uOmbre;
   out vec4 c;
   ${OMBRE}
-  float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-  float bruit(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-    return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
-               mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
-  float cellules(vec3 p){
-    vec3 i = floor(p), f = fract(p); float mieux = 9., v = 0.;
-    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
-      vec3 g = vec3(x, y, z), q = g + vec3(h(i + g), h(i + g + 7.3), h(i + g + 13.1)) - f; float d = dot(q, q);
-      if (d < mieux) { mieux = d; v = h(i + g + 3.7); }
-    }
-    return floor(v * 3.) - 1.;
-  }
   void main(){
     float lisse = step(.25, dot(vNor, vNor));
     vec3 n = normalize(lisse > .5 ? vNor : cross(dFdx(vPos), dFdy(vPos)));
     float d = dot(n, uSoleil);
     float o = ombre(vLum, .004, .0011);
-    float l = smoothstep(-.2, .85, d) * mix(.45, 1., o);
+    /* dessin animé : un clair, une ombre, un passage court entre les deux */
+    float l = smoothstep(-.06, .22, d) * smoothstep(.2, .65, o);
     vec3 teinte = vCol;
-    /* coups de pinceau : deux tailles de taches à bords assez nets, avec une dérive chaude ou froide */
-    float t3 = bruit(vObj * 3.2 + 4.) - .5;
-    float peau = step(vCol.b * 1.12, vCol.g) * step(vCol.g * 1.12, vCol.r) * step(.45, vCol.r) * step(vCol.g, vCol.r * .82);
-    float force = lisse > .5 ? .12 : 1. - peau;
-    teinte *= 1. + (cellules(vObj * 1.25) * .11 + cellules(vObj * 5.5 + 11.) * .04) * force;
-    teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
-    vec3 lum = mix(vec3(.80, .74, .79), vec3(1.02, .985, .94), l);
-    lum *= mix(vec3(.92, .88, .93), vec3(1.01), n.y * .5 + .5);
-    vec3 r = teinte * mix(lum, vec3(1.), peint * .25);
-    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, .98) * .955 + .028;
-    r = min(r, vec3(.95, .935, .92));
-    c = vec4(r, 1.);
+    /* l'ombre reste colorée : rosée sur la peau, lavande ailleurs */
+    float peau = step(vCol.b * 1.08, vCol.g) * step(vCol.g * 1.08, vCol.r) * step(.45, vCol.r);
+    vec3 fonce = mix(vec3(.80, .74, .91), vec3(.93, .79, .82), peau);
+    vec3 lum = mix(fonce, vec3(1.035, 1.015, 1.), l);
+    lum *= mix(vec3(.95, .91, .97), vec3(1.015), n.y * .5 + .5);
+    /* la lumière est posée par-dessus des couleurs à plat : à uOmbre = 0 il ne reste que la couleur */
+    lum = mix(vec3(1.), lum, uOmbre) * uTeinte;
+    vec3 r = teinte * mix(lum, vec3(1.), peint * .35);
+    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, 1.06);
+    r = r * .93 + vec3(.068, .062, .074);
+    c = vec4(min(r, vec3(.985, .975, .97)), 1.);
   }`;
   const VS_OMBRE = `#version 300 es
   layout(location=0) in vec3 aPos; layout(location=3) in float aOs;
@@ -221,8 +218,13 @@ window.ChibiMoteur = (() => {
     c = vec4(vec3(.56, .53, .76) * al, al);
   }`;
 
-  const SOLEIL = norm([-.8, .95, .6]);
-  const LUM = M.mul(M.ortho(-3.4, 3.4, -3.6, 3.6, 1, 20), M.vise(add(mul(SOLEIL, 9), [0, 2, 0]), [0, 2, 0]));
+  /* lumière : direction (degrés autour de la figurine, hauteur), teinte, force des ombres (0 = aplats purs) */
+  const LUMIERE = { direction: -53, hauteur: 43, teinte: "#FFFFFF", ombres: 1 };
+  function eclairage(o) {
+    const l = { ...LUMIERE, ...o }, a = l.direction * Math.PI / 180, e = clamp(l.hauteur, 5, 85) * Math.PI / 180;
+    const soleil = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+    return { ...l, soleil, rgb: hex(l.teinte), vp: M.mul(M.ortho(-3.4, 3.4, -3.6, 3.6, 1, 20), M.vise(add(mul(soleil, 9), [0, 2, 0]), [0, 2, 0])) };
+  }
 
   function programme(gl, vs, fs) {
     const p = gl.createProgram();
@@ -289,6 +291,7 @@ window.ChibiMoteur = (() => {
       gl.bindTexture(gl.TEXTURE_2D, t);
     }
 
+    let lum = eclairage(opts.lumiere);
     function rendu(t) {
       const dpr = Math.min(2, devicePixelRatio || 1);
       const L = Math.round((canvas.clientWidth || 300) * dpr), H = Math.round((canvas.clientHeight || 340) * dpr);
@@ -302,7 +305,7 @@ window.ChibiMoteur = (() => {
       gl.viewport(0, 0, 2048, 2048);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(PO.p);
-      gl.uniformMatrix4fv(PO.u("uLum"), false, LUM);
+      gl.uniformMatrix4fv(PO.u("uLum"), false, lum.vp);
       gl.uniformMatrix4fv(PO.u("uOs"), false, os);
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, n);
@@ -316,12 +319,11 @@ window.ChibiMoteur = (() => {
       const cible = [0, 2.69, 0];
       const oeil = add(cible, mul([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], dist));
       const vp = M.mul(M.persp(fov, asp, .5, 80), M.vise(oeil, cible));
-      /* le soleil tourne avec la caméra, comme sur un plateau de studio */
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, carte);
 
       gl.useProgram(PS.p);
       gl.uniformMatrix4fv(PS.u("uVP"), false, vp);
-      gl.uniformMatrix4fv(PS.u("uLum"), false, LUM);
+      gl.uniformMatrix4fv(PS.u("uLum"), false, lum.vp);
       gl.uniform1i(PS.u("uCarte"), 1);
       gl.uniform4fv(PS.u("uPieds"), fig.pieds); gl.uniform3fv(PS.u("uAssise"), fig.assise); gl.uniform1f(PS.u("uSaut"), etat.saut);
       gl.depthMask(false);
@@ -332,9 +334,9 @@ window.ChibiMoteur = (() => {
 
       gl.useProgram(P.p);
       gl.uniformMatrix4fv(P.u("uVP"), false, vp);
-      gl.uniformMatrix4fv(P.u("uLum"), false, LUM);
+      gl.uniformMatrix4fv(P.u("uLum"), false, lum.vp);
       gl.uniformMatrix4fv(P.u("uOs"), false, os);
-      gl.uniform3fv(P.u("uSoleil"), SOLEIL);
+      gl.uniform3fv(P.u("uSoleil"), lum.soleil); gl.uniform3fv(P.u("uTeinte"), lum.rgb); gl.uniform1f(P.u("uOmbre"), lum.ombres);
       gl.uniform1i(P.u("uVisage"), 0);
       gl.uniform1i(P.u("uCarte"), 1);
       visage(etat.expr);
@@ -381,6 +383,7 @@ window.ChibiMoteur = (() => {
     return {
       setConfig(c) { cfg = { ...c }; monte(); relance(); },
       setYaw(y) { yaw = y; relance(); },
+      setLumiere(o) { lum = eclairage({ ...lum, ...o }); relance(); },
       setSpin(v) { tourne = v ? .7 : 0; relance(); },
       renderNow(t) { rendu(t ?? (performance.now() - t0) / 1000); },
       destroy() { cancelAnimationFrame(anim); veille.disconnect(); taille.disconnect(); }

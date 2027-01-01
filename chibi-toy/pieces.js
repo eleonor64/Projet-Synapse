@@ -260,7 +260,7 @@ window.ChibiPieces = (() => {
     const boudins = [[.955, .845, .74, .29], [.725, .61, .5, .31], [.485, .38, .28, .29]];
     const plis = [[.99, .24, 0, 0, .035], ...boudins.flatMap(([haut, mi, bas, r], n) => [[haut, r * .86], [(haut + bas) / 2, r * 1.06], [bas, r * .86]].map(([y, rr]) => [y, rr, n % 2 ? -.07 : .07, n % 2 ? -.008 : .008, .035, 0, .25]))];
     const ton = [1.12, 1.03, .95, .82];
-    q.peau(plis.map((p, i) => anneau(p, .7, i)), (i, j) => nuance(c, ton[j % 4] * (.93 + .14 * peint(i, j))), { bouts: [0, 0] });
+    q.peau(plis.map((p, i) => anneau(p, .7, i)), (i, j) => nuance(c, ton[j % 4]), { bouts: [0, 0] });
     /* le revers : un bol penché, plus haut dehors, au bas rentré. Facettes inégales comme sur la vidéo :
        un grand pan devant puis un pan de côté. Angles comptés depuis la face, positifs vers l'autre jambe. */
     const coins = [R.a0, R.a1, R.a2, R.a3, R.a4, R.a5, R.a6, R.a7].map(a => -s * a * TAU / 360).sort((a, b) => a - b);
@@ -269,7 +269,7 @@ window.ChibiPieces = (() => {
     q.peau([[R.y0, R.r0], [R.y0 + R.h1, R.r1], [R.y0 + R.h2, R.r2], [R.y0 + R.h3, R.r3], [R.y0 + R.h3 + .012, R.r3 - R.bord], [R.y0 + .09, .125]].map(bol), (i, j) => {
       const a = -s * Math.atan2(Math.sin(coins[i]) + Math.sin(coins[(i + 1) % 8]), Math.cos(coins[i]) + Math.cos(coins[(i + 1) % 8])) * 360 / TAU;
       const pan = j === 1 || j === 2 ? (a > R.bascule && a < 140 ? R.tcote : a <= R.bascule && a > -75 ? R.tface : R.tbord) : 1;
-      return nuance(k, R.tk * valeur[j] * pan * (.97 + .06 * peint(i, 3)));
+      return nuance(k, R.tk * valeur[j] * pan);
     }, { bouts: [0, 0] });
     q.grain = 1;
   }
@@ -1085,6 +1085,38 @@ window.ChibiPieces = (() => {
   /* mélange de deux teintes #RRGGBB : pour le cuir chevelu rasé */
   const melange = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, "0")).join("");
 
+  /* les pointes glissent vers le violet ; tête nue, deux petits reflets blancs posés sur la mèche du dessus */
+  function teindre(q, cfg, debut) {
+    const P = q.pos, C = q.col;
+    for (let i = debut; i < P.length; i += 3) {
+      const k = Math.max(0, Math.min(1, (Y_TETE + .05 - P[i + 1]) / .65));
+      C[i] *= 1 - .17 * k; C[i + 1] *= 1 - .25 * k; C[i + 2] *= 1 - .02 * k;
+    }
+    if (cfg.hat && cfg.hat !== "rien") return;
+    const croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], point = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const moins = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unite = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+    const O = [0, Y_TETE, 0], fin = P.length;
+    /* le point des cheveux le plus en dehors dans une direction donnée (repère du modèle) */
+    const surface = d => {
+      let loin = 0;
+      for (let i = debut; i < fin; i += 9) {
+        const a = P.slice(i, i + 3), e = moins(P.slice(i + 3, i + 6), a), f = moins(P.slice(i + 6, i + 9), a), h = croix(d, f), det = point(e, h);
+        if (Math.abs(det) < 1e-7) continue;
+        const s = moins(O, a), u = point(s, h) / det, g = croix(s, e), v = point(d, g) / det, t = point(f, g) / det;
+        if (u >= 0 && v >= 0 && u + v <= 1 && t > loin) loin = t;
+      }
+      return loin;
+    };
+    for (const [dir, r] of [[[-.46, .72, .52], .05], [[-.3, .76, .58], .024]]) {
+      const d = unite(dir), t = surface(d);
+      if (!t) continue;
+      const c = O.map((v, k) => v + d[k] * (t + .03)), x = unite(croix([0, 1, 0], d)), y = croix(d, x);
+      const bord = Array.from({ length: 10 }, (_, j) => { const a = j / 10 * TAU; return c.map((v, k) => v + x[k] * Math.cos(a) * r + y[k] * Math.sin(a) * r * .8); });
+      const avant = q.mat, plie = q.plie; q.mat = M.id(); q.plie = null;
+      bord.forEach((p, j) => q.tri(c, p, bord[(j + 1) % 10], "#FFFFFF", { uni: 1, vif: 1 }));
+      q.mat = avant; q.plie = plie;
+    }
+  }
   function cheveux(q, cfg) {
     const tri = q.tri;
     if (cfg.hairTip && !SCULPTEES.includes(cfg.hair)) {
@@ -1101,7 +1133,9 @@ window.ChibiPieces = (() => {
       return P.tour.call(q, Array.from({ length: m + 1 }, (_, k) => { const a = k / m * Math.PI, r = Math.max(.03, Math.sin(a)) * (grosse ? 1 : 1.08); return [y + Math.cos(a) * ry, rx * r, rz * r, z, x]; }), n, col, { bouts: [0, 0] });
     };
     const finesse = q.detail; q.detail = 1;   /* cheveux : 1000 triangles au plus */
+    const debut = q.pos.length;
     coiffure(q, cfg);
+    teindre(q, cfg, debut);
     q.detail = finesse;
     delete q.boule;
     q.tri = tri;
@@ -1971,6 +2005,7 @@ window.ChibiPieces = (() => {
         if (y < .01) { const k = (.01 - y) / (m[1] * m[1] + m[5] * m[5] + m[9] * m[9]); S.pos[i * 3] += k * m[1]; S.pos[i * 3 + 1] += k * m[5]; S.pos[i * 3 + 2] += k * m[9]; }
       }
     }
+    S.adoucir();
     return { cfg, sculpture: S, anime, visage: e => peindre(e, cfg), pieds: appuis.flat(), assise: [bassin[0], bassin[2], P.assis ? 1 : 0] };
   }
 

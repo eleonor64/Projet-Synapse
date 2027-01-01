@@ -154,9 +154,9 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="moteur.js?v=190"></script>
+<script src="moteur.js?v=200"></script>
 <script src="blender/chaussure.js?v=190"></script>
-<script src="pieces.js?v=198"></script>
+<script src="pieces.js?v=199"></script>
 <script src="mix.js?v=23"></script>
 <script>
 (() => {
@@ -243,7 +243,7 @@
     setMode("stu");
     if (!studioApp) {
       studioApp = ChibiMoteur.mount(studioCv, {
-        config: cur, yaw: 0.2, pitch: 0.13, static: isStatic, allowZoom: true
+        config: cur, yaw: 0.2, pitch: 0.13, static: isStatic, allowZoom: true, lumiere
       });
       studioApp.setSpin(spinning);
     } else {
@@ -252,6 +252,8 @@
     renderControls();
   }
 
+  const lumiere = {};
+  let ambiance = "Douce";
   function renderControls() {
     controls.innerHTML = "";
 
@@ -264,6 +266,19 @@
     sG.querySelector("button").onclick = tirer;
     champ.onkeydown = e => { if (e.key === "Enter") tirer(); };
     controls.appendChild(sG);
+
+    /* la lumière se pose par-dessus les couleurs : elle ne change pas la figurine ni sa graine */
+    const sL = document.createElement("div"); sL.className = "sec";
+    sL.innerHTML = "<h2>Lumière</h2><div class='chips'></div><label style='display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px'>Direction <input style='flex:1' type='range' min='-180' max='180' aria-label='Direction de la lumière'></label>";
+    const curseur = sL.querySelector("input");
+    curseur.value = lumiere.direction ?? -53;
+    curseur.oninput = () => { lumiere.direction = +curseur.value; studioApp.setLumiere(lumiere); };
+    for (const [nom, reglage] of [["Douce", { teinte: "#FFFFFF", ombres: 1, hauteur: 43 }], ["À plat", { teinte: "#FFFFFF", ombres: 0 }], ["Soir", { teinte: "#FFDDBB", ombres: 1, hauteur: 20 }], ["Nuit", { teinte: "#9AA6E0", ombres: 1, hauteur: 55 }]]) {
+      const b = document.createElement("button"); b.className = "chip" + (nom === ambiance ? " on" : ""); b.textContent = nom;
+      b.onclick = () => { ambiance = nom; Object.assign(lumiere, reglage); studioApp.setLumiere(lumiere); renderControls(); };
+      sL.querySelector(".chips").appendChild(b);
+    }
+    controls.appendChild(sL);
 
     const sPre = document.createElement("div"); sPre.className = "sec";
     sPre.innerHTML = `<h2>Presets (${PRESETS.length} figurines)</h2><div class='chips'></div>`;
