@@ -38,6 +38,7 @@ window.ChibiMoteur = (() => {
 
     tri(a, b, c, couleur, { uni = 0, deg = null, vif = 0 } = {}) {
       let P = [a, b, c].map(p => M.point(this.mat, p));
+      if (this.plie) P = P.map(this.plie);
       if (this.plafond != null) P = P.map(p => [p[0], Math.min(p[1], this.plafond), p[2]]);
       /* étoffe : plis mous et bord ondulé. Le décalage ne dépend que de la position, donc aucune fente */
       const E = couleur === this.peauCol ? 0 : this.etoffe;
