@@ -62,7 +62,7 @@ window.ChibiMoteur = (() => {
         rgb.forEach((v, i) => rgb[i] = clamp(v * (1 + m + f) + (m > 0 ? .02 : 0), 0, 1));
       }
       [a, b, c].forEach((source, i) => {
-        const p = P[i], d = deg ? .92 + .15 * clamp((source[1] - deg[0]) / (deg[1] - deg[0] || 1), 0, 1) : 1;
+        const p = P[i], d = deg ? .955 + .08 * clamp((source[1] - deg[0]) / (deg[1] - deg[0] || 1), 0, 1) : 1;
         this.pos.push(...p); this.col.push(...rgb.map(v => Math.min(1, v * d))); this.os.push(this.k); this.nor.push(0, 0, 0);
         const v = this.visage;
         if (v && (P[0][2] + P[1][2] + P[2][2]) / 3 > v.z) this.uv.push((p[0] - v.x0) / (v.x1 - v.x0), (v.y1 - p[1]) / (v.y1 - v.y0));
@@ -173,7 +173,7 @@ window.ChibiMoteur = (() => {
     float t3 = bruit(vObj * 3.2 + 4.) - .5;
     float peau = step(vCol.b * 1.12, vCol.g) * step(vCol.g * 1.12, vCol.r) * step(.45, vCol.r) * step(vCol.g, vCol.r * .82);
     float force = lisse > .5 ? .12 : 1. - peau;
-    teinte *= 1. + cellules(vObj * 1.25) * .085 * force;
+    teinte *= 1. + (cellules(vObj * 1.25) * .08 + cellules(vObj * 5.5 + 11.) * .04) * force;
     teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }

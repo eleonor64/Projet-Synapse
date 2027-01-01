@@ -55,3 +55,4 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Tour 8 (juge : 50,2/100, 63,3 sans plafonds) : frange en mèches séparées, profil dégagé, yeux plus hauts et cils courts, revers du pompon, bandeau du béret, coins du chat, noeud du lapin.
 - Tour 9 (juge : 50,8/100, 64,2 sans plafonds) : revers en un seul bourrelet, béret moins haut, chat rehaussé, frange plus large, trous de profil bouchés, chaussettes à flancs droits, languette redressée, sangle plaquée.
 - Tour 10 (juge : 50,8/100, 64,3 sans plafonds, stagnation ; il ne voit pas 96 atteignable en procédural). Visage remonté, yeux plus grands, cils sur paupière basse, trou du carré bouché, patte de basket plaquée. Calage de la tête sur la vidéo (TETE_ROT) : fiable de face, pas sur les têtes très tournées.
+- Relance 06h51 : matière en aplats peints (moteur.js), dégradé vertical réduit, couleurs de chaque pièce recalées sur les pixels de la vidéo (juge/calib.js + calib.py).
