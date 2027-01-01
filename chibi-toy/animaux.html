@@ -40,8 +40,8 @@
   <div id="atelier"><canvas id="grand"></canvas><div id="reglages"></div></div>
 </main>
 <script src="moteur.js?v=202"></script>
-<script src="animaux.js?v=8"></script>
-<script src="mascottes.js?v=5"></script>
+<script src="animaux.js?v=9"></script>
+<script src="mascottes.js?v=9"></script>
 <script>
   const A = ChibiAnimaux, B = ChibiMascottes, $ = id => document.getElementById(id), fabrique = c => c.type ? B.figurine(c) : A.figurine(c);
   let mascottes = new URLSearchParams(location.search).has("mascottes"), page = Number(new URLSearchParams(location.search).get("graine")) || 0, vues = [], grand = null, fiche = null;
@@ -52,7 +52,9 @@
   });
   function remplir() {
     galerie.forEach((g, i) => {
-      const f = mascottes ? { type: B.LISTE[i].type, teinte: page % 3 } : page ? A.tirage(page * 100 + i) : A.vedettes()[i];
+      /* mascottes : les nouvelles d'abord, neuf par page, puis on repasse avec d'autres couleurs */
+      const k = page * 9 + i, n = B.LISTE.length, m = B.LISTE[(k + 9) % n];
+      const f = mascottes ? { type: m.type, teinte: Math.floor(k / n) % 3 } : page === 0 ? A.garde()[i] : page === 1 ? A.vedettes()[i] : A.tirage(page * 100 + i);
       g.carte.onclick = () => ouvrir(f);
       if (vues[i]) vues[i].setConfig(f);
       else vues[i] = ChibiMoteur.mount(g.toile, { config: f, fabrique, yaw: .35 });
@@ -72,7 +74,7 @@
       boite.append(t, d); return;
     }
     const maj = () => { grand.setConfig(fiche); reglages(); };
-    const noms = { espece: "Animal", yeux: "Yeux", tenue: "Tenue", capuche: "Capuche", objet: "Objet", accessoire: "Accessoire" };
+    const noms = { espece: "Animal", yeux: "Yeux", tenue: "Tenue", capuche: "Capuche", objet: "Objet", accessoire: "Accessoire", chapeau: "Chapeau", chaussures: "Chaussures" };
     for (const [cle, options] of Object.entries(A.OPTIONS)) {
       const l = document.createElement("label"), s = document.createElement("select");
       l.textContent = noms[cle];
@@ -91,7 +93,7 @@
   }
   $("retour").onclick = () => { $("grille").style.display = ""; $("atelier").style.display = "none"; $("retour").hidden = true; };
   $("autres").onclick = () => { page++; $("retour").onclick(); remplir(); };
-  const titre = () => { $("masc").textContent = mascottes ? "Animaux" : "Mascottes"; $("autres").textContent = mascottes ? "Autres couleurs" : "Autres animaux"; };
+  const titre = () => { $("masc").textContent = mascottes ? "Animaux" : "Mascottes"; $("autres").textContent = mascottes ? "Suivantes" : "Autres animaux"; };
   $("masc").onclick = () => { mascottes = !mascottes; page = 0; titre(); $("retour").onclick(); remplir(); };
   titre();
   remplir();

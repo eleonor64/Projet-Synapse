@@ -5,7 +5,7 @@ window.ChibiAnimaux = (() => {
   const TAU = Math.PI * 2, CORPS = 0, TETE = 1, BRAS_G = 2, BRAS_D = 4, QUEUE = 6;
   const HY = 2.62;   /* centre de la tête */
 
-  const ESPECES = [["chat", "Chat"], ["lapin", "Lapin"], ["renard", "Renard"], ["ours", "Ours"], ["grenouille", "Grenouille"], ["axolotl", "Axolotl"], ["canard", "Caneton"], ["mouton", "Mouton"], ["dragon", "Dragon"], ["pingouin", "Pingouin"], ["diplodocus", "Diplodocus"], ["triceratops", "Tricératops"]];
+  const ESPECES = [["chat", "Chat"], ["lapin", "Lapin"], ["renard", "Renard"], ["ours", "Ours"], ["grenouille", "Grenouille"], ["axolotl", "Axolotl"], ["canard", "Caneton"], ["mouton", "Mouton"], ["dragon", "Dragon"], ["pingouin", "Pingouin"], ["diplodocus", "Diplodocus"], ["triceratops", "Tricératops"], ["cerf", "Faon"]];
   const PELAGES = {
     chat: [["#F4EEE4", "#C98A52"], ["#8E93A6", "#F4F2EE"], ["#E8A55C", "#FBF1E2"], ["#4A4452", "#E9DFD6"]],
     lapin: [["#F6F1EC", "#F2B8C0"], ["#C9A27E", "#F6E8D8"], ["#B8B4C8", "#F4F0F6"]],
@@ -20,9 +20,18 @@ window.ChibiAnimaux = (() => {
     pingouin: [["#33333F", "#FBF8F2"], ["#7891AE", "#FBF8F2"]],
     diplodocus: [["#2F4C86", "#A9C4E8"]],
     triceratops: [["#EF8FB0", "#FBDCE4"]],
+    cerf: [["#B9805A", "#FBF1E4"], ["#E9E4E8", "#FFFFFF"], ["#8C6A5C", "#EFE0D0"]],
   };
   /* les modèles demandés, dans l'ordre : espèce et rang dans sa palette */
   const VEDETTES = [["mouton", 0], ["mouton", 1], ["dragon", 0], ["dragon", 1], ["pingouin", 0], ["pingouin", 1], ["grenouille", 3], ["diplodocus", 0], ["triceratops", 0]];
+  /* la vitrine de la garde-robe */
+  const GARDE = [["cerf", 1, "col_roule", "#F4EEE4", "#E0665C", "", "", "bottes", ""], ["cerf", 0, "claudine", "#6FA870", "#F4EEE4", "fleurette", "", "", ""], ["chat", 3, "claudine", "#E0665C", "#F0C858", "", "", "", ""],
+    ["chat", 2, "gilet", "#8A5A40", "#E0665C", "lunettes", "", "bottes", ""], ["renard", 1, "cape", "#8C3C40", "#F0C858", "", "", "", ""], ["lapin", 1, "carreaux", "#5C80C0", "#F4EEE4", "", "bonnet", "bottes", ""],
+    ["chat", 0, "raye", "#5FA89A", "#E8A040", "", "fete", "", ""], ["ours", 0, "carreaux", "#E0665C", "#F4EEE4", "echarpe", "", "bottes", ""], ["pingouin", 0, "carreaux", "#C8505A", "#F4EEE4", "", "bonnet", "", ""]];
+  const garde = () => GARDE.map(([espece, k, tenue, habit, motif, accessoire, chapeau, chaussures, objet], i) => {
+    const [pelage, second] = PELAGES[espece][k];
+    return { ...tirage(70 + i), espece, pelage, second, capuche: "", tenue, habit, motif, accessoire, chapeau, chaussures, objet, yeux: ["billes", "billes", "points", "mi_clos", "mi_clos", "billes", "joie", "billes", "billes"][i] };
+  });
   const vedettes = () => VEDETTES.map(([espece, k], i) => {
     const [pelage, second] = PELAGES[espece][k], t = tirage(40 + i);
     const [tenue, habit, motif, accessoire, objet, yeux] = [
@@ -31,15 +40,17 @@ window.ChibiAnimaux = (() => {
       ["", "#E0665C", "#E0665C", "echarpe", "", "billes"], ["pull", "#E8A040", "#F4EEE4", "", "tasse", "billes"],
       ["salopette", "#E8A040", "#F4EEE4", "", "feuille", "billes"], ["raye", "#E8A040", "#E0665C", "echarpe", "", "billes"],
       ["robe", "#F4EEE4", "#E0665C", "noeud", "", "joie"]][i];
-    return { ...t, espece, pelage, second, capuche: "", tenue, habit, motif, accessoire, objet, yeux };
+    return { ...t, espece, pelage, second, capuche: "", tenue, habit, motif, accessoire, objet, yeux, chapeau: "", chaussures: "" };
   });
   const YEUX = [["billes", "Billes"], ["points", "Points"], ["traits", "Fermés"], ["mi_clos", "Mi-clos"], ["joie", "^^"]];
-  const TENUES = [["pull", "Pull"], ["salopette", "Salopette"], ["robe", "Robe"], ["raye", "Marinière"], ["", "Rien"]];
+  const TENUES = [["pull", "Pull"], ["salopette", "Salopette"], ["robe", "Robe"], ["raye", "Marinière"], ["col_roule", "Col roulé"], ["carreaux", "Chemise à carreaux"], ["claudine", "Robe à col"], ["gilet", "Gilet et cravate"], ["cape", "Cape"], ["", "Rien"]];
+  const CHAPEAUX = [["", "Rien"], ["bonnet", "Bonnet"], ["fete", "Chapeau de fête"]];
+  const CHAUSSURES = [["", "Pieds nus"], ["bottes", "Bottines"]];
   const CAPUCHES = [["", "Sans"], ["fraise", "Fraise"], ["pasteque", "Pastèque"], ["champignon", "Champignon"], ["citron", "Citron"]];
   const OBJETS = [["", "Rien"], ["feuille", "Feuille-parapluie"], ["tasse", "Tasse"], ["fleur", "Fleur"], ["ballon", "Ballon"]];
   const ACCESSOIRES = [["", "Rien"], ["echarpe", "Écharpe"], ["noeud", "Nœud"], ["fleurette", "Barrette fleur"], ["lunettes", "Lunettes"]];
   const ETOFFES = ["#E0665C", "#5C80C0", "#6FA870", "#E8A040", "#8C6CB8", "#F0A0B4", "#4E5A70", "#F4EEE4"];
-  const OPTIONS = { espece: ESPECES, yeux: YEUX, tenue: TENUES, capuche: CAPUCHES, objet: OBJETS, accessoire: ACCESSOIRES };
+  const OPTIONS = { espece: ESPECES, yeux: YEUX, tenue: TENUES, capuche: CAPUCHES, objet: OBJETS, accessoire: ACCESSOIRES, chapeau: CHAPEAUX, chaussures: CHAUSSURES };
 
   function tirage(graine) {
     let a = (graine >>> 0) + 0x6D2B79F5;
@@ -48,13 +59,13 @@ window.ChibiAnimaux = (() => {
     const un = l => l[Math.floor(r() * l.length)], parfois = (l, p) => r() < p ? un(l.slice(1))[0] : "";
     const espece = un(ESPECES)[0], [pelage, second] = un(PELAGES[espece]), habit = un(ETOFFES);
     return {
-      graine, espece, pelage, second, yeux: un(YEUX)[0], tenue: r() < .88 ? un(TENUES.slice(0, 4))[0] : "", habit, motif: un(ETOFFES.filter(c => c !== habit)),
-      capuche: ["chat", "ours", "lapin", "renard"].includes(espece) ? parfois(CAPUCHES, .3) : "", objet: parfois(OBJETS, .45), accessoire: parfois(ACCESSOIRES, .5),
+      graine, espece, pelage, second, yeux: un(YEUX)[0], tenue: r() < .9 ? un(TENUES.slice(0, -1))[0] : "", habit, motif: un(ETOFFES.filter(c => c !== habit)),
+      capuche: ["chat", "ours", "lapin", "renard"].includes(espece) ? parfois(CAPUCHES, .3) : "", objet: parfois(OBJETS, .45), accessoire: parfois(ACCESSOIRES, .5), chapeau: parfois(CHAPEAUX, .25), chaussures: parfois(CHAUSSURES, .3),
     };
   }
 
   /* ── la tête : une boule aux joues pleines, plus ou moins large selon l'espèce ── */
-  const FORMES = { chat: [1.3, 1.02, 1.04], lapin: [1.14, 1.06, 1.02], renard: [1.22, 1, 1], ours: [1.24, 1.06, 1.04], grenouille: [1.36, .86, 1], axolotl: [1.4, .9, .98], canard: [1.08, 1.02, 1], mouton: [1.1, 1, 1], dragon: [1.16, 1, 1.02], pingouin: [1.12, 1.04, 1], diplodocus: [.98, .9, .94], triceratops: [1.18, .98, 1.02] };
+  const FORMES = { chat: [1.3, 1.02, 1.04], lapin: [1.14, 1.06, 1.02], renard: [1.22, 1, 1], ours: [1.24, 1.06, 1.04], grenouille: [1.36, .86, 1], axolotl: [1.4, .9, .98], canard: [1.08, 1.02, 1], cerf: [1.14, 1.02, 1], mouton: [1.1, 1, 1], dragon: [1.16, 1, 1.02], pingouin: [1.12, 1.04, 1], diplodocus: [.98, .9, .94], triceratops: [1.18, .98, 1.02] };
   const PROFIL = [[1, .04], [.93, .42], [.76, .68], [.5, .87], [.18, .98], [-.14, 1], [-.44, .95], [-.7, .8], [-.9, .52], [-1, .06]];
   const boulet = (q, [rx, ry, rz], col, gonfle = 0) => q.tour(PROFIL.map(([y, r]) => [HY + y * (ry + gonfle), r * (rx + gonfle), r * (rz + gonfle)]), 20, col, { bouts: [1, 1], o: { lisse: 1 } });
   /* un point de la surface du visage : x, y par rapport au centre de la tête */
@@ -109,6 +120,13 @@ window.ChibiAnimaux = (() => {
     };
     /* une corne courte et grasse au bout arrondi */
     const corne = (P, r) => { q.tube(P.map((p, i) => [...p, r * [1, .82, .45][i]]), 10, creme, lisse); const b = P[2]; rond(b[0], b[1], b[2], r * .45, r * .45, r * .45, creme, 8); };
+    if (e === "cerf") for (const s of [-1, 1]) {
+      q.tube([[s * rx * .8, HY + .34, -.04, .12, .5], [s * (rx + .3), HY + .56, -.04, .3, .3], [s * (rx + .68), HY + .74, -.06, .02, .3]], 10, col, lisse);
+      q.tube([[s * (rx + .04), HY + .43, .06, .04, .3], [s * (rx + .3), HY + .57, .07, .17, .18], [s * (rx + .54), HY + .69, .05, .02, .2]], 8, "#F2A8A8", lisse);
+      q.tube([[s * .48, HY + ry * .82, 0, .12], [s * .6, HY + ry + .34, -.04, .1], [s * .8, HY + ry + .68, -.06, .075]], 8, "#8A5A40", lisse);
+      q.tube([[s * .6, HY + ry + .32, -.04, .08], [s * .32, HY + ry + .58, -.02, .065]], 8, "#8A5A40", lisse);
+      rond(s * .8, HY + ry + .69, -.06, .09, .09, .09, "#8A5A40", 8); rond(s * .32, HY + ry + .59, -.02, .08, .08, .08, "#8A5A40", 8);
+    }
     if (e === "mouton") {
       /* la toison : un bonnet de laine bien rond, ouvert sur la frimousse, puis un feston de gros flocons */
       const n = 22, R = [[1, .08], [.93, .46], [.76, .73], [.5, .92], [.18, 1.02], [-.14, 1.05], [-.44, 1], [-.68, .84]];
@@ -194,7 +212,8 @@ window.ChibiAnimaux = (() => {
     const e = c.espece, clair = e === "axolotl" ? nuance(c.pelage, 1.07) : c.second;
     /* le museau clair */
     if (e === "renard") { disque(-.42, -.5, .5, .36, c.second); disque(.42, -.5, .5, .36, c.second); disque(0, -.58, .52, .36, c.second); }
-    else if (e === "ours" || (e === "chat" && c.graine % 2 === 0)) disque(0, -.4, .42, .29, clair);
+    else if (e === "ours" || e === "cerf" || (e === "chat" && c.graine % 2 === 0)) disque(0, -.4, .42, .29, clair);
+    if (e === "cerf") for (const [x, y] of [[-.2, .62], [.12, .72], [.3, .54]]) disque(x, y, .07, .06, c.second);
     else if (e === "grenouille") disque(0, -.62, .9, .24, c.second);
     if (e === "pingouin") { disque(-.46, -.08, .54, .52, c.second); disque(.46, -.08, .54, .52, c.second); disque(0, -.48, .84, .46, c.second); }
     const oy = e === "grenouille" ? -.02 : -.12, ox = e === "grenouille" ? .68 : .52;
@@ -229,7 +248,11 @@ window.ChibiAnimaux = (() => {
       /* jambes courtes et pieds ronds */
       for (const s of [-1, 1]) {
         q.tube([[s * .3, .86, 0, .21], [s * .32, .2, .02, .18]], 10, e === "pingouin" ? col : pattes);
-        q.boule(s * .34, .15, .13, .27, .16, .34, pattes, { n: 10, m: 5 });
+        if (c.chaussures === "bottes") {
+          q.tour([[.52, .23, .23, .03, s * .32], [.24, .25, .27, .07, s * .33], [.13, .28, .35, .13, s * .34], [.04, .27, .34, .13, s * .34]], 12, "#9A6038", { bouts: [1, 1], o: { lisse: 1 } });
+          q.tour([[.6, .25, .25, .03, s * .32], [.49, .26, .26, .03, s * .32]], 12, "#E8C8A0", { bouts: [1, 0] });
+          q.tour([[.08, .29, .36, .13, s * .34], [.01, .29, .36, .13, s * .34]], 12, "#5A3828", { bouts: [1, 1] });
+        } else q.boule(s * .34, .15, .13, .27, .16, .34, pattes, { n: 10, m: 5 });
       }
       const R = [[1.66, .34, .3], [1.44, .56, .47], [1.12, .66, .56], [.82, .62, .52], [.64, .44, .38]];
       const ventre = ["pingouin", "dragon", "diplodocus", "triceratops"].includes(e);
@@ -250,6 +273,40 @@ window.ChibiAnimaux = (() => {
       if (c.tenue === "pull") { manteau(1.7, .82, h); q.tour([[.86, .665, .565], [.74, .6, .51]], 16, nuance(h, .82), { bouts: [0, 0] }); q.boite(0, 1.2, .58, .24, .2, .05, m, { uni: 1 }); }
       if (c.tenue === "raye") [[1.7, .35, .31, 1.56, .47, .4], [1.56, .47, .4, 1.4, .58, .49], [1.4, .58, .49, 1.24, .64, .54], [1.24, .64, .54, 1.06, .67, .57], [1.06, .67, .57, .9, .65, .55], [.9, .65, .55, .74, .57, .48]]
         .forEach(([y0, a, b, y1, x, z], i) => q.tour([[y0, a + .03, b + .03], [y1, x + .03, z + .03]], 16, i % 2 ? "#F6F1EA" : h, { bouts: [0, 0] }));
+      if (c.tenue === "col_roule") {
+        manteau(1.7, .64, h, .045);
+        q.tour([[.72, .65, .555], [.62, .53, .45]], 16, nuance(h, .84), { bouts: [0, 0] });
+        q.tour([[1.9, .4, .36], [1.78, .52, .46], [1.66, .47, .42]], 16, nuance(h, 1.1), { bouts: [0, 0], o: { lisse: 1 } });
+        for (const x of [-.24, 0, .24]) q.tube([[x * .8, 1.56, .55, .026], [x, 1.14, .615, .026], [x * .95, .82, .575, .026]], 5, nuance(h, .86));
+      }
+      /* un vêtement à facettes : la couleur dépend de la case */
+      const etoffe = (R, teinte, g = .035) => q.peau(R.map(([y, x, z]) => Array.from({ length: 24 }, (_, i) => { const a = i / 24 * TAU; return [Math.sin(a) * (x + g), y, Math.cos(a) * (z + g)]; })), teinte, { bouts: [0, 0], o: { uni: 1 } });
+      const BUSTE = [[1.7, .35, .31], [1.57, .47, .4], [1.44, .56, .47], [1.28, .61, .52], [1.12, .66, .56], [.97, .64, .54], [.82, .62, .52], [.66, .47, .41]];
+      if (c.tenue === "carreaux") {
+        const tons = [nuance(h, 1.28), h, nuance(h, .72)];
+        etoffe(BUSTE, (i, j) => tons[(i % 2) + (j % 2)]);
+        q.tube([[0, 1.62, .45, .03], [0, 1.16, .61, .03], [0, .72, .52, .03]], 5, "#F6F1EA");
+        for (const [y, z] of [[1.44, .545], [1.18, .625], [.92, .605]]) q.boule(0, y, z, .05, .05, .03, "#F6F1EA", { n: 8, m: 4 });
+        for (const s of [-1, 1]) q.plaque([[s * .03, 1.72, .33], [s * .34, 1.66, .34], [s * .22, 1.52, .5]], "#F6F1EA");
+      }
+      if (c.tenue === "claudine") {
+        q.tour([[1.7, .36, .32], [1.44, .58, .49], [1.2, .66, .56], [.9, .82, .7], [.62, .98, .84]], 20, h, { bouts: [0, 0], o: { lisse: 1 } });
+        q.tour([[.66, .97, .83], [.6, 1.03, .88], [.52, 1.0, .86]], 20, "#F6F1EA", { bouts: [0, 0] });
+        for (const s of [-1, 1]) q.plaque([[s * .02, 1.7, .36], [s * .36, 1.68, .34], [s * .46, 1.52, .45], [s * .26, 1.44, .55], [s * .06, 1.54, .52]], "#F6F1EA");
+        for (const [y, z] of [[1.36, .56], [1.16, .61]]) q.boule(0, y, z, .055, .055, .035, "#F6F1EA", { n: 8, m: 4 });
+      }
+      if (c.tenue === "gilet") {
+        etoffe(BUSTE, () => "#F6F1EA", .02);
+        etoffe(BUSTE.slice(1), (i, j) => { const f = Math.cos((i + .5) / 24 * TAU); return f > .9 - (j < 3 ? .04 * (3 - j) : 0) ? null : h; }, .05);
+        q.tube([[0, 1.66, .42, .06, .5], [0, 1.52, .5, .045, .5]], 6, m); q.tube([[0, 1.52, .5, .05, .35], [0, 1.16, .61, .11, .25], [0, 1.02, .62, .008]], 6, m);
+        for (const s of [-1, 1]) for (const [y, z] of [[1.1, .615], [.9, .6]]) q.boule(s * .17, y, z, .045, .045, .03, "#F0C858", { n: 7, m: 4 });
+      }
+      if (c.tenue === "cape") {
+        etoffe([[1.72, .4, .36], [1.5, .66, .56], [1.2, .84, .72], [.86, .96, .84], [.5, 1.04, .92]], (i) => Math.cos((i + .5) / 24 * TAU) > .68 ? null : i % 2 ? h : nuance(h, .86), 0);
+        q.tour([[1.84, .42, .38], [1.72, .56, .5], [1.6, .5, .44]], 16, "#F6F1EA", { bouts: [0, 0], o: { lisse: 1 } });
+        for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; q.boule(Math.sin(a) * .55, 1.71, Math.cos(a) * .5, .028, .04, .028, "#3A2A34", { n: 5, m: 3 }); }
+        q.boule(0, 1.62, .53, .1, .1, .06, "#F0C858", { n: 10, m: 6 });
+      }
       if (c.tenue === "salopette") {
         manteau(1.12, .64, h);
         q.boite(0, 1.3, .57, .52, .36, .06, h, { uni: 1 }).boite(0, 1.26, .615, .22, .15, .03, nuance(h, .82), { uni: 1 });
@@ -268,9 +325,9 @@ window.ChibiAnimaux = (() => {
       if (c.accessoire === "noeud") { for (const s of [-1, 1]) q.plaque([[0, 1.46, .61], [s * .34, 1.57, .6], [s * .36, 1.32, .64]], m); q.boule(0, 1.46, .63, .09, .09, .06, nuance(m, .85), { n: 7, m: 4 }); }
     });
     /* les bras : un boudin et une patte ronde, la manche suit la tenue */
-    const manche = c.tenue === "pull" || c.tenue === "raye" ? h : c.tenue === "robe" ? "#F6F1EA" : peau;
+    const manche = ["pull", "raye", "col_roule", "carreaux", "claudine"].includes(c.tenue) ? h : c.tenue === "robe" || c.tenue === "gilet" ? "#F6F1EA" : peau;
     for (const [os, s] of [[BRAS_G, -1], [BRAS_D, 1]]) S.surOs(os, q => {
-      const e = c.tenue === "robe" ? (c.espece === "pingouin" ? .26 : .14) : 0;
+      const e = ["robe", "claudine", "cape"].includes(c.tenue) ? (c.espece === "pingouin" ? .26 : .14) : 0;
       const plat = c.espece === "pingouin" ? .5 : 1;
       if (c.espece === "pingouin") q.tube([[s * .46, 1.52, 0, .17, .55], [s * (.82 + e * .6), 1.24, .05, .27, .36], [s * (1.02 + e), .92, .1, .2, .34], [s * (1.1 + e), .72, .1, .03, .4]], 12, manche, { o: { lisse: 1 } });
       else q.tube([[s * .48, 1.5, 0, .18], [s * (.8 + e * .6), 1.26, .06, .17], [s * (.96 + e), 1.03, .1, .16]], 10, manche);
@@ -280,6 +337,7 @@ window.ChibiAnimaux = (() => {
     });
     S.surOs(QUEUE, q => {
       const e = c.espece;
+      if (e === "cerf") q.tube([[0, .98, -.5, .17, .6], [0, 1.18, -.78, .15, .5], [0, 1.36, -.86, .008]], 8, c.second);
       if (e === "mouton") q.boule(0, .94, -.62, .26, .25, .22, col, { n: 9, m: 5, o: { lisse: 1 } });
       if (e === "pingouin") q.tube([[0, .82, -.46, .24, .45], [0, .7, -.8, .01]], 8, col);
       if (e === "dragon") {
@@ -300,7 +358,7 @@ window.ChibiAnimaux = (() => {
 
   /* ── les objets tenus dans la patte droite ── */
   function objet(q, c) {
-    const robe = c.tenue === "robe", x = robe ? 1.22 : 1.08, y = .98, z = .24;
+    const robe = ["robe", "claudine", "cape"].includes(c.tenue), x = robe ? 1.22 : 1.08, y = .98, z = .24;
     /* E : demi-largeur de tout ce qui dépasse de la tête à hauteur des joues */
     const E = FORMES[c.espece][0] + (c.espece === "axolotl" ? .45 : c.espece === "renard" ? .42 : .12) + ({ dragon: .5, mouton: .45, triceratops: .55 }[c.espece] || 0) + (c.capuche ? .1 : 0);
     if (c.objet === "feuille") {
@@ -346,6 +404,19 @@ window.ChibiAnimaux = (() => {
         q.boule(0, p[1] + .02, p[2] + .04, .3, .11, .23, c.second, { n: 12, m: 6 });
         q.boule(0, p[1] - .11, p[2], .2, .07, .17, nuance(c.second, .82), { n: 10, m: 4 });
       }
+      if (c.chapeau === "bonnet" && !c.capuche && !["grenouille", "mouton", "dragon", "diplodocus", "triceratops"].includes(c.espece)) {
+        const h = HY + F[1];
+        q.tour([[h + .36, .14, .14], [h + .28, .42, .4], [h + .1, .6, .56], [h - .14, .66, .62]], 16, c.habit, { bouts: [1, 0], o: { lisse: 1 } });
+        q.tour([[h - .02, .68, .64], [h - .16, .72, .68], [h - .24, .66, .62]], 16, c.motif, { bouts: [0, 0], o: { lisse: 1 } });
+        q.boule(0, h + .48, 0, .17, .16, .17, c.motif, { n: 10, m: 6, o: { lisse: 1 } });
+      }
+      if (c.chapeau === "fete" && !c.capuche) {
+        const x = c.espece === "triceratops" ? 0 : .22, h = HY + F[1] - .06;
+        const R = [[h, .4, 0], [h + .22, .31, .06], [h + .44, .22, .12], [h + .66, .13, .18], [h + .86, .02, .23]];
+        for (let i = 0; i < 4; i++) q.tour([R[i], R[i + 1]].map(([y, r, dx]) => [y, r, r, 0, x + dx]), 14, i % 2 ? c.motif : c.habit, { bouts: [0, 0] });
+        for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, n = (i + 1) / 5 * TAU, m = (a + n) / 2, X = x + .23, Y = h + .96, p = (t, r) => [X + Math.sin(t) * r, Y + Math.cos(t) * r, 0];
+          for (const z of [.07, -.07]) { const C = [X, Y, z]; z > 0 ? q.tri(C, p(m, .08), p(a, .19), "#FFD860").tri(C, p(n, .19), p(m, .08), "#FFD860") : q.tri(C, p(a, .19), p(m, .08), "#FFD860").tri(C, p(m, .08), p(n, .19), "#FFD860"); } }
+      }
       if (c.accessoire === "fleurette") {
         const p = c.espece === "triceratops" ? [-1.42, HY + .8, -.22] : devant(F, -F[0] * .56, F[1] * .6, c.espece === "mouton" ? .42 : c.capuche ? .24 : .1);
         for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; q.boule(p[0] + Math.cos(a) * .15, p[1] + Math.sin(a) * .15, p[2], .11, .11, .07, "#FBF3EE", { n: 7, m: 4 }); }
@@ -374,5 +445,5 @@ window.ChibiAnimaux = (() => {
     return { cfg: c, sculpture: S, anime, visage: e => visage(c, F, e === "cligne"), pieds: [-.34, .13, .34, .13], assise: [0, 0, 0] };
   }
 
-  return { figurine, tirage, vedettes, OPTIONS, PELAGES, ETOFFES };
+  return { figurine, tirage, vedettes, garde, OPTIONS, PELAGES, ETOFFES };
 })();

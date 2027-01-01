@@ -3,7 +3,7 @@
    chaussettes en accordéon, jambes fines, petit buste, grosse tête sous un grand bonnet. */
 window.ChibiPieces = (() => {
   const { Sculpteur, M, nuance } = ChibiMoteur;
-  const TAU = Math.PI * 2, BLANC = "#F4EEE4";
+  const TAU = Math.PI * 2, BLANC = "#F4EEE4", CARRES = ["#F6B8CC", "#A8E0BC", "#FBE890", "#A8C8F4", "#F6BC88"];
   /* os du squelette */
   const CORPS = 0, TETE = 1, BRAS = [2, 4], AVANT = [3, 5], TORSE = 6;
   const Y_TETE = 2.94, EPAULE = 2.43, L1 = .4, L2 = .36, H = .14;   /* hauteur par défaut du haut du corps (cfg.corps la remplace) */
@@ -344,7 +344,7 @@ window.ChibiPieces = (() => {
   }
   const pantalon = cfg => cfg.bottom === "baggy" || cfg.bottom === "large" || cfg.bottom === "cargo" || cfg.bottom === "evase";
   /* short et bermuda : le bassin est sur le torse, les jambes du vêtement suivent la hanche */
-  const short = cfg => cfg.top !== "robe" && cfg.top !== "manteau" && cfg.top !== "chasuble" && !pantalon(cfg) && !cfg.cuissardes && !["volants", "jupe"].includes(cfg.bottom);
+  const short = cfg => cfg.top !== "robe" && cfg.top !== "manteau" && cfg.top !== "chasuble" && cfg.top !== "patchwork" && !pantalon(cfg) && !cfg.cuissardes && !["volants", "jupe"].includes(cfg.bottom);
   const jambeX = y => .25 + (1 - Math.min(1, (y - .9) / 1.0)) * .17;
   function cou(q, cfg) {
     const c = cfg.couCol || cfg.topAcc, acc = cfg.couAcc;
@@ -495,7 +495,7 @@ window.ChibiPieces = (() => {
   function buste(q, cfg, pose) {
     const haut = cfg.top, c = cfg.topCol, a = cfg.topAcc, b = cfg.botCol;
     q.grain = .25;
-    if (haut !== "robe" && haut !== "manteau" && haut !== "chasuble") {
+    if (haut !== "robe" && haut !== "manteau" && haut !== "chasuble" && haut !== "patchwork") {
       if (cfg.bottom === "volants") {
         /* deux étages de volants qui ondulent, ourlet clair */
         const n = 22, o = cfg.ourlet ?? 1.5, r = (y, rx, rz, pli) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, k = i % 2 ? 1 - pli : 1 + pli * .4; return [Math.sin(t) * rx * k, y + (i % 2 ? .035 : 0) * (pli > .05 ? 1 : 0), Math.cos(t) * rz * k]; });
@@ -538,6 +538,17 @@ window.ChibiPieces = (() => {
         q.plaque([[s * .02, 2.6, .17], [s * .24, 2.56, .2], [s * .2, 2.4, .275], [s * .05, 2.46, .265]], "#F6F1EA");
       }
       q.boule(0, 2.44, .28, .05, .06, .04, cfg.beltCol || "#C4544C", { n: 7, m: 4 });
+      q.grain = .25;
+    }
+    if (haut === "patchwork") {
+      /* grande robe-pull à carrés : elle est teinte case par case à la fin (voir PATCH) */
+      torseNu(q, cfg.skin);
+      const n = 24, rang = ([y, rx, rz]) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return [Math.sin(t) * rx, y, Math.cos(t) * rz]; });
+      const R = [[2.6, .16, .14], [2.5, .32, .22], [2.36, .34, .24], [2.19, .33, .25], [2.02, .36, .28], [1.85, .4, .31], [1.68, .45, .35], [1.51, .5, .4], [1.34, .54, .43]];
+      q.grain = .08;
+      q.peau(R.map(rang), (i, j) => CARRES[(Math.floor(i / 2) + 2 * j) % 5], { bouts: [0, 0], o: { uni: 1 } });
+      q.peau([rang([1.35, .545, .435]), rang([1.28, .55, .44])], "#F6F1EA", { bouts: [0, 0], o: { uni: 1 } });
+      q.tour([[2.64, .15, .13], [2.57, .19, .16]], 14, "#F6F1EA", { bouts: [0, 0] });
       q.grain = .25;
     }
     if (haut === "tshirt") {
@@ -609,6 +620,7 @@ window.ChibiPieces = (() => {
       for (const s of [-1, 1]) q.tube([[s * .075, 2.54, .15, .02], [s * .085, 2.38, .262, .018], [s * .09, 2.28, .27, .026]], 5, a, { o: { uni: 1 } });
       q.grain = .25;
     });
+    else if (haut === "patchwork" || haut === "chasuble") { /* dessinés plus haut */ }
     else if (haut === "manteau") {
       /* manteau long et évasé, croisé, à col rabattu */
       const o = cfg.ourlet ?? 1.32;
@@ -945,10 +957,10 @@ window.ChibiPieces = (() => {
     q.grain = 1;
   }
   function bras(S, cfg, pose) {
-    const manche = cfg.veste || cfg.mancheCol || (cfg.top === "chasuble" ? cfg.topAcc : null) || (cfg.top === "oversize" ? nuance(cfg.topCol, .76) : cfg.topCol);
+    const manche = cfg.veste || cfg.mancheCol || (cfg.top === "chasuble" ? cfg.topAcc : cfg.top === "patchwork" ? CARRES[0] : null) || (cfg.top === "oversize" ? nuance(cfg.topCol, .76) : cfg.topCol);
     [-1, 1].forEach((s, k) => {
       const large = cfg.top === "hoodie" || cfg.top === "manteau" || !!cfg.manches || !!cfg.veste;
-      const M4 = { oversize: [.11, .15, .17, .1], chasuble: [.08, .082, .072, .062] }[cfg.top];
+      const M4 = { oversize: [.11, .15, .17, .1], chasuble: [.08, .082, .072, .062], patchwork: [.085, .09, .1, .072] }[cfg.top];
       S.surOs(BRAS[k], q => {
         q.grain = large ? .08 : .25;
         if (M4) q.tube([[0, .08, 0, .05], [0, .02, 0, M4[0]], [0, -L1 * .55, 0, M4[1]], [0, -L1 - .03, 0, M4[1]]], 10, manche);
@@ -970,7 +982,9 @@ window.ChibiPieces = (() => {
           q.tube([[0, 0, 0, .09], [0, -L2 * .55, 0, .13], [0, -L2 - .02, -.03, .22, .7]], 12, manche);
           q.tube([[0, -L2 + .03, -.027, .216, .7], [0, -L2 - .05, -.035, .235, .7]], 12, cfg.topAcc);
         } else if (M4) {
-          q.tube([[0, .02, 0, M4[1]], [0, -L2 * .6, 0, M4[2]], [0, -L2 - .02, 0, M4[2] * .9]], 10, manche);
+          const T = [[.02, M4[1]], [-L2 * .3, (M4[1] + M4[2]) / 2], [-L2 * .6, M4[2]], [-L2 - .02, M4[2] * .9]];
+          if (cfg.top === "patchwork") for (let i = 0; i < 3; i++) q.tube([[0, T[i][0], 0, T[i][1]], [0, T[i + 1][0], 0, T[i + 1][1]]], 10, CARRES[(2 * i + (s > 0 ? 3 : 1)) % 5]);
+          else q.tube([[0, .02, 0, M4[1]], [0, -L2 * .6, 0, M4[2]], [0, -L2 - .02, 0, M4[2] * .9]], 10, manche);
           q.tube([[0, -L2 + .04, 0, M4[3] * 1.15], [0, -L2 - .05, 0, M4[3]]], 9, cfg.topAcc);
         } else if (large) {
           q.boule(0, 0, 0, .09, .09, .09, manche, { n: 12, m: 6 });
@@ -2030,6 +2044,10 @@ window.ChibiPieces = (() => {
       q.eclat = 1.04;
       crane(q, cfg);
       q.visage = null; q.eclat = 1;
+      if (cfg.barrette === "etoile" && (!cfg.hat || cfg.hat === "rien")) for (const [x, y, z, r] of [[-.43, .3, .62, .11], [.47, .16, .6, .075]]) {
+        const P = Array.from({ length: 10 }, (_, i) => { const t = i / 10 * TAU, k = i % 2 ? r * .45 : r; return [x + Math.sin(t) * k, Y_TETE + y + Math.cos(t) * k, z]; });
+        P.forEach((p, i) => q.tri([x, Y_TETE + y, z + .04], P[(i + 1) % 10], p, "#FFF8D8", { uni: 1 }));
+      }
       /* le chapeau d'abord : les cheveux ont besoin de connaître son bord */
       q.bordure = null;
       if (cfg.hat && cfg.hat !== "rien") { const d = q.detail; q.detail = .5; chapeau(q, cfg); q.detail = d; }
@@ -2116,6 +2134,12 @@ window.ChibiPieces = (() => {
   }
 
   const PRESETS = [
+    {
+      nom: "Tournesol", skin: "#FBD8C0", expr: "mi_clos", eyeCol: "#A87888", bouche: "petite", hat: "rien", corps: .1,
+      hair: "plumeau", hairCol: "#8CB4C4", barrette: "etoile", hatMain: "#8CB4C4", hatAcc: "#F6F1EA", top: "patchwork", topCol: "#BEE8CC", topAcc: "#F6F1EA", beltCol: "#F6F1EA",
+      bottom: "short", botCol: "#F9C8D8", hands: "nues", handCol: "#FBD8C0", pose: "repos", timidite: .6,
+      chaussure: "", shoeMain: "#F29AB8", shoeSole: "#F6F1EA", shoeBot: "#F6F1EA", shoeSide: "#F9C8D8", shoeTongue: "#F6F1EA", sock: "#F6F1EA", cuff: "#F6F1EA", lacet: "#FFFFFF"
+    },
     {
       nom: "Vichy Lune", skin: "#F0C6A8", expr: "mi_clos", eyeCol: "#6A4A3C", bouche: "petite", hat: "rien", corps: .1,
       hair: "plumeau", hairCol: "#E8E4F4", hatMain: "#8FA8D8", hatAcc: "#F6F1EA", hatBot: "#3C3648", top: "chasuble", topCol: "#8FA8D8", topAcc: "#3C3648", beltCol: "#C4544C",
@@ -2359,7 +2383,7 @@ window.ChibiPieces = (() => {
     genre: [["","Femme"],["homme","Homme"]],
     expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"],["mi_clos","Mi-clos"],["fache","Fâché"],["triste","Larme"],["larmes","T_T"],["joyeux","^^"],["clin","Clin d'oeil"],["etoile","Étoiles"],["coeur","Coeurs"],["chat","Pupilles de chat"],["spirale","Spirales"]],
     bouche: [["","Selon les yeux"],["trait","Moue plate"],["petite","Petite"],["sourire","Sourire"],["rire","Grand rire"],["chat",":3"],["langue","Langue"],["moue","Boudeuse"],["o","O"],["vague","Vague"],["crie","Cri"],["croc","Crocs"]],
-    top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"],["manteau","Manteau long"],["tshirt","T-shirt"],["cape","Cape"],["oversize","Sweat oversize"],["chasuble","Chasuble vichy"],],
+    top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"],["manteau","Manteau long"],["tshirt","T-shirt"],["cape","Cape"],["oversize","Sweat oversize"],["patchwork","Robe patchwork"],["chasuble","Chasuble vichy"],],
     bottom: [["short","Mini-short"],["jupe","Mini-jupe"],["volants","Jupe à volants"],["large","Pantalon large"],["evase","Pantalon évasé"],["bermuda","Bermuda"],["cargo","Cargo"],["baggy","Baggy"]],
     cou: [["","Rien"],["echarpe","Écharpe"],["collier","Collier"],["montant","Col montant"],["pelerine","Pèlerine"],["marin","Col marin"]],
     oreilles: [["pointues","Pointues"],["rondes","Arrondies"],["petites","Petites"]],
