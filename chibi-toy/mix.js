@@ -80,6 +80,15 @@ globalThis.ChibiMix = (() => {
     if (!cfg.cou && r() < .07) { cfg.cou = "marin"; cfg.couCol = haut.c[2]; cfg.couAcc = F.creme.c[0]; }
     /* la jupe longue ne va qu'avec les poses debout, jambes serrées */
     if (cfg.bottom === "jupe" && ["a", "coucou", "sac", "telephone", "croises", "repos", "hanche", "timide", "sage"].includes(cfg.pose) && !cfg.cuissardes && r() < .45) cfg.bottom = "longue";
+    /* un tirage sur trois est un garçon : coupes courtes, ni robe ni jupe */
+    if (r() < .35) {
+      cfg.genre = "homme";
+      cfg.hair = poids([["court", 24], ["pics", 20], ["rideau", 18], ["bouclettes", 16], ["chignon", 10], ["carre", 6], ["ebouriffe", 6]]);
+      if (["robe", "crop"].includes(cfg.top)) { cfg.top = poids([["tshirt", 65], ["hoodie", 35]]); delete cfg.sansManches; }
+      if (["jupe", "volants", "longue", "evase"].includes(cfg.bottom)) cfg.bottom = poids([["short", 20], ["bermuda", 40], ["cargo", 25], ["large", 15]]);
+      delete cfg.boucle; delete cfg.cuissardes;
+      if (cfg.chaussure === "babies") cfg.chaussure = "bottine";
+    }
     if (r() < .4) cfg.bouche = un(["trait", "petite", "sourire", "rire", "chat", "langue", "moue", "o", "vague", "croc"]);
     const pantalon = cfg.bottom === "large" || cfg.bottom === "evase";
     /* jambes : chaussette en accordéon le plus souvent, sinon bottes ou bas (le pantalon large couvre tout) */
