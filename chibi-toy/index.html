@@ -60,7 +60,7 @@
     box-shadow: 0 0 16px rgba(130, 220, 255, 0.28);
   }
 
-  /* Mode Galerie (12 figurines low-poly) */
+  /* Mode Galerie */
   #view-galerie {
     max-width: 1160px; width: 100%; margin: 20px auto; padding: 0 20px 44px;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
@@ -124,7 +124,7 @@
 <header>
   <div class="brand-row">
     <a class="btn" href="../index.html">← Synapse</a>
-    <h1>Chibi-Toy 3D <span>12 figurines low-poly</span></h1>
+    <h1>Chibi-Toy 3D <span><b id="nb-figurines"></b> figurines low-poly</span></h1>
   </div>
   <div class="nav">
     <button id="btn-galerie" class="active">Galerie (12)</button>
@@ -175,7 +175,6 @@
   let spinning = false;
   let cur = { ...PRESETS[0] };
   let studioApp = null;
-  const galApps = [];
 
   const toast = msg => {
     const el = document.getElementById("toast");
@@ -190,24 +189,46 @@
     btnCrt.textContent = crt ? "CRT · On" : "CRT";
   }
 
-  /* Monte la galerie des 12 figurines */
+  /* Galerie : le navigateur ne garde qu'une quinzaine de contextes 3D, donc un seul, caché, dessine
+     chaque vignette quand elle arrive à l'écran */
+  const atelier = document.createElement("canvas");
+  atelier.style.cssText = "position:fixed;left:-9999px;top:0";
+  document.body.appendChild(atelier);
+  let peintre = null;
+  const aPeindre = new Set();
+  function peindre() {
+    const cv = aPeindre.values().next().value;
+    if (!cv) return;
+    aPeindre.delete(cv);
+    const idx = +cv.dataset.idx, yaw = idx % 2 === 0 ? 0.16 : -0.14;
+    atelier.style.width = cv.clientWidth + "px"; atelier.style.height = cv.clientHeight + "px";
+    if (!peintre) peintre = ChibiMoteur.mount(atelier, { config: PRESETS[idx], yaw, pitch: 0.13, static: true, interactive: false });
+    else { peintre.setConfig(PRESETS[idx]); peintre.setYaw(yaw); }
+    peintre.renderNow(0);
+    cv.width = atelier.width; cv.height = atelier.height;
+    cv.getContext("2d").drawImage(atelier, 0, 0);
+    if (aPeindre.size) requestAnimationFrame(peindre);
+  }
+  const guet = new IntersectionObserver(vues => {
+    const avant = aPeindre.size;
+    for (const v of vues) if (v.isIntersecting) { aPeindre.add(v.target); guet.unobserve(v.target); }
+    if (!avant && aPeindre.size) requestAnimationFrame(peindre);
+  }, { rootMargin: "200px" });
   PRESETS.forEach((p, idx) => {
     const card = document.createElement("div");
     card.className = "g-card";
     const cv = document.createElement("canvas");
-    cv.width = 520; cv.height = 540;
+    cv.dataset.idx = idx;
     const nm = document.createElement("div");
     nm.className = "name";
     nm.textContent = p.nom;
     card.append(cv, nm);
     viewGal.appendChild(card);
-
-    const app = ChibiMoteur.mount(cv, {
-      config: p, yaw: idx % 2 === 0 ? 0.16 : -0.14, pitch: 0.13, static: isStatic, interactive: false
-    });
-    galApps.push(app);
+    guet.observe(cv);
     card.addEventListener("click", () => { cur = { ...p }; openStudio(); });
   });
+  document.getElementById("nb-figurines").textContent = PRESETS.length;
+  btnGal.textContent = `Galerie (${PRESETS.length})`;
 
   function setMode(mode) {
     viewGal.style.display = mode === "gal" ? "grid" : "none";
