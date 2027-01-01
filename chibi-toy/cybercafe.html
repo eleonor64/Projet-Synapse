@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cybercafé -aurore cybercafe-</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F6F1EA; color: #3F3B52; font: 14px/1.4 ui-rounded, system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; }
+  h1 { font-size: 18px; margin: 0 auto 0 0; }
+  h1 small { font-weight: 400; opacity: .65; margin-left: 6px; }
+  button, a.btn { font: inherit; color: inherit; background: #fff; border: 1px solid #E0D8D0; border-radius: 99px; padding: 6px 13px; cursor: pointer; text-decoration: none; }
+  button.on, button.primary { background: #3F3B52; color: #fff; border-color: #3F3B52; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 520px); gap: 16px; padding: 0 16px 24px; align-items: start; }
+  #grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .carte { padding: 0 0 6px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+  .carte img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  .carte.on { outline: 3px solid #5FAFB4; background: #fff; color: inherit; }
+  aside { position: sticky; top: 10px; background: #fff; border-radius: 20px; padding: 10px; }
+  aside canvas { width: 100%; height: min(520px, 62vh); display: block; cursor: grab; }
+  aside .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } aside { order: -1; position: static; } aside canvas { height: 340px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cybercafé <small id="compte"></small></h1>
+  <a class="btn" href="index.html">← Chibi-Toy</a>
+  <a class="btn" href="cybercafe-personnages.html">Personnages</a>
+  <a class="btn" href="../ui/cybercafe/index.html">Interfaces</a>
+  <button id="zip-cat">Catégorie en .zip</button>
+  <button id="zip-tout" class="primary">Tout en .zip (Godot)</button>
+</header>
+<nav id="onglets"></nav>
+<main>
+  <div id="grille"></div>
+  <aside>
+    <canvas id="grand"></canvas>
+    <div><strong id="nom"></strong> <span id="infos"></span></div>
+    <div class="actions">
+      <button id="tourne">↻ Rotation</button>
+      <button id="png">PNG</button>
+      <button id="glb" class="primary">.GLB</button>
+    </div>
+  </aside>
+</main>
+<script src="moteur.js?v=205"></script>
+<script src="cybercafe.js?v=1"></script>
+<script>
+(() => {
+  const A = ChibiCafe, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
+  const tous = Object.values(A.CATALOG).flatMap(c => c.items);
+  let cat = A.CATALOG[Q.get("cat")] ? Q.get("cat") : "postes", objet = tous.find(i => i.id === Q.get("item"))?.id, grand = null, tourne = false;
+  if (objet) cat = Object.keys(A.CATALOG).find(k => A.CATALOG[k].items.some(i => i.id === objet));
+  else objet = A.CATALOG[cat].items[0].id;
+  $("compte").textContent = tous.length + " objets -aurore cybercafe-";
+
+  /* une seule vue sert à photographier toutes les vignettes : les navigateurs limitent le nombre de contextes WebGL */
+  const studio = document.createElement("canvas");
+  studio.style.cssText = "position:fixed;left:-999px;top:0;width:150px;height:150px";
+  document.body.appendChild(studio);
+  let photo = null, file = [], minuterie = 0;
+  const vignettes = new Map();
+  function photographier() {
+    const suivant = file.shift();
+    if (!suivant) return;
+    const [id, img] = suivant;
+    if (!vignettes.has(id)) {
+      const config = { objet: id };
+      if (photo) photo.setConfig(config);
+      else photo = ChibiMoteur.mount(studio, { config, fabrique: A.figurine, yaw: .55, pitch: .36, cadrage: 5.4, static: true, interactive: false });
+      photo.renderNow(0);
+      vignettes.set(id, studio.toDataURL());
+    }
+    img.src = vignettes.get(id);
+    minuterie = setTimeout(photographier, 0);
+  }
+
+  function choisir(id) {
+    objet = id;
+    const config = { objet: id };
+    if (grand) grand.setConfig(config);
+    else grand = ChibiMoteur.mount($("grand"), { config, fabrique: A.figurine, yaw: .55, pitch: .36, cadrage: 5.6, allowZoom: true });
+    const it = tous.find(i => i.id === id), i = A.figurine(config).infos;
+    $("nom").textContent = it.nom;
+    $("infos").textContent = `· ${i.tris} triangles${i.parties ? ` · ${i.parties} partie${i.parties > 1 ? "s" : ""}` : ""}${i.anime ? " · animé" : ""}`;
+    document.querySelectorAll(".carte").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+    history.replaceState(null, "", "?item=" + id);
+  }
+  function afficher() {
+    $("onglets").innerHTML = "";
+    for (const [k, c] of Object.entries(A.CATALOG)) {
+      const b = document.createElement("button");
+      b.textContent = `${c.nom.replace(" -aurore cybercafe-", "")} (${c.items.length})`;
+      b.className = k === cat ? "on" : "";
+      b.onclick = () => { cat = k; afficher(); choisir(A.CATALOG[k].items[0].id); };
+      $("onglets").appendChild(b);
+    }
+    clearTimeout(minuterie); file = [];
+    $("grille").innerHTML = "";
+    for (const it of A.CATALOG[cat].items) {
+      const b = document.createElement("button"), img = document.createElement("img");
+      b.className = "carte" + (it.id === objet ? " on" : ""); b.dataset.id = it.id; img.alt = "";
+      b.append(img, document.createTextNode(it.nom));
+      b.onclick = () => choisir(it.id);
+      $("grille").appendChild(b);
+      file.push([it.id, img]);
+    }
+    photographier();
+  }
+
+  const donne = (blob, nom) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  $("glb").onclick = () => donne(new Blob([A.glb(objet)], { type: "model/gltf-binary" }), objet + ".glb");
+  $("png").onclick = () => { grand.renderNow(); $("grand").toBlob(b => donne(b, objet + ".png")); };
+  $("tourne").onclick = e => { tourne = !tourne; grand.setSpin(tourne); e.target.classList.toggle("on", tourne); };
+  const archive = (cats, nom) => donne(A.zip(cats.flatMap(k => A.CATALOG[k].items.map(it => [`cybercafe/${k}/${it.id}.glb`, A.glb(it.id)]))), nom);
+  $("zip-cat").onclick = () => archive([cat], `aurore_cybercafe_${cat}.zip`);
+  $("zip-tout").onclick = () => archive(Object.keys(A.CATALOG), "aurore_cybercafe.zip");
+
+  afficher();
+  choisir(objet);
+})();
+</script>
+</body>
+</html>

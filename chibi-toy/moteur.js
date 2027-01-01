@@ -156,7 +156,7 @@ window.ChibiMoteur = (() => {
 
   /* ── Shaders ── */
   /* aJ : la part de chaque sommet qui suit la jambe droite (os 7) ou gauche (os 8), pour les animations ; nulle sinon */
-  const SQUELETTE = `uniform mat4 uOs[10]; layout(location=5) in vec2 aJ; mat4 os(float k){ return uOs[int(k)] * (1. - aJ.x - aJ.y) + uOs[7] * aJ.x + uOs[8] * aJ.y; }`;
+  const SQUELETTE = `uniform mat4 uOs[48]; layout(location=5) in vec2 aJ; mat4 os(float k){ return uOs[int(k)] * (1. - aJ.x - aJ.y) + uOs[7] * aJ.x + uOs[8] * aJ.y; }`;
   const VS = `#version 300 es
   layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; layout(location=2) in vec2 aUv; layout(location=3) in float aOs; layout(location=4) in vec3 aNor;
   uniform mat4 uVP, uLum; ${SQUELETTE}
@@ -301,7 +301,7 @@ window.ChibiMoteur = (() => {
       const L = Math.round((canvas.clientWidth || 300) * dpr), H = Math.round((canvas.clientHeight || 340) * dpr);
       if (canvas.width !== L || canvas.height !== H) { canvas.width = L; canvas.height = H; }
       const etat = fig.anime(fige ? 0 : t);
-      const os = new Float32Array(160);
+      const os = new Float32Array(768);
       etat.os.forEach((m, i) => os.set(m, i * 16));
 
       gl.enable(gl.DEPTH_TEST);
@@ -320,7 +320,7 @@ window.ChibiMoteur = (() => {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       /* cadrage : toute la figurine, chapeau compris */
       const asp = L / H, fov = .36, haut = (opts.cadrage ?? 5.95) / zoom, dist = haut / 2 / Math.tan(fov / 2) / Math.min(1, asp / .78);
-      const cible = [0, opts.visee ?? 2.69, 0];
+      const cible = [0, fig.visee ?? opts.visee ?? 2.69, 0];
       const oeil = add(cible, mul([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], dist));
       const vp = M.mul(M.persp(fov, asp, .5, 80), M.vise(oeil, cible));
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, carte);

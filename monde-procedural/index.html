@@ -155,6 +155,10 @@
       <h2>Modèle procédural</h2>
       <div class="chips" id="item-list"></div>
     </div>
+    <div class="sec" id="sec-reglages" hidden>
+      <h2>Réglages du module</h2>
+      <div id="reglages"></div>
+    </div>
     <div class="sec">
       <h2>Graine (Seed)</h2>
       <div class="seed-row">
@@ -184,8 +188,8 @@
 <script src="maisons.js"></script>
 <script src="roches.js"></script>
 <script src="variations.js?v=2"></script>
-<script src="generateurs.js?v=15"></script>
-<script src="../chibi-toy/moteur.js?v=204"></script>
+<script src="generateurs.js?v=16"></script>
+<script src="../chibi-toy/moteur.js?v=205"></script>
 <script src="../chibi-toy/blender/chaussure.js?v=190"></script>
 <script src="../chibi-toy/pieces.js?v=249"></script>
 <script src="../chibi-toy/mix.js?v=28"></script>
@@ -206,6 +210,7 @@
 <script src="aurore-exterieur.js?v=1"></script>
 <script src="aurore-gachapon.js?v=1"></script>
 <script src="aurore-vides.js?v=1"></script>
+<script src="aurore-medieval.js?v=1"></script>
 <script>
 (() => {
   const { CATALOG, generate, modToOBJ } = MondeGenerateurs;
@@ -263,9 +268,31 @@
   });
   let gridApps = [];
 
+  /* les curseurs des modules réglables (murs, tour) : leurs valeurs suivent d'un module à l'autre */
+  const valeurs = {};
+  for (const [k, v] of params) if (["longueur", "arrondi", "rayon", "hauteur"].includes(k)) valeurs[k] = +v;
+  const reglages = () => Object.fromEntries((curItem.fn.reglages || []).map(g => [g.id, valeurs[g.id] ?? g.defaut]));
+  let affiche = null;
+  function curseurs() {
+    if (affiche === curItem) return;
+    affiche = curItem;
+    const liste = curItem.fn.reglages || [], boite = document.getElementById("reglages");
+    document.getElementById("sec-reglages").hidden = !liste.length;
+    boite.innerHTML = "";
+    for (const g of liste) {
+      const l = document.createElement("label"), t = document.createElement("span"), i = document.createElement("input");
+      l.style.cssText = "display:grid;gap:2px;margin-bottom:8px;font-size:12px";
+      Object.assign(i, { type: "range", min: g.min, max: g.max, step: g.pas, value: reglages()[g.id] });
+      const dire = () => { t.textContent = `${g.nom} : ${i.value}`; };
+      i.oninput = () => { valeurs[g.id] = +i.value; dire(); rebuildStudio(); };
+      dire(); l.append(t, i); boite.appendChild(l);
+    }
+  }
+
   function rebuildStudio() {
-    curMod = generate(curItem, seed);
-    const a = generate(curItem, seed, { parties: true });
+    curseurs();
+    curMod = generate(curItem, seed, { reglages: reglages() });
+    const a = generate(curItem, seed, { parties: true, reglages: reglages() });
     studioCv.className = amb === "jour" ? "" : amb;
     studioApp.regle({ ...AMBS[amb], tourne: spinning ? 0.32 : 0, vie: a.parties.some(p => p.duree) ? () => true : null });
     studioApp.charge(curMod);
@@ -303,7 +330,7 @@
     CATALOG[curCat].items.forEach((it, idx) => {
       const card = document.createElement("div"); card.className = "g-card";
       const cv = document.createElement("canvas");
-      const m = generate(it, seed + idx * 7);
+      const m = generate(it, seed + idx * 7, { reglages: it.fn.reglages && Object.fromEntries(it.fn.reglages.map(g => [g.id, valeurs[g.id] ?? g.defaut])) });
       const lbl = document.createElement("div"); lbl.className = "lbl";
       lbl.innerHTML = `${it.nom} <span>${Math.round(m.tris)} tris</span>`;
       card.append(cv, lbl);
@@ -358,8 +385,8 @@
 
   document.getElementById("btn-glb").onclick = () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([Aurore.glb(generate(curItem, seed, { parties: true }), curItem.id)], { type: "model/gltf-binary" }));
-    a.download = `${curItem.id}_seed${seed}.glb`;
+    a.href = URL.createObjectURL(new Blob([Aurore.glb(generate(curItem, seed, { parties: true, reglages: reglages() }), curItem.id)], { type: "model/gltf-binary" }));
+    a.download = `${curItem.id}_seed${seed}${Object.values(reglages()).map(v => "_" + v).join("")}.glb`;
     a.click();
   };
 
