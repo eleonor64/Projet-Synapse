@@ -318,8 +318,8 @@ window.ChibiMoteur = (() => {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       /* cadrage : toute la figurine, chapeau compris */
-      const asp = L / H, fov = .36, haut = 5.95 / zoom, dist = haut / 2 / Math.tan(fov / 2) / Math.min(1, asp / .78);
-      const cible = [0, 2.69, 0];
+      const asp = L / H, fov = .36, haut = (opts.cadrage ?? 5.95) / zoom, dist = haut / 2 / Math.tan(fov / 2) / Math.min(1, asp / .78);
+      const cible = [0, opts.visee ?? 2.69, 0];
       const oeil = add(cible, mul([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], dist));
       const vp = M.mul(M.persp(fov, asp, .5, 80), M.vise(oeil, cible));
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, carte);

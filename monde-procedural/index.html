@@ -147,7 +147,7 @@
   </div>
   <aside>
     <div class="sec">
-      <h2>Catégories (6)</h2>
+      <h2 id="titre-cat">Catégories</h2>
       <div class="chips" id="cat-tabs"></div>
     </div>
     <div class="sec">
@@ -182,8 +182,25 @@
 <script src="../modeles-3d/ds/moteur.js"></script>
 <script src="maisons.js"></script>
 <script src="roches.js"></script>
-<script src="variations.js?v=1"></script>
+<script src="variations.js?v=2"></script>
 <script src="generateurs.js?v=14"></script>
+<script src="../chibi-toy/moteur.js?v=203"></script>
+<script src="../chibi-toy/blender/chaussure.js?v=190"></script>
+<script src="../chibi-toy/pieces.js?v=248"></script>
+<script src="../chibi-toy/mix.js?v=28"></script>
+<script src="aurore-commun.js?v=2"></script>
+<script src="aurore-nature.js?v=1"></script>
+<script src="aurore-engins.js?v=2"></script>
+<script src="aurore-machines.js?v=2"></script>
+<script src="aurore-maisons.js?v=3"></script>
+<script src="aurore-grand.js?v=1"></script>
+<script src="aurore-lieux.js?v=2"></script>
+<script src="aurore-champs.js?v=1"></script>
+<script src="aurore-bestioles.js?v=2"></script>
+<script src="aurore-courses.js?v=3"></script>
+<script src="aurore-creatures.js?v=1"></script>
+<script src="aurore-cultures.js?v=2"></script>
+<script src="aurore-marche.js?v=2"></script>
 <script>
 (() => {
   const { CATALOG, generate, modToOBJ } = MondeGenerateurs;
@@ -252,6 +269,7 @@
   }
 
   function renderUI() {
+    document.getElementById("titre-cat").textContent = `Catégories (${Object.keys(CATALOG).length})`;
     const ct = document.getElementById("cat-tabs"); ct.innerHTML = "";
     Object.entries(CATALOG).forEach(([k, c]) => {
       const b = document.createElement("button");

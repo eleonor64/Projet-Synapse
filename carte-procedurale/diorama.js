@@ -128,15 +128,16 @@ window.Diorama = (() => {
     /* champs à l'ouest, au premier plan */
     const champs = [];
     let c = 0;
-    for (const [i, j, w, d] of [[1, 22, 5, 3], [1, 26, 5, 3], [13, 23, 4, 4], [1, 15, 2, 3], [6, 24, 2, 4]]) {
-      let ok = libre(i, j, w, d);
-      if (!ok) continue;
-      prend(i, j, w, d); champs.push({ i, j, w, d, k: c % 2 }); c++;
-      for (let y = j; y < j + d; y++) for (let u = i; u < i + w; u++) T[id(u, y)] = "champ";
-    }
-
     let verger = null;
     for (const [i, j, w, d] of [[13, 23, 6, 4], [13, 24, 4, 4], [1, 22, 6, 4], [24, 22, 4, 6], [21, 14, 4, 4], [1, 14, 2, 4]]) if (!verger && libre(i, j, w, d)) { verger = { i, j, w, d }; prend(i, j, w, d); }
+    /* les plus grands rectangles libres d'abord : trois champs au plus */
+    for (const [w, d] of [[9, 7], [8, 6], [7, 6], [7, 5], [6, 5], [6, 4], [5, 4], [5, 3], [4, 3]])
+      for (let j = N - 1 - d; j >= 9 && champs.length < 3; j--) for (let i = 1; i < N - w && champs.length < 3; i++) {
+        if (!libre(i, j, w, d)) continue;
+        prend(i, j, w, d); champs.push({ i, j, w, d, k: c % 2 }); c++;
+        for (let y = j; y < j + d; y++) for (let u = i; u < i + w; u++) T[id(u, y)] = "champ";
+      }
+
     const meules = [];
     for (const [i, j] of [[18, 26], [7, 23], [26, 14], [14, 27], [1, 19], [27, 23], [12, 15]]) if (meules.length < 3 && libre(i, j, 2, 2)) { meules.push([i, j]); prend(i, j, 2, 2); }
 

@@ -2194,6 +2194,7 @@ window.ChibiPieces = (() => {
     bras(S, cfg, P);
     S.surOs(TETE, q => {
       if (nu) { crane(q, cfg); return; }
+      if (cfg.vitrine) { crane(q, cfg); if (cfg.hat && cfg.hat !== "rien") { const d = q.detail; q.detail = .5; chapeau(q, cfg); q.detail = d; } return; }
       q.visage = { x0: -.56, x1: .56, y0: Y_TETE - .56, y1: Y_TETE + .56, z: .24 };
       q.eclat = 1.04;
       crane(q, cfg);
