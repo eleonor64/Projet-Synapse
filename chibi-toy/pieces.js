@@ -19,20 +19,20 @@ window.ChibiPieces = (() => {
     const disque = (x, y, rx, ry, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); };
     /* joues */
     for (const s of [-1, 1]) {
-      const x = X(s * .33), y = Y(-.22), r = g.createRadialGradient(x, y, 2, x, y, 46);
+      const x = X(s * .33), y = Y(-.175), r = g.createRadialGradient(x, y, 2, x, y, 46);
       r.addColorStop(0, "rgba(232,104,112,.18)"); r.addColorStop(1, "rgba(232,104,112,0)");
       disque(x, y, 46, 46, r);
     }
     for (const s of [-1, 1]) {
-      const cx = X(s * .26), cy = Y(-.09);
-      const p = (dx, dy) => [cx + dx * s * 1.28, cy + dy * 1.85];   /* dx positif : vers l'extérieur */
+      const cx = X(s * .26), cy = Y(-.04);
+      const p = (dx, dy) => [cx + dx * s * 1.38, cy + dy * 1.94];   /* dx positif : vers l'extérieur */
       if (expr === "blase" || expr === "kawaii") {
         const grand = expr === "kawaii", haut = grand ? -20 : 9;
         if (!grand) forme("rgba(228,130,56,.4)", [p(-52, haut + 4), p(-18, haut - 36), p(14, haut - 42), p(46, haut - 34), p(68, haut + 4)]);
         const blanc = [p(-52, haut + 10), p(-20, haut), p(32, haut - 2), p(56, haut + 6), p(54, 24), p(40, 42), p(18, 54), p(-8, 56), p(-30, 48), p(-46, 30)];
         g.save(); forme("#FBF4EC", blanc); g.clip();
         const ix = cx + (grand ? 5 : -5) * s;
-        disque(ix, cy + 14, 48, grand ? 58 : 64, nuance(iris, .46));
+        disque(ix, cy + 14, 55, grand ? 58 : 64, nuance(iris, .46));
         disque(ix, cy + 32, 40, 37, nuance(iris, .78));
         disque(ix, cy + 51, 27, 12, nuance(iris, 1.18));
         disque(ix, cy + 22, 15, 20, grand ? "#140C0C" : nuance(iris, .36));
@@ -43,7 +43,8 @@ window.ChibiPieces = (() => {
         g.restore();
         /* paupière épaisse, pointe vers l'extérieur et trois cils dessous */
         forme(encre, [p(-55, haut + 3), p(-38, haut - 6), p(42, haut - 7), p(60, haut - 3), p(55, haut + 13), p(44, haut + 7), p(-38, haut + 7), p(-52, haut + 13)]);
-        for (const [x, y, dx, dy] of [[14, 54, 1, 15], [31, 50, 5, 14], [45, 42, 8, 12]]) trait([p(x, y), p(x + dx, y + dy)], 10);
+        trait([p(18, 52), p(52, 25)], 5);
+        for (const [x, y, dx, dy] of [[19, 51, 1, 9], [34, 42, 3, 9], [47, 31, 5, 8]]) trait([p(x, y), p(x + dx, y + dy)], 11);
         trait([p(-30, 52), p(10, 59)], 4, "rgba(36,23,24,.45)");
       } else if (expr === "clos") {
         g.fillStyle = "rgba(228,130,56,.7)"; g.beginPath(); g.moveTo(...p(-54, 12)); g.quadraticCurveTo(...p(0, -92), ...p(66, 6)); g.quadraticCurveTo(...p(4, 52), ...p(-54, 12)); g.fill();
@@ -56,8 +57,8 @@ window.ChibiPieces = (() => {
         trait([p(46, -30), p(-34, 6), p(44, 40)], 19);
       }
     }
-    trait([[X(-.008), Y(-.215)], [X(.012), Y(-.228)]], 7, "rgba(96,40,30,.3)");
-    const my = Y(-.315);
+    trait([[X(-.008), Y(-.17)], [X(.012), Y(-.183)]], 7, "rgba(96,40,30,.3)");
+    const my = Y(-.27);
     g.save(); g.translate(256, my); g.scale(1.05, 1.05); g.translate(-256, -my);
     if (expr === "xd") trait([[236, my + 4], [248, my - 3], [258, my + 5], [268, my - 3], [278, my + 3]], 7);
     else if (expr === "xd_open") { disque(256, my + 6, 19, 17, encre); disque(256, my + 13, 11, 7, "#D8686C"); }
@@ -90,8 +91,8 @@ window.ChibiPieces = (() => {
       for (const m of [-1, 1]) q.tube([[m * -.17, y - .04, z - .02, .019], [0, y + .004 * m, z + .036, .019], [m * .17, y + .045, z - .02, .019]], 5, C.lacet, { o: { uni: 1 } });
     }
     /* patte plate : du pied de la languette vers l'arrière, rivet blanc */
-    q.tube([[s * .19, .73, .14, .045, .3], [s * .245, .69, .05, .05, .22], [s * .255, .655, -.06, .045, .22]], 6, C.col);
-    q.boule(s * .265, .655, -.05, .022, .022, .022, BLANC, { n: 7, m: 4 });
+    q.tube([[s * .17, .74, .13, .06, .3], [s * .215, .69, .07, .065, .22], [s * .22, .64, .02, .065, .22]], 6, C.col);
+    q.boule(s * .232, .65, .02, .022, .022, .022, BLANC, { n: 7, m: 4 });
     q.grain = 1;
   }
   /* haut de chaussette : réglages ajustés en boucle sur la vidéo (globalThis.REV les remplace pendant l'ajustement) */
@@ -473,7 +474,7 @@ window.ChibiPieces = (() => {
     if (st === "carre") {
       /* coque pleine qui enveloppe la tête jusqu'au menton, pointes au bord */
       q.grain = .3;
-      coque(q, Array.from({ length: 11 }, (_, i) => [95 + i * 17, i % 2 ? -.44 : -.54]),
+      coque(q, Array.from({ length: 11 }, (_, i) => [80 + i * 20, i % 2 ? -.44 : -.54]),
         [[.4, .5, .46], [.12, .58, .56], [-.2, .62, .65], [null, .56, .62]], c, .13);
       for (const s of [-1, 1]) lame(q, [[s * .52, .26, .12, .11, .06], [s * .58, -.16, .15, .115, .055], [s * .47, -.54, .18, .004, .004]], c);
     }
@@ -834,7 +835,8 @@ window.ChibiPieces = (() => {
       const corps = M.chaine(M.t(0, saut, 0), M.t(0, 1.1, 0), M.rz((P.penche || 0) * .5 + (t ? Math.sin(t * 1.3) * .014 : 0)), M.s(1 + secousse * .5, 1 - secousse + rebond * .4, 1 + secousse * .5), M.t(0, -1.1, 0));
       /* les jambes ne s'écrasent pas : le corps ne fait que se balancer */
       const os = [M.t(0, saut, 0)];
-      os[TETE] = M.chaine(corps, M.t(0, HC, 0), M.t(0, 2.55 + rebond, 0), M.rz((P.penche || 0) + (graine % 2 ? .09 : -.09) + (t ? Math.sin(t * .9) * .05 : 0)), M.rx(t ? Math.sin(t * .7) * .035 : 0), M.t(0, -2.55, 0));
+      const R = globalThis.TETE_ROT || [0, 0, 0];   /* réglé seulement par le calage sur la vidéo */
+      os[TETE] = M.chaine(corps, M.t(0, HC, 0), M.t(0, 2.55 + rebond, 0), M.ry(R[0]), M.rx(R[1]), M.rz(R[2] + (P.penche || 0) + (graine % 2 ? .09 : -.09) + (t ? Math.sin(t * .9) * .05 : 0)), M.rx(t ? Math.sin(t * .7) * .035 : 0), M.t(0, -2.55, 0));
       [-1, 1].forEach((s, k) => {
         const a = mele(cote(k, avant), cote(k, i), m);
         const gros = cfg.hands === "moufles" && !cfg.pads && cfg.moufle !== "douce";
