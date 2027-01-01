@@ -133,11 +133,11 @@ window.MondeGenerateurs = (() => {
     fleur(m, 1.25, .04, .9, K.rose); fleur(m, 1.08, .04, 1.02, K.papier, .8);
     for (let i = 0; i < 3; i++) m.peint("#CFC8BE", "pierre").boite((r() - .5) * .16 + (type === "echoppe" ? -.38 : type === "longue" ? -.47 : 0), .02, 1.2 + i * .2, .28, .03, .16);
   };
-  const maison_bois = batie("chaumiere", ["bocage", "sakura"]);
+  const maison_bois = batie("chaumiere", ["bocage", "sakura", "gothique"]);
   const maison_pierre = batie("haute", ["gothique", "bocage"]);
   const maison_marbre = batie("chaumiere", ["med"]);
-  const maison_longue = batie("longue", ["bocage", "med", "sakura"]);
-  const maison_echoppe = batie("echoppe", ["med", "bocage", "gothique"]);
+  const maison_longue = batie("longue", ["bocage", "med", "sakura", "gothique"]);
+  const maison_echoppe = batie("echoppe", ["med", "bocage", "gothique", "sakura"]);
   const maison_chalet = batie("longue", ["alpin"]);
 
   /* 1D. Château fort (3 archétypes par graine : Forteresse carrée / Citadelle à donjon cylindrique / Château Renaissance) */
@@ -1122,7 +1122,9 @@ window.MondeGenerateurs = (() => {
   function generate(item, seed, opts = {}) {
     const m = new DS.Mod();
     m._sansMotte = !!opts.sansMotte;
-    item.fn(m, seed);
+    const cat = Object.keys(CATALOG).find(k => CATALOG[k].items.includes(item));
+    if (window.Variations && cat) m.variante = Variations.construit(m, item, cat, seed);
+    else item.fn(m, seed);
     m.fini();
     return m;
   }

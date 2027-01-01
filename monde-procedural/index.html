@@ -182,7 +182,8 @@
 <script src="../modeles-3d/ds/moteur.js"></script>
 <script src="maisons.js"></script>
 <script src="roches.js"></script>
-<script src="generateurs.js?v=13"></script>
+<script src="variations.js?v=1"></script>
+<script src="generateurs.js?v=14"></script>
 <script>
 (() => {
   const { CATALOG, generate, modToOBJ } = MondeGenerateurs;
@@ -246,7 +247,7 @@
     studioApp.regle({ ...AMBS[amb], tourne: spinning ? 0.32 : 0 });
     studioApp.charge(curMod);
     studioApp.rendu();
-    document.getElementById("m-name").textContent = `${curItem.nom} · Seed #${seed}`;
+    document.getElementById("m-name").textContent = `${curItem.nom} · Seed #${seed}${curMod.variante ? " · " + curMod.variante : ""}`;
     document.getElementById("m-tris").textContent = `${Math.round(curMod.tris)} triangles · AO 3D cuite`;
   }
 
