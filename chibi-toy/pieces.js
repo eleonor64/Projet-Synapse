@@ -241,7 +241,7 @@ window.ChibiPieces = (() => {
   /* haut de chaussette : réglages ajustés en boucle sur la vidéo (globalThis.REV les remplace pendant l'ajustement) */
   const REV = { tk: 1.0919, tface: 1.1128, tcote: 0.9166, tbord: 1.0057, bascule: 20.4893, y0: 0.9863, h1: 0.0078, h2: 0.0605, h3: 0.167, r0: 0.1575, r1: 0.2469, r2: 0.2929, r3: 0.2791, bord: 0.0332, dx: 0.0013, tilt: 0.0288, lift: 0.0419, ventre: -0.0197, devant: 1.0378, derriere: 0.8159, a0: -68.2641, a1: -45.3493, a2: 35.5483, a3: 70.6465, a4: 117.7215, a5: 142, a6: 168.2826, a7: 193.2766, l0: 0.034, l1: 0.03, f0y: 0.9669, f0r: 0.236, f0x: 0.0767, f1y: 0.8764, f1r: 0.3194, f1x: 0.1047, f2y: 0.8311, f2r: 0.3469, fph: 0.2651, finc: 0.0117, fch: 0.0242, ty: 0 };
   /* axe de la jambe : une droite de la hanche à la cheville, partagée par la peau et la chaussette */
-  const axe = y => .29 + (1.1 - y) * .13;
+  const axe = y => .31 + (1.1 - y) * .065;
   function chaussette(q, cfg, s, h, av) {
     const c = cfg.sock, k = cfg.cuff || nuance(c, 1.3), N = 8;
     /* un anneau : hauteur, rayon, décalage des facettes, inclinaison, déport vers l'extérieur,
@@ -427,7 +427,7 @@ window.ChibiPieces = (() => {
     const C = cfg.carrure || 1;
     for (const s of [-1, 1]) {
       /* [écart, avancée, pointe du pied, ouverture de hanche] */
-      const [ecart = 0, avance = 0, pied = 0, ouvre = 0, pli = 0] = pose.jambes?.[s < 0 ? 0 : 1] || [], hanche = [s * .19, 1.8 + H, 0], avant0 = q.mat;
+      const [ecart = 0, avance = 0, pied = 0, ouvre = 0, pli = 0] = pose.jambes?.[s < 0 ? 0 : 1] || [], hanche = [s * .22, 1.8 + H, 0], avant0 = q.mat;
       const hanches = M.chaine(M.t(...hanche), M.ry(s * ouvre), M.rz(s * (pose.assis || pose.bas > 0 || ecart < 0 ? ecart * .35 : ecart * .3)), M.rx(-avance), M.t(-hanche[0], -hanche[1], 0));
       const h = pose.levee === s ? .3 : 0, av = h ? .28 : 0;
       /* la jambe s'évase vers le bas : on écarte tout ce qui l'habille de son axe, sans toucher à la chaussure.
@@ -444,7 +444,7 @@ window.ChibiPieces = (() => {
         plier = p => { const r = genou(p); return p[1] < .5 ? tourne(r, redresse * Math.min(1, (.5 - p[1]) / .1), cheville[1], cheville[2]) : r; };
       }
       q.plie = p => M.point(hanches, plier(elargi(p)));
-      if (cfg.bottom !== "evase") q.tube([[s * .19, 1.8 + H, 0, .115 * C], [s * (axe(1.5) + (globalThis.REV || REV).l1), 1.5, av * .55, .103 * C], [s * (axe(1.05) + (globalThis.REV || REV).l0), 1.05 + h, av, .092 * C], ...(cfg.chaussure ? [[s * axe(.22), .22 + h, av, .08 * C]] : [])], 10, cfg.skin, { o: { lisse: 1 } });
+      if (cfg.bottom !== "evase") q.tube([[s * .22, 1.8 + H, 0, .115 * C], [s * (axe(1.5) + (globalThis.REV || REV).l1), 1.5, av * .55, .103 * C], [s * (axe(1.05) + (globalThis.REV || REV).l0), 1.05 + h, av, .092 * C], ...(cfg.chaussure ? [[s * axe(.22), .22 + h, av, .08 * C]] : [])], 10, cfg.skin, { o: { lisse: 1 } });
       if (s === 1 && cfg.genre !== "homme" && !pantalon(cfg) && cfg.bottom !== "longue" && !cfg.cuissardes && !cfg.botte && !cfg.bas) coeur(q, axe(1.47) + .05, 1.47 + h * .6, av * .6, .112);
       if (short(cfg)) {
         const b = cfg.botCol, long2 = cfg.bottom === "bermuda", o = (cfg.ourlet ?? (long2 ? 1.18 : 1.6)) + H, dx = long2 ? .05 : 0, r = long2 ? -.035 : 0, large = cfg.top === "hoodie" ? .76 : .85;

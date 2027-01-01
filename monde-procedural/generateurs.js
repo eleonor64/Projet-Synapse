@@ -64,8 +64,8 @@ window.MondeGenerateurs = (() => {
     m.dans({ x, y, z, ry }, q => {
       q.peint(cadre, "bois").boite(0, -h / 2 - .04, 0, w + .09, h + .08, .06);
       q.peint(cadre, "pierre").boite(0, -h / 2 - .08, .04, w + .14, .05, .10);
-      q.peint(lueur ? "#F8DC88" : "#445464", lueur ? "lueur" : "verre").boite(0, -h / 2, .02, w, h, .03);
-      q.peint(cadre, "bois").boite(0, -h / 2, .04, .03, h, .03).boite(0, -.015, .04, w, .03, .03);
+      q.peint(lueur ? "#F8DC88" : "#445464", lueur ? "lueur" : "verre").boite(0, -h / 2, .03, w, h, .03);
+      q.peint(cadre, "bois").boite(0, -h / 2, .05, .03, h, .03).boite(0, -.015, .045, w, .03, .03);
       if (volet) {
         [-1, 1].forEach(s => q.dans({ x: s * (w / 2 + w * .23 + .03), y: 0, z: .05, ry: -s * .32 }, v => {
           v.peint(volet, "bois").boite(0, -h / 2, 0, w * .46, h, .03);

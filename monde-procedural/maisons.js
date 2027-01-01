@@ -50,9 +50,9 @@ window.Maisons = (() => {
     const bas = -h / 2;
     q.peint("#FFD98A", "lueur").boite(0, bas, .012, w, h, .02);
     q.peint(bois, "bois", { e: 2 });
-    [-1, 1].forEach(s => q.boite(s * (w / 2 + .02), bas - .02, .035, .045, h + .04, .07));
+    [-1, 1].forEach(s => q.boite(s * (w / 2 + .02), bas, .035, .045, h, .07));
     q.boite(0, h / 2, .035, w + .085, .045, .07).boite(0, bas - .035, .035, w + .085, .035, .07);
-    q.boite(0, bas, .03, .022, h, .014).boite(0, h * .12, .03, w, .022, .014);
+    q.boite(0, bas, .031, .022, h, .014).boite(0, h * .12, .027, w, .022, .014);
     if (rond) q.boite(0, h / 2 + .045, .045, w * .7, .05, .07);
     q.peint(st.pierre, "pierre").boite(0, bas - .085, .055, w + .12, .05, .12);
     if (volet) [-1, 1].forEach(s => q.dans({ x: s * (w / 2 + .03), z: .06, ry: s * -.2 }, v => {
@@ -172,8 +172,8 @@ window.Maisons = (() => {
     m.boite(0, .14 + h - .07, 0, ow + .06, .09, od + .06);
     if (st.colombage) {
       const y = h2 ? .14 + h1 + .02 : .14, hh = (h2 || h1) - .08, ww = ow;
-      [Math.PI / 2, -Math.PI / 2].forEach(ry => colombages(m, bois, od, y, hh, ww / 2 + .005, ry));
-      colombages(m, bois, ow, y, hh, od / 2 + .005, Math.PI);
+      [Math.PI / 2, -Math.PI / 2].forEach(ry => colombages(m, bois, od, y, hh, ww / 2 - .008, ry));
+      colombages(m, bois, ow, y, hh, od / 2 - .008, Math.PI);
     }
 
     if (longue) m.dans({ ry: Math.PI / 2 }, q => toit(q, st, r, { y: .14 + h, w: od, d: ow, h: rh, col, bois, pignon: mur, ov: .16, ovz: .16 }));
