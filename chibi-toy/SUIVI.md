@@ -8,4 +8,5 @@ Référence : reference/ref-video-01.mp4. Les chapeaux tracés par contours ont 
 Indice de l'utilisateur : les chapeaux partent d'une base bonnet (le béret est l'autre base), en textile porté sur une tête.
 
 ## Notes
-- (à remplir après chaque tour)
+- Tour 0 : 64/100 (champi 78, pompon 68, ours 62, lapin 62, chat 61, béret 55).
+- Tour 1 : base commune `bonnet()` dans pieces.js, à noter. Agent DA = ad6167747855b8830 ; planches : scratchpad/da/ (vue.js, planche.py).
