@@ -59,7 +59,7 @@ globalThis.ChibiMix = (() => {
       hair, hairCol: un(CHEVEUX), macaronR: .18 + r() * .04, macaronY: -.32 + r() * .2,
       top, topCol: haut.c[0], topAcc: haut === F.creme ? ami.c[0] : F.creme.c[0], jupeCol: r() < .4 ? haut.c[2] : haut.c[0],
       bottom: poids([["short", 40], ["jupe", 25], ["volants", 15], ["large", top === "robe" ? 0 : 14], ["evase", top === "robe" ? 0 : 10]]), botCol: top === "robe" ? haut.c[0] : bas.c[r() < .5 ? 0 : 1], beltCol: accent, shortRev: r() < .5 ? haut.c[2] : F.creme.c[0],
-      hands, handCol: hands === "nues" ? "" : mains.c[r() < .6 ? 0 : 1], pose: poids([["a", 30], ["repos", 20], ["fiere", 8], ["pudique", 10], ["marche", 8], ["shoot", 4], ["assise", 8], ["curieuse", 8], ["coucou", 4], ["victoire", 5], ["accroupie", 5], ["songeuse", 4], ["detendue", 4], ["offrande", 5]]),
+      hands, handCol: hands === "nues" ? "" : mains.c[r() < .6 ? 0 : 1], pose: poids([["a", 30], ["repos", 20], ["fiere", 8], ["pudique", 10], ["marche", 8], ["shoot", 4], ["assise", 8], ["curieuse", 8], ["coucou", 4], ["victoire", 5], ["accroupie", 5], ["songeuse", 4], ["detendue", 4], ["offrande", 5], ["tete_mains", 4], ["penchee", 4], ["croises", 5], ["coup", 3], ["flamant", 4], ["sage", 5], ["telephone", 3], ["sac", 4]]),
       timidite: Math.round(r() * 100) / 100, taille: .94 + r() * .12, carrure: .9 + r() * .22, back: { dino: "queue_dino", requin: "queue_requin", chauve: "ailes_chauve", licorne: "queue_licorne" }[hat] || "rien",
       shoeMain: pieds.c[0], shoeSole: r() < .6 ? F.creme.c[0] : pieds.c[2], shoeBot: pieds.c[2], shoeSide: pieds.c[1], shoeTongue: pieds.c[r() < .7 ? 0 : 2],
       lacet: r() < .5 ? F.creme.c[2] : accent, sock: chaussettes.c[r() < .5 ? 0 : 1], cuff: r() < .6 ? chaussettes.c[2] : haut.c[0],
@@ -75,6 +75,11 @@ globalThis.ChibiMix = (() => {
     if (r() < .08) cfg.noeuds = accent;
     if (r() < .06) { cfg.cou = "pelerine"; cfg.couCol = ami.c[r() < .5 ? 0 : 2]; cfg.couAcc = accent === cfg.couCol ? haut.c[1] : accent; }
     if (cfg.chaussure && !cfg.bas && !cfg.botte && !cfg.cuissardes) { const ch = poids([["", 55], ["tombantes", 28], ["depareillees", 17]]); if (ch) cfg.chaussettes = ch; }
+    if (cfg.pose === "sac") { cfg.objet = "sac"; cfg.objetCol = ami.c[2]; cfg.objetAcc = F.creme.c[0]; }
+    else if (cfg.pose === "telephone") { cfg.objet = "telephone"; cfg.objetCol = neutre.c[0]; cfg.objetAcc = accent; }
+    if (!cfg.cou && r() < .07) { cfg.cou = "marin"; cfg.couCol = haut.c[2]; cfg.couAcc = F.creme.c[0]; }
+    /* la jupe longue ne va qu'avec les poses debout, jambes serrées */
+    if (cfg.bottom === "jupe" && ["a", "coucou", "sac", "telephone", "croises", "repos", "hanche", "timide", "sage"].includes(cfg.pose) && !cfg.cuissardes && r() < .45) cfg.bottom = "longue";
     if (r() < .4) cfg.bouche = un(["trait", "petite", "sourire", "rire", "chat", "langue", "moue", "o", "vague", "croc"]);
     const pantalon = cfg.bottom === "large" || cfg.bottom === "evase";
     /* jambes : chaussette en accordéon le plus souvent, sinon bottes ou bas (le pantalon large couvre tout) */
