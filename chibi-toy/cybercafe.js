@@ -174,26 +174,174 @@ window.ChibiCafe = (() => {
   const webcam = q => { q.cyl(0, 0, 0, .14, .04, C.ardoise); q.tube([[0, .03, 0], [0, .4, 0]], .025, C.ardoise); q.bloc(0, .38, .02, .26, .13, .12, C.nuit, .04); q.disque(0, .445, .09, .04, .02, C.azur, 8); };
   const multiprise = q => { q.bloc(0, 0, 0, .9, .09, .18, C.blanc); for (let i = 0; i < 4; i++) q.disque(-.24 + i * .18, .095, 0, .001, .001, C.gris), q.cyl(-.24 + i * .18, .085, 0, .055, .012, C.gris, 10); q.lueur(() => q.bloc(-.38, .09, 0, .07, .03, .08, C.corail)); q.tube([[.45, .04, 0], [.62, .03, .05], [.7, .02, .25]], .022, C.nuit); };
 
+  /* ═══════════ le matériel par niveaux : entrée de gamme, standard, gaming, élite ═══════════
+     Chaque palier change de silhouette, pas seulement de couleur. Les bureaux gardent tous leur plateau à HAUT. */
+  const OR = "#E8C476";
+  const cable = (q, pts) => q.tube(pts, .012, C.nuit, 4);
+  const oreilles = (q, x, y, z, col, e = .16) => { for (const s of [-1, 1]) q.a(x + s * e, y, z, () => q.boule(0, 0, 0, .075, col, .095, .05), { rz: s * -.35 }); };
+
+  const tours = [
+    q => { q.bloc(0, 0, 0, .42, .78, .78, C.cartonc, .02); for (const y of [.58, .47]) q.bloc(0, y, .395, .32, .06, .015, C.gris, .004); q.bloc(.08, .36, .4, .08, .03, .015, C.ardoise, 0); q.disque(-.1, .3, .395, .045, .02, C.gris); q.lueur(() => q.disque(.11, .3, .397, .018, .012, C.vert, 8)); for (let i = 0; i < 5; i++) q.bloc(0, .07 + i * .035, .393, .3, .012, .012, C.boisf, 0); },
+    q => { q.bloc(0, 0, 0, .48, .96, .86, C.menthe, .09); q.bloc(0, .08, .43, .38, .52, .02, C.ardoise, .008); for (let i = 0; i < 7; i++) q.bloc(0, .12 + i * .065, .445, .34, .022, .012, C.sarcelle, .004); q.disque(0, .76, .44, .07, .03, C.blanc, 18); q.lueur(() => q.anneau(0, .76, .458, .048, .008, C.cyan, 16)); for (const s of [-1, 1]) q.bloc(s * .16, .955, .22, .08, .025, .1, C.sarcelle, .008); },
+    q => {
+      for (const x of [-.19, .19]) for (const z of [-.33, .33]) q.cyl(x, 0, z, .055, .09, C.ardoise, 10);
+      q.bloc(0, .08, 0, .54, 1.06, .96, C.lilas, .1); q.bloc(0, .16, .475, .4, .9, .04, C.blanc, .018);
+      q.lueur(() => { q.bloc(-.1, .22, .498, .035, .76, .012, C.fluo, .005); q.bloc(-.03, .22, .498, .035, .6, .012, C.cyan, .005); }); coeur(q, .09, .88, .505, .06, C.fluo);
+      /* la vitre sur le côté : la carte graphique et le refroidisseur */
+      q.bloc(.272, .22, .02, .012, .8, .76, C.nuit, .004); q.bloc(.282, .42, .02, .03, .12, .6, C.violet, .012); q.lueur(() => { q.bloc(.3, .47, .02, .012, .025, .5, C.cyan, 0); q.a(.285, .82, -.1, () => q.anneau(0, 0, 0, .1, .02, C.fluo, 16), { ry: PI / 2 }); });
+    },
+    q => {
+      for (const x of [-.22, .22]) for (const z of [-.36, .36]) q.cyl(x, 0, z, .075, .11, OR, 12, { r2: .045 });
+      q.bloc(0, .1, 0, .6, .09, 1.0, C.blanc, .035); q.bloc(0, 1.23, 0, .6, .12, 1.0, C.blanc, .045);
+      for (const x of [-.25, .25]) for (const z of [-.45, .45]) q.cyl(x, .18, z, .032, 1.06, OR, 8);
+      q.bloc(-.12, .19, -.02, .3, 1.04, .84, C.rose, .05); q.bloc(.07, .5, 0, .1, .11, .66, C.blanc, .03); q.bloc(.07, .24, .04, .14, .2, .5, C.lilas, .04);
+      /* le circuit d'eau et ses trois ventilateurs */
+      q.tube([[.1, .61, -.24], [.17, .86, -.2], [.16, .9, .12], [.08, .62, .2]], .028, C.fluo, 10); q.tube([[.06, .42, -.2], [.18, .5, .08], [.1, .6, .24]], .028, C.cyan, 10); q.cyl(.08, .84, .3, .065, .26, C.cyan, 14);
+      [C.fluo, C.jaune, C.cyan].forEach((c, i) => { q.anneau(0, .36 + i * .33, .5, .14, .022, OR, 20); ventilo(q, 0, .36 + i * .33, .505, .13, c, "helice_" + (i + 1)); });
+      q.lueur(() => { q.bloc(0, .185, .49, .5, .022, .02, C.fluo, .006); q.bloc(0, 1.215, .49, .5, .022, .02, C.cyan, .006); });
+      oreilles(q, 0, 1.4, .3, C.rose); coeur(q, 0, 1.29, .505, .05, OR);
+    },
+  ];
+
+  const ecransNiv = [
+    q => { q.bloc(0, 0, 0, .46, .06, .4, C.cartonc, .02); q.cyl(0, .05, 0, .09, .07, C.cartonc, 12); q.bloc(0, .11, .02, .8, .68, .46, C.cartonc, .07); q.bloc(0, .15, -.27, .52, .5, .28, C.cartonc, .11); q.a(0, .18, .25, () => { q.bloc(0, 0, 0, .66, .52, .03, C.boisf, .01); q.a(0, .035, .02, () => dalle(q, .58, .45, 0, "session")); }); q.lueur(() => q.boule(.3, .14, .255, .02, C.vert)); cable(q, [[.1, .2, -.4], [.24, .03, -.46], [.46, .012, -.42]]); },
+    q => { q.bloc(0, 0, 0, .44, .045, .3, C.gris, .018); q.tube([[0, .03, -.04], [0, .3, -.07]], .045, C.gris, 10); q.bloc(0, .2, -.02, 1.04, .68, .09, C.gris, .035); q.a(0, .27, .035, () => dalle(q, .92, .54, 0, "jeu_nuages")); q.lueur(() => q.boule(.4, .232, .028, .016, C.vert)); },
+    q => {
+      q.cyl(0, 0, -.1, .2, .045, C.blanc, 20); q.tube([[0, .03, -.14], [0, .3, -.26], [0, .58, -.14]], .05, C.lilas, 10); q.boule(0, .3, -.26, .075, C.blanc);
+      for (let i = 0; i < 5; i++) { const a = (i - 2) * .152; q.a(Math.sin(a) * 2.2, .22, -.1 + (1 - Math.cos(a)) * 2.2, () => { q.bloc(0, 0, 0, .35, .8, .065, C.lilas, .012); q.a(0, .05, .038, () => dalle(q, .345, .7, .008, "jeu_course", [i / 5, (i + 1) / 5])); }, { ry: -a }); }
+      q.lueur(() => q.bloc(0, .2, .0, .34, .025, .03, C.cyan, .008));
+    },
+    q => {
+      for (const s of [-1, 1]) q.tube([[0, .06, -.12], [s * .34, .035, .06], [s * .52, .025, .2]], .038, OR, 10);
+      q.tube([[0, .05, -.12], [0, .46, -.22]], .075, C.blanc, 14); q.anneau(0, .3, -.2, .09, .016, OR, 14);
+      for (let i = 0; i < 7; i++) { const a = (i - 3) * .15; q.a(Math.sin(a) * 2.0, .27, -.16 + (1 - Math.cos(a)) * 2.0, () => { q.bloc(0, 0, 0, .31, .96, .07, C.blanc, .012); q.a(0, .06, .04, () => dalle(q, .305, .84, .008, "jeu_duel", [i / 7, (i + 1) / 7])); q.lueur(() => q.bloc(0, .012, .04, .29, .022, .012, [C.fluo, C.jaune, C.cyan][i % 3], 0)); }, { ry: -a }); }
+      /* la lampe posée sur l'écran, la caméra et les oreilles */
+      q.bloc(0, 1.23, -.14, .7, .055, .1, C.rose, .022); q.lueur(() => q.bloc(0, 1.225, -.085, .62, .018, .018, C.jaune, 0)); q.disque(0, 1.31, -.1, .05, .06, C.nuit); oreilles(q, 0, 1.33, -.14, C.rose, .26);
+    },
+  ];
+
+  const claviers = [
+    q => { q.bloc(0, 0, 0, .86, .085, .36, C.cartonc, .016); for (let j = 0; j < 3; j++) for (let i = 0; i < 10; i++) q.bloc(-.34 + i * .076, .075, -.09 + j * .078, .058, .032, .058, C.gris, .005); q.bloc(0, .075, .14, .4, .028, .045, C.gris, .005); cable(q, [[0, .04, -.18], [.08, .012, -.28], [.3, .012, -.3]]); },
+    q => { q.bloc(0, 0, 0, .94, .055, .38, C.menthe, .025); for (let j = 0; j < 4; j++) for (let i = 0; i < 11; i++) q.bloc(-.39 + i * .078 + (j % 2) * .008, .045, -.11 + j * .072, .065, .034, .06, C.blanc, .011); },
+    q => {
+      q.bloc(0, 0, 0, 1.0, .07, .4, C.lilas, .03); for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) q.bloc(-.43 + i * .078, .06, -.12 + j * .072, .064, .045, .06, [C.blanc, C.rose, C.blanc, C.menthe, C.blanc, C.jaune][(i * 5 + j) % 6], .013);
+      q.bloc(0, 0, .285, .96, .045, .15, C.violet, .022); q.lueur(() => { q.bloc(0, .012, .205, .94, .016, .018, C.cyan, 0); q.bloc(0, .012, -.205, .94, .016, .018, C.fluo, 0); });
+    },
+    q => {
+      /* deux moitiés en accent circonflexe, de grosses touches rondes, des coussinets pour les poignets */
+      for (const s of [-1, 1]) q.a(s * .31, .03, 0, () => {
+        q.bloc(0, 0, 0, .56, .09, .42, C.blanc, .04); for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) q.bloc(-.2 + i * .079, .08, -.13 + j * .078, .066, .055, .064, (i + j) % 5 === 0 ? C.fluo : j === 0 ? C.lilas : C.rose, .022);
+        q.bloc(0, -.01, .31, .44, .06, .17, C.rose, .03); q.cyl(0, .045, .32, .04, .012, C.blanc, 12); for (const u of [-1, 0, 1]) q.cyl(u * .055, .045, .265, .018, .012, C.blanc, 8);
+        q.lueur(() => q.bloc(0, -.012, 0, .58, .018, .44, s < 0 ? C.fluo : C.cyan, .004));
+      }, { ry: s * -.14, rz: s * -.04 });
+      q.cyl(0, .02, -.14, .055, .11, OR, 16); q.cyl(0, .125, -.14, .04, .012, C.blanc, 12); coeur(q, 0, .06, -.07, .035, OR);
+    },
+  ];
+
+  const sourisNiv = [
+    q => { q.bloc(0, 0, 0, .18, .075, .27, C.cartonc, .022); for (const s of [-1, 1]) q.bloc(s * .043, .065, -.065, .078, .018, .11, C.creme, .006); cable(q, [[0, .03, -.135], [.03, .012, -.24], [.2, .012, -.28]]); },
+    q => { q.S.tour([[.11, .02, .03], [.095, .06, .095], [.06, .085, .135], [0, .09, .145]], 12, C.menthe, { o: { uni: 1 } }); q.bloc(0, .096, -.05, .03, .022, .065, C.blanc, .008); },
+    q => { q.S.tour([[.13, .02, .04], [.11, .07, .11], [.06, .095, .15], [0, .1, .162]], 12, C.lilas, { o: { uni: 1 } }); q.bloc(0, .115, -.06, .032, .03, .075, C.blanc, .01); for (const z of [-.02, .06]) q.bloc(-.095, .05, z, .025, .03, .06, C.rose, .008); q.lueur(() => { q.bloc(0, .115, .04, .018, .018, .11, C.cyan, .004); q.S.tour([[.032, .098, .164], [.012, .1, .167]], 12, C.fluo, { bouts: [0, 0], o: { uni: 1 } }); }); },
+    q => {
+      /* la souris sans fil sur son socle de recharge */
+      q.bloc(0, 0, .02, .34, .05, .46, C.blanc, .022); q.lueur(() => q.bloc(0, .02, .252, .24, .018, .012, C.cyan, 0)); q.bloc(0, .05, -.12, .06, .08, .03, OR, .01);
+      q.a(0, .075, .03, () => { q.S.tour([[.13, .02, .04], [.11, .07, .11], [.055, .1, .155], [0, .105, .166]], 14, C.rose, { o: { uni: 1 } }); q.bloc(-.12, .01, .03, .09, .04, .2, C.blanc, .018); q.bloc(0, .12, -.065, .036, .036, .085, OR, .012); for (let i = 0; i < 6; i++) q.disque(-.04 + (i % 2) * .08, .115, .02 + (i >> 1) * .045, .001, .001, C.nuit), q.cyl(-.035 + (i % 2) * .07, .096, .015 + (i >> 1) * .045, .016, .012, C.violet, 8); q.lueur(() => q.S.tour([[.032, .1, .17], [.01, .103, .173]], 14, C.jaune, { bouts: [0, 0], o: { uni: 1 } })); });
+      oreilles(q, 0, .15, .17, C.rose, .05);
+    },
+  ];
+
+  /* les manettes : la silhouette à deux poignées, et de quoi la garnir selon le niveau */
+  const coque = (q, col, facade) => {
+    const demi = [[0, -.17], [.13, -.185], [.26, -.19], [.35, -.16], [.41, -.08], [.45, .05], [.47, .18], [.44, .27], [.37, .29], [.30, .24], [.23, .13], [.13, .09], [0, .09]];
+    const contour = [...demi, ...demi.slice(1, -1).reverse().map(([x, z]) => [-x, z])];
+    const anneau = (k, y) => contour.map(([x, z]) => [x * k, y, .02 + (z - .02) * k]).reverse();
+    q.S.peau([anneau(.8, 0), anneau(.95, .018), anneau(1, .055), anneau(1, .105), anneau(.96, .14), anneau(.87, .162)], col, { o: { uni: 1 } });
+    q.bloc(0, .15, -.055, .46, .022, .19, facade, .01);
+  };
+  const croix = (q, x, y, z, col) => { q.bloc(x, y, z, .13, .022, .044, col, .008); q.bloc(x, y + .001, z, .044, .022, .13, col, .008); };
+  const quatre = (q, cols, r = .024) => cols.forEach((c, i) => { const [dx, dz] = [[0, -.048], [.048, 0], [0, .048], [-.048, 0]][i]; q.cyl(.27 + dx, .17, -.045 + dz, r, .014, c, 12); q.boule(.27 + dx, .184, -.045 + dz, r * .85, c); });
+  const stick = (q, x, col, chapeau) => { q.cyl(x, .155, .035, .062, .014, col, 16); q.cyl(x, .165, .035, .026, .035, C.nuit, 10); q.cyl(x, .196, .035, .048, .018, chapeau, 16); q.cyl(x, .213, .035, .03, .006, col, 12); };
+  const gachettes = (q, col) => { for (const s of [-1, 1]) q.tube([[s * .17, .11, -.175], [s * .25, .12, -.2], [s * .34, .11, -.165]], .034, col, 8); };
+  const manettes = [
+    q => { q.bloc(0, 0, 0, .74, .09, .34, C.cartonc, .018); q.bloc(0, .085, 0, .66, .012, .27, C.gris, .004); croix(q, -.2, .095, 0, C.nuit); for (const [x, z] of [[.15, .04], [.26, -.01]]) q.cyl(x, .095, z, .042, .022, C.corail, 12); for (const x of [-.05, .04]) q.bloc(x, .095, .06, .06, .012, .022, C.ardoise, .004); cable(q, [[0, .045, -.17], [.05, .02, -.3], [-.18, .012, -.38]]); },
+    q => { coque(q, C.menthe, C.blanc); croix(q, -.27, .168, -.045, C.ardoise); quatre(q, [C.sarcelle, C.sarcelle, C.sarcelle, C.sarcelle]); stick(q, -.11, C.sarcelle, C.nuit); for (const s of [-1, 1]) q.bloc(s * .045, .17, -.105, .045, .012, .022, C.ardoise, .005); },
+    q => {
+      coque(q, C.lilas, C.blanc); gachettes(q, C.blanc); for (const s of [-1, 1]) q.disque(s * .425, .025, .22, .028, .01, C.lilas);
+      q.cyl(-.27, .155, -.045, .085, .016, C.blanc, 18); croix(q, -.27, .168, -.045, C.nuit); q.cyl(.27, .155, -.045, .085, .016, C.blanc, 18); quatre(q, [C.jaune, C.corail, C.vert, C.bleu]);
+      for (const s of [-1, 1]) { stick(q, s * .11, C.ardoise, C.nuit); q.bloc(s * .045, .17, -.105, .045, .012, .022, C.ardoise, .005); }
+      q.a(0, .176, -.055, () => coeur(q, 0, 0, 0, .03, C.fluo), { rx: -PI / 2 }); q.lueur(() => q.bloc(0, .12, -.187, .16, .022, .012, C.cyan, .004));
+    },
+    q => {
+      q.bloc(0, 0, .03, .56, .08, .3, C.blanc, .035); for (const s of [-1, 1]) q.tube([[s * .2, .07, .03], [s * .2, .14, .03]], .026, OR, 10); q.lueur(() => q.bloc(0, .03, .182, .4, .022, .012, C.fluo, 0));
+      q.a(0, .13, 0, () => {
+        coque(q, C.rose, C.blanc); gachettes(q, OR); q.cyl(-.27, .155, -.045, .09, .018, OR, 20); croix(q, -.27, .172, -.045, C.blanc); q.cyl(.27, .155, -.045, .09, .018, OR, 20); quatre(q, [C.jaune, C.fluo, C.cyan, C.lilas], .027);
+        for (const s of [-1, 1]) { stick(q, s * .11, OR, C.blanc); q.lueur(() => { q.a(s * .11, .162, .035, () => q.anneau(0, 0, 0, .068, .008, C.cyan, 18), { rx: PI / 2 }); q.tube([[s * .28, .168, .05], [s * .37, .168, .13], [s * .41, .168, .22]], .01, C.fluo, 6); }); q.tube([[s * .25, .03, .02], [s * .34, .0, .17]], .032, OR, 8); }
+        q.bloc(0, .17, -.11, .17, .016, .06, C.violet, .006); q.lueur(() => q.bloc(0, .182, -.11, .13, .01, .035, C.cyan, 0)); q.a(0, .176, -.02, () => coeur(q, 0, 0, 0, .036, OR), { rx: -PI / 2 }); oreilles(q, 0, .17, -.17, C.rose, .21);
+      });
+    },
+  ];
+  /* à la taille d'un objet qu'on pose sur un bureau */
+  const manetteNiv = n => q => q.a(0, 0, 0, () => manettes[n](q), { s: .6 });
+
+  const bureauxNiv = [
+    q => { for (const [x, z, k] of [[-.92, -.4, .03], [.92, -.4, -.02], [-.92, .4, -.025], [.92, .4, .02]]) q.tube([[x + k * 2, 0, z], [x, .9, z]], .055, C.boisf, 8); q.bloc(0, .88, 0, 2.1, .12, 1.05, C.bois, .015); for (const z of [-.34, .02, .36]) q.bloc(0, .997, z, 2.06, .006, .012, C.boisf, 0); q.tube([[-.9, .3, -.4], [.9, .3, -.4]], .03, C.boisf, 6); q.a(.94, 0, .4, () => q.bloc(0, 0, 0, .18, .03, .16, C.cartonc, .006), { ry: .3 }); },
+    q => { q.bloc(0, .89, 0, 2.2, .11, 1.12, C.boisc, .045); for (const s of [-1, 1]) q.cyl(-1.0, 0, s * .45, .05, .9, C.blanc, 10); q.bloc(.74, 0, 0, .6, .9, .98, C.blanc, .06); for (let i = 0; i < 3; i++) { q.bloc(.74, .08 + i * .27, .495, .5, .22, .02, C.menthe, .008); q.bloc(.74, .17 + i * .27, .51, .16, .035, .025, C.sarcelle, .01); } },
+    q => { bureauGamer(q); q.cyl(-1.04, .99, .38, .11, .02, C.lilas, 16); q.tube([[1.14, .9, .2], [1.27, .84, .2], [1.27, .72, .2]], .025, C.lilas, 8); q.bloc(0, .62, -.4, 1.5, .05, .22, C.lilas, .018); q.lueur(() => q.bloc(0, .875, -.555, 1.9, .03, .03, C.cyan, .012)); },
+    q => {
+      for (const x of [-1.12, 1.12]) { q.bloc(x, 0, -.02, .2, .09, 1.14, OR, .03); q.bloc(x, .08, -.15, .13, .82, .3, C.blanc, .055); }
+      q.bloc(0, .88, -.02, 2.5, .12, 1.18, C.blanc, .055); q.bloc(1.0, .88, .78, .54, .12, .7, C.blanc, .055); q.cyl(1.15, 0, 1.02, .05, .9, OR, 10);
+      for (const x of [-.95, .95]) q.bloc(x, 1.0, -.48, .09, .2, .18, OR, .02); q.bloc(0, 1.2, -.48, 2.2, .07, .26, C.rose, .025);
+      q.lueur(() => { q.bloc(0, .885, .575, 1.8, .03, .03, C.fluo, .012); q.bloc(0, 1.19, -.36, 2.0, .022, .022, C.cyan, 0); q.bloc(0, .87, -.6, 2.3, .025, .025, C.fluo, 0); });
+      q.tube([[-1.0, .45, -.22], [1.0, .45, -.22]], .035, OR, 10); q.a(-.9, .998, .38, () => q.cyl(0, 0, 0, .14, .012, C.fluo, 20)); coeur(q, 0, .94, .585, .055, OR);
+    },
+  ];
+
+  const serreTete = (q, col, r = .045, y = .21) => q.tube(Array.from({ length: 11 }, (_, i) => { const a = -.25 + i / 10 * (PI + .5); return [Math.cos(a) * .3, y, .1 - Math.sin(a) * .34]; }), r, col, 8);
+  const vrNiv = [
+    q => { q.bloc(0, .06, .14, .6, .3, .24, C.carton, .012); q.bloc(0, .355, .14, .62, .025, .26, C.cartonc, .006); q.bloc(0, .11, .265, .22, .18, .012, C.cartonc, .004); for (const s of [-1, 1]) { q.disque(s * .14, .21, .012, .085, .03, C.nuit, 16); q.disque(s * .14, .21, -.006, .055, .02, C.azur, 12); } serreTete(q, C.nuit, .022); },
+    q => { q.bloc(0, .05, .12, .6, .3, .24, C.blanc, .11); q.bloc(0, .09, .245, .48, .2, .02, C.gris, .008); q.lueur(() => q.boule(.17, .3, .25, .016, C.vert)); serreTete(q, C.gris); },
+    q => { casqueVR(q); for (const x of [-.22, .22]) for (const y of [.11, .29]) q.disque(x, y, .272, .028, .012, C.azur, 10); for (const s of [-1, 1]) q.a(s * .31, .18, -.02, () => q.bloc(0, -.08, 0, .06, .16, .16, C.lilas, .025)); },
+    q => {
+      q.bloc(0, .04, .12, .68, .36, .28, C.rose, .15); q.bloc(0, .09, .262, .6, .25, .03, C.violet, .012);
+      q.lueur(() => { q.bloc(0, .13, .282, .52, .17, .008, C.cyan, .004); for (const s of [-1, 1]) q.a(s * .13, .215, .29, () => coeur(q, 0, 0, 0, .05, C.fluo)); });
+      serreTete(q, C.blanc, .055); q.tube([[0, .38, .15], [0, .52, -.05], [0, .24, -.24]], .045, OR, 10);
+      for (const s of [-1, 1]) q.a(s * .36, .2, -.06, () => { q.bloc(0, -.15, 0, .13, .3, .26, C.blanc, .06); q.disque(s * .002, 0, 0, .001, .001, OR); q.bloc(s * .07, -.07, 0, .025, .14, .14, OR, .01); });
+      q.anneau(0, .64, -.04, .17, .02, OR, 22); oreilles(q, 0, .47, .06, C.rose, .24);
+    },
+  ];
+  const mainVR = [
+    q => { q.tube([[0, -.22, 0], [0, .06, 0]], .05, C.nuit, 10); q.lueur(() => q.boule(0, .13, 0, .085, C.cyan)); q.disque(0, -.03, .052, .022, .012, C.gris, 8); },
+    q => { q.tube([[0, -.24, .06], [0, 0, 0]], .055, C.blanc, 10); q.anneau(0, .09, 0, .13, .028, C.gris, 16); q.boule(0, .03, .05, .03, C.sarcelle); },
+    q => { q.tube([[0, -.25, .07], [0, -.01, 0]], .062, C.lilas, 12); q.anneau(0, .11, 0, .16, .032, C.violet, 20); q.boule(0, .02, .05, .062, C.blanc, .045, .055); q.cyl(-.02, .05, .06, .022, .035, C.nuit, 10); for (const [x, c] of [[.028, C.corail], [.012, C.jaune]]) q.boule(x, .065, .08, .014, c); q.tube([[0, -.06, -.04], [0, -.12, -.06]], .022, C.rose, 8); q.lueur(() => q.anneau(0, .11, .034, .16, .007, C.cyan, 20)); },
+    q => {
+      q.tube([[0, -.27, .08], [0, -.02, 0]], .066, C.blanc, 14); for (const y of [-.22, -.07]) q.a(0, y, .06 * (-y - .02) / .25 + .012, () => q.anneau(0, 0, 0, .072, .012, OR, 16), { rx: PI / 2 - .3 });
+      q.anneau(0, .12, 0, .19, .03, C.rose, 24); q.boule(0, .02, .05, .07, C.rose, .05, .06); coeur(q, 0, .02, .115, .036, OR); q.cyl(0, .055, .06, .022, .03, OR, 10);
+      /* la dragonne qui tient la main, et le halo de suivi */
+      q.tube([[0, -.24, .07], [.16, -.16, .06], [.17, -.02, .03], [.04, .03, .02]], .02, C.violet, 8);
+      q.lueur(() => { q.anneau(0, .12, .034, .19, .009, C.fluo, 24); for (let i = 0; i < 7; i++) { const a = i / 6 * PI; q.boule(Math.cos(a) * .19, .12 + Math.sin(a) * .19, -.012, .022, C.cyan); } });
+      oreilles(q, 0, .33, 0, C.rose, .1);
+    },
+  ];
+  const manetteVRNiv = n => q => q.a(0, .28, 0, () => mainVR[n](q));
+
   /* un poste complet : chaque élément est un objet à part, qu'on peut redéplacer */
   const poste = (niv) => q => {
-    const [bureau, chaise, ecran, tour] = [[bureauSimple, chaisePlastique, ecranCRT, tourBase], [bureauGamer, chaiseBureau, ecranPlat, tourGamer], [bureauGamer, chaiseGamer, ecranCourbe, tourRGB]][niv];
-    const rgb = niv > 0;
-    q.a(0, 0, .55, () => q.partie("tapis", () => tapisRond(q, 1.35, [C.menthe, C.rose, C.lilas][niv])));
-    q.partie("bureau", () => bureau(q));
+    const chaise = [chaisePlastique, chaiseBureau, chaiseGamer, q => chaiseGamer(q, C.rose)][niv];
+    q.a(0, 0, .55, () => q.partie("tapis", () => tapisRond(q, 1.35, [C.creme, C.menthe, C.lilas, C.rose][niv])));
+    q.partie("bureau", () => bureauxNiv[niv](q));
     q.a(0, 0, 1.0, () => q.partie("chaise", () => chaise(q)), { ry: PI });
-    q.a(-.08, HAUT, -.22, () => q.partie("ecran", () => ecran(q, ["session", "jeu_nuages", "jeu_course"][niv])));
-    q.a(.84, niv ? HAUT : 0, niv ? -.08 : -.05, () => q.partie("tour", () => tour(q)), { s: niv ? .82 : 1 });
-    q.a(-.15, HAUT, .3, () => q.partie("clavier", () => clavier(q, rgb)));
-    q.a(.5, HAUT, .3, () => { q.partie("tapis_souris", () => tapis(q)); q.a(0, .02, 0, () => q.partie("souris", () => souris(q, rgb))); });
-    if (niv > 0) q.a(-.85, HAUT, .12, () => q.partie("casque", () => casque(q, niv > 1 ? C.violet : C.rose)), { ry: .5, s: .8 });
-    if (niv > 1) q.a(-.9, HAUT, -.3, () => q.partie("micro_webcam", () => webcam(q)));
-    q.a(niv ? -.96 : -.9, HAUT, niv ? -.34 : -.25, () => { if (niv < 2) q.partie("plante", () => succulente(q, [C.corail, C.rose][niv])); });
-    if (niv > 1) q.a(.86, HAUT, .36, () => q.partie("plante", () => succulente(q, C.rose)), { s: .85 });
-    q.a(niv ? -.5 : -.75, HAUT, niv ? .38 : .28, () => q.partie("mug", () => mug(q, [C.bleu, C.rose, C.blanc][niv])), { ry: -.6 });
+    q.a(-.08, HAUT, -.22, () => q.partie("ecran", () => ecransNiv[niv](q)));
+    q.a(niv ? .86 : .88, niv ? HAUT : 0, niv ? -.1 : -.05, () => q.partie("tour", () => tours[niv](q)), { s: niv ? .8 : 1 });
+    q.a(-.16, HAUT, .3, () => q.partie("clavier", () => claviers[niv](q)), { s: niv > 2 ? .82 : 1 });
+    q.a(.52, HAUT, .3, () => { q.partie("tapis_souris", () => tapis(q, [C.gris, C.menthe, C.lilas, C.rose][niv])); q.a(0, .02, 0, () => q.partie("souris", () => sourisNiv[niv](q))); });
+    if (niv > 1) q.a(-.86, HAUT, .12, () => q.partie("casque", () => casque(q, niv > 2 ? C.rose : C.violet)), { ry: .5, s: .8 });
+    if (niv > 2) q.a(-.92, HAUT, -.3, () => q.partie("micro_webcam", () => webcam(q)));
+    else q.a(-.92, HAUT, -.3, () => q.partie("plante", () => succulente(q, [C.corail, C.rose, C.bleu][niv])));
+    q.a(niv > 1 ? -.52 : -.74, HAUT, niv > 1 ? .4 : .3, () => q.partie("mug", () => mug(q, [C.bleu, C.menthe, C.rose, C.blanc][niv])), { ry: -.6 });
   };
 
   cat("postes", "Postes de jeu", [
-    ["poste_debutant", "Poste débutant", poste(0)], ["poste_gamer", "Poste gamer", poste(1)], ["poste_pro", "Poste pro", poste(2)],
+    ["poste_debutant", "Poste débutant", poste(0)], ["poste_standard", "Poste standard", poste(1)], ["poste_gamer", "Poste gamer", poste(2)], ["poste_pro", "Poste pro", poste(3)],
     ["bureau_simple", "Bureau simple", bureauSimple], ["bureau_gamer", "Bureau gamer", bureauGamer], ["bureau_angle", "Bureau d'angle", bureauAngle], ["comptoir", "Comptoir d'accueil", comptoir],
     ["chaise_plastique", "Chaise en plastique", chaisePlastique], ["chaise_bureau", "Chaise de bureau", chaiseBureau], ["chaise_gamer", "Chaise gamer", chaiseGamer],
     ["ecran_cathodique", "Vieux moniteur", ecranCRT], ["ecran_plat", "Écran plat", ecranPlat], ["ecran_incurve", "Écran incurvé", ecranCourbe], ["ecran_triple", "Triple écran", ecranTriple],
@@ -202,6 +350,10 @@ window.ChibiCafe = (() => {
     ["clavier", "Clavier", q => clavier(q, false)], ["clavier_rgb", "Clavier lumineux", q => clavier(q, true)], ["souris", "Souris", q => souris(q, false)], ["souris_gamer", "Souris gamer", q => souris(q, true)],
     ["casque", "Casque-micro", casque], ["tapis_souris", "Tapis de souris", tapis], ["enceintes", "Enceintes", enceintes], ["webcam", "Webcam", webcam], ["multiprise", "Multiprise", multiprise],
   ]);
+
+  const NIVEAUX = ["entrée de gamme", "standard", "gaming", "élite"];
+  cat("niveaux", "Matériel par niveaux", [["tour", "Tour", tours], ["ecran", "Écran", ecransNiv], ["clavier", "Clavier", claviers], ["souris", "Souris", sourisNiv], ["manette", "Manette", [0, 1, 2, 3].map(manetteNiv)],
+    ["table", "Table", bureauxNiv], ["casque_vr", "Casque VR", vrNiv], ["manette_vr", "Manette VR", [0, 1, 2, 3].map(manetteVRNiv)]].flatMap(([id, nom, liste]) => liste.map((f, i) => [`niveau_${id}_${i + 1}`, `${nom} ${i + 1} · ${NIVEAUX[i]}`, f])));
 
   /* ── 2. livraison et ménage ── */
   const colis = (q, l, h, p, marque = true) => { q.bloc(0, 0, 0, l, h, p, C.carton, .03); q.bloc(0, h - .005, 0, l * .18, .02, p * 1.01, C.cartonc, .004); q.bloc(0, h * .55, p / 2, l * .18, h * .45, .012, C.cartonc, .003); if (marque) { q.bloc(-l * .22, h * .18, p / 2 + .004, l * .36, h * .28, .012, C.blanc, .003); q.a(l * .27, h * .32, p / 2 + .012, () => { q.tri([-.09, 0, 0], [0, .11, 0], [.09, 0, 0], C.sarcelle); q.tri([0, -.07, 0], [-.09, 0, 0], [.09, 0, 0], C.menthe); }); } };
@@ -305,25 +457,8 @@ window.ChibiCafe = (() => {
   const radiateur = q => { for (let i = 0; i < 8; i++) q.bloc(-.7 + i * .2, .14, 0, .14, .85, .22, C.blanc, .06); for (const y of [.24, .86]) q.tube([[-.8, y, 0], [.8, y, 0]], .05, C.gris); for (const s of [-1, 1]) q.bloc(s * .68, 0, 0, .12, .16, .32, C.gris); q.boule(.85, .86, 0, .08, C.corail); };
   const chauffage = q => { q.bloc(0, 0, 0, .9, .12, .4, C.ardoise); q.bloc(0, .1, 0, .78, 1.0, .26, C.creme, .1); q.bloc(0, .22, .135, .6, .65, .02, C.nuit); q.lueur(() => { for (let i = 0; i < 3; i++) q.bloc(0, .3 + i * .2, .15, .5, .06, .02, C.orange, .008); }); q.cyl(.2, 1.08, 0, .06, .08, C.corail, 8); };
   const ventilateur = q => { q.cyl(0, 0, 0, .42, .1, C.ardoise); q.cyl(0, .08, 0, .05, 1.6, C.metal, 8); q.partie("tete", () => { q.disque(0, 0, -.1, .17, .22, C.ardoise); q.anneau(0, 0, .1, .6, .025, C.metal, 20); q.anneau(0, 0, .1, .35, .015, C.metal, 16); for (let i = 0; i < 8; i++) q.tube([[0, 0, .14], [Math.cos(i / 8 * TAU) * .6, Math.sin(i / 8 * TAU) * .6, .1]], .012, C.metal, 4); q.a(0, 0, .05, () => { for (let i = 0; i < 4; i++) q.a(0, 0, 0, () => { q.tri([0, 0, 0], [.5, .05, .03], [.34, .36, -.02], C.azur); q.tri([0, 0, -.005], [.34, .36, -.025], [.5, .05, .025], C.azur); }, { rz: i / 4 * TAU }); }); }, { d: 4, place: t => ({ x: 0, y: 1.8, z: 0, ry: Math.sin(t / 4 * TAU) * .7, rz: 0 }) }); };
-  /* la manette : une silhouette à deux poignées, épaisse et bombée, les boutons posés dessus */
-  const manette = (q, col = C.lilas) => {
-    const demi = [[0, -.17], [.13, -.185], [.26, -.19], [.35, -.16], [.41, -.08], [.45, .05], [.47, .18], [.44, .27], [.37, .29], [.30, .24], [.23, .13], [.13, .09], [0, .09]];
-    const contour = [...demi, ...demi.slice(1, -1).reverse().map(([x, z]) => [-x, z])];
-    const anneau = (k, y) => contour.map(([x, z]) => [x * k, y, .02 + (z - .02) * k]).reverse();
-    q.S.peau([anneau(.8, 0), anneau(.95, .018), anneau(1, .055), anneau(1, .105), anneau(.96, .14), anneau(.87, .162)], col, { o: { uni: 1 } });
-    /* la façade, un ton clair, et les gâchettes derrière */
-    q.bloc(0, .15, -.055, .46, .022, .19, C.blanc, .01);
-    for (const s of [-1, 1]) { q.tube([[s * .17, .11, -.175], [s * .25, .12, -.2], [s * .34, .11, -.165]], .034, C.blanc, 8); q.disque(s * .425, .025, .22, .028, .01, col); }
-    /* la croix à gauche, les quatre boutons de couleur à droite */
-    q.cyl(-.27, .155, -.045, .085, .016, C.blanc, 18); q.bloc(-.27, .168, -.045, .13, .022, .044, C.nuit, .008); q.bloc(-.27, .169, -.045, .044, .022, .13, C.nuit, .008);
-    q.cyl(.27, .155, -.045, .085, .016, C.blanc, 18);
-    for (const [dx, dz, c] of [[0, -.048, C.jaune], [.048, 0, C.corail], [0, .048, C.vert], [-.048, 0, C.bleu]]) { q.cyl(.27 + dx, .17, -.045 + dz, .024, .014, c, 12); q.boule(.27 + dx, .184, -.045 + dz, .02, c); }
-    /* les deux sticks : un col, puis un chapeau bombé */
-    for (const s of [-1, 1]) { q.cyl(s * .11, .155, .035, .062, .014, C.ardoise, 16); q.cyl(s * .11, .165, .035, .026, .035, C.nuit, 10); q.cyl(s * .11, .196, .035, .048, .018, C.nuit, 16); q.cyl(s * .11, .213, .035, .03, .006, C.ardoise, 12); }
-    for (const s of [-1, 1]) q.bloc(s * .045, .17, -.105, .045, .012, .022, C.ardoise, .005);
-    q.a(0, .176, -.055, () => coeur(q, 0, 0, 0, .03, C.fluo), { rx: -PI / 2 });
-    q.lueur(() => q.bloc(0, .12, -.187, .16, .022, .012, C.cyan, .004));
-  };
+  /* la manette posée dans le salon : le niveau gaming, à la couleur demandée */
+  const manette = (q, col = C.lilas) => q.a(0, 0, 0, () => { coque(q, col, C.blanc); gachettes(q, C.blanc); croix(q, -.27, .168, -.045, C.nuit); quatre(q, [C.jaune, C.corail, C.vert, C.bleu]); for (const s of [-1, 1]) stick(q, s * .11, C.ardoise, C.nuit); }, { s: .75 });
   const console_ = q => { q.bloc(0, 0, 0, .95, .22, .65, C.blanc); q.bloc(0, .215, 0, .6, .03, .65, C.nuit); q.lueur(() => q.bloc(0, .09, .33, .5, .025, .012, C.cyan, 0)); q.cyl(.3, .22, .15, .06, .02, C.gris, 10); };
   const tele = (q, jeu = "jeu_batisseurs") => { q.bloc(0, 0, 0, 2.4, .55, .65, C.boisf); for (let i = 0; i < 3; i++) q.bloc(-.75 + i * .75, .1, .33, .6, .35, .02, C.bois); q.bloc(0, .55, -.05, .6, .06, .3, C.nuit); q.bloc(0, .6, -.08, 2.3, 1.35, .09, C.nuit); q.a(0, .66, -.03, () => dalle(q, 2.18, 1.23, 0, jeu)); };
   const canape = (q, col = C.corail) => { q.bloc(0, 0, 0, 2.4, .45, 1.0, col, .12); q.bloc(0, .4, -.38, 2.4, .85, .28, col, .12); for (const s of [-1, 1]) q.bloc(s * 1.12, .3, .02, .28, .5, .98, col, .12); for (const s of [-1, 1]) q.bloc(s * .5, .43, .08, .96, .14, .75, C.rose, .06); };
@@ -354,7 +489,7 @@ window.ChibiCafe = (() => {
   cat("confort", "Confort et activités", [
     ["climatiseur", "Climatiseur", clim], ["radiateur", "Radiateur", radiateur], ["chauffage_appoint", "Chauffage d'appoint", chauffage], ["ventilateur", "Ventilateur", ventilateur],
     ["borne_combat", "Borne de combat", borneCombat], ["borne_course", "Borne de course", borneCourse], ["borne_danse", "Borne de danse", borneDanse], ["babyfoot", "Baby-foot", babyfoot],
-    ["console", "Console de salon", console_], ["manette", "Manette", q => q.a(0, .18, 0, () => manette(q), { rx: .95, s: 1.6 })], ["meuble_tele", "Télé et meuble", tele], ["canape", "Canapé", canape], ["coin_console", "Coin console complet", coinConsole],
+    ["console", "Console de salon", console_], ["manette", "Manette", manetteNiv(2)], ["meuble_tele", "Télé et meuble", tele], ["canape", "Canapé", canape], ["coin_console", "Coin console complet", coinConsole],
     ["casque_vr", "Casque VR", casqueVR], ["manette_vr", "Manette VR", manetteVR], ["station_vr", "Station VR", stationVR], ["plante", "Plante verte", plante], ["lampe_neon", "Lampe néon", lampeNeon], ["affiche", "Affiche de jeu", affiche],
     ["succulente", "Petite succulente", succulente], ["mug", "Mug", mug], ["coussin", "Coussin cœur", coussin], ["tapis_rond", "Tapis rond", q => tapisRond(q, 1.35, C.rose)], ["guirlande", "Guirlande lumineuse", q => guirlande(q, -2, 2, .3, 0, 12)],
   ]);
@@ -497,8 +632,8 @@ window.ChibiCafe = (() => {
     guirlande(q, -7.3, -.2, 4.05, -5.3, 14); guirlande(q, .2, 7.3, 4.05, -5.3, 14);
     for (const x of [-2.7, 2.7]) q.a(x, 1.9, -5.44, () => affiche(q, x < 0 ? 1 : 3), { s: .9 });
     for (const z of [-3.2, -1.4, 3.4]) q.a(-7.43, 2.2, z, () => etagere(q), { ry: PI / 2 });
-    for (let i = 0; i < 4; i++) q.a(-5.4 + i * 2.7, 0, -4.7, () => q.partie("poste_" + (i + 1), () => poste(2)(q)));
-    for (let i = 0; i < 3; i++) q.a(-4.0 + i * 2.7, 0, -1.3, () => q.partie("poste_" + (i + 5), () => poste(1)(q)));
+    for (let i = 0; i < 4; i++) q.a(-5.4 + i * 2.7, 0, -4.7, () => q.partie("poste_" + (i + 1), () => poste(3)(q)));
+    for (let i = 0; i < 3; i++) q.a(-4.0 + i * 2.7, 0, -1.3, () => q.partie("poste_" + (i + 5), () => poste(2)(q)));
     [borneCombat, borneCourse, borneDanse].forEach((f, i) => q.a(-6.8, 0, .4 + i * 1.9, () => q.partie("borne_" + (i + 1), () => f(q)), { ry: PI / 2 }));
     q.a(-2.6, 0, 3.6, () => q.partie("coin_console", () => coinConsole(q)), { ry: PI / 2, s: .85 });
     q.a(1.6, 0, 3.4, () => q.partie("station_vr", () => stationVR(q)));
@@ -542,7 +677,8 @@ window.ChibiCafe = (() => {
     const q = batir(cfg.objet), { min, max } = bornes(q);
     const large = Math.hypot(max[0] - min[0], max[2] - min[2]), k = Math.min(4.3 / Math.max(.01, max[1] - min[1]), 4.6 / Math.max(.01, large));
     /* posé sur le sol de la vue, là où tombent les ombres */
-    const vue = M.chaine(M.t(0, .01, 0), M.s(k, k, k), M.t(-(min[0] + max[0]) / 2, -Math.min(0, min[1]), -(min[2] + max[2]) / 2));
+    const souris_ = /souris/.test(cfg.objet) && !/tapis/.test(cfg.objet), tourne = souris_ ? 2.5 : 0, penche = souris_ ? .45 : /^(manette|niveau_manette_\d|niveau_clavier_\d)$/.test(cfg.objet) ? .75 : 0, cy = (min[1] + max[1]) / 2, cz = (min[2] + max[2]) / 2;
+    const vue = M.chaine(M.t(0, .01, 0), M.s(k, k, k), M.t(-(min[0] + max[0]) / 2, -Math.min(0, min[1]) + (penche ? (max[2] - min[2]) * .36 : 0), -cz), M.t(0, cy, cz), M.rx(penche), M.ry(tourne), M.t(0, -cy, -cz));
     return {
       cfg, sculpture: q.S, visage: () => vide, pieds: [99, 99, 99, 99], assise: [0, 0, 0], doux: true, visee: (Math.max(max[1], 0) - Math.min(min[1], 0)) * k / 2, infos: { tris: q.S.os.length / 3, parties: q.parties.length - 1, anime: q.parties.some(p => p.place) },
       anime: t => ({ os: q.parties.map(p => M.mul(vue, monde(p, q.duree ? t % q.duree : 0))), saut: 0, expr: "blase" })
