@@ -80,10 +80,12 @@ globalThis.ChibiMix = (() => {
     if (!cfg.cou && r() < .07) { cfg.cou = "marin"; cfg.couCol = haut.c[2]; cfg.couAcc = F.creme.c[0]; }
     /* la jupe longue ne va qu'avec les poses debout, jambes serrées */
     if (cfg.bottom === "jupe" && ["a", "coucou", "sac", "telephone", "croises", "repos", "hanche", "timide", "sage"].includes(cfg.pose) && !cfg.cuissardes && r() < .45) cfg.bottom = "longue";
+    if (r() < .35) { cfg.hair = poids([["vanilles", 18], ["locks", 16], ["mediterraneen", 18], ["wolf", 20], ["afro", 12], ["nattes_collees", 10], ["iroquois", 3], ["mulet", 3]]); delete cfg.boucle; }
+    if (r() < .22) { cfg.hair = poids([["vagues", 30], ["bulbes", 25], ["chou", 20], ["rouleaux", 25]]); delete cfg.boucle; }
     /* un tirage sur trois est un garçon : coupes courtes, ni robe ni jupe */
     if (r() < .35) {
       cfg.genre = "homme";
-      cfg.hair = poids([["court", 24], ["pics", 20], ["rideau", 18], ["bouclettes", 16], ["chignon", 10], ["carre", 6], ["ebouriffe", 6]]);
+      cfg.hair = poids([["court", 12], ["pics", 8], ["rideau", 9], ["bouclettes", 8], ["chignon", 6], ["vanilles", 8], ["locks", 10], ["mediterraneen", 8], ["iroquois", 5], ["wolf", 10], ["afro", 8], ["nattes_collees", 6], ["mulet", 5], ["rase", 5], ["carre", 3], ["ebouriffe", 3]]);
       if (["robe", "crop"].includes(cfg.top)) { cfg.top = poids([["tshirt", 65], ["hoodie", 35]]); delete cfg.sansManches; }
       if (["jupe", "volants", "longue", "evase"].includes(cfg.bottom)) cfg.bottom = poids([["short", 20], ["bermuda", 40], ["cargo", 25], ["large", 15]]);
       delete cfg.boucle; delete cfg.cuissardes;
