@@ -58,3 +58,4 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Relance 06h51 : matière en aplats peints (moteur.js), dégradé vertical réduit, couleurs de chaque pièce recalées sur les pixels de la vidéo (juge/calib.js + calib.py).
 - Tour 12 (juge : 52,2/100, 65,7 sans plafonds avant ce tour) : béret plus petit sans liseré, oreilles de chair cachées sous le carré, lapin à base d’oreilles montée et dôme réduit, cloche du champignon réduite, bande du chat continue.
 - Note après tour 12 : 54,7/100 (67,3 sans plafonds). Restent : matière en grandes taches, pose de tête, silhouettes chat/lapin/pompon, visage. En attente du choix de l’utilisateur sur l’ordre des tâches.
+- Miel Bourdon et Citrouillon supprimés à la demande de l’utilisateur. Restent 4 nouvelles tenues (Rainette, Fraisinette, Petit Mousse, Panda Brume), en cours de mise à niveau.

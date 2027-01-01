@@ -21,7 +21,7 @@ globalThis.ChibiMix = (() => {
   const CHAPEAUX = {
     lapin: ["bleu", "menthe", "rose", "lilas"], chat: ["rose", "gris", "orange", "creme"], beret: ["orange", "jaune", "rouge", "marine", "brun"],
     ours: ["vert", "brun", "rose", "bleu"], pompon: ["creme", "rouge", "menthe"], champignon: ["lilas", "rouge", "orange"],
-    grenouille: ["vert", "menthe"], fraise: ["rouge", "rose"], abeille: ["jaune"], marin: ["creme"], citrouille: ["orange"], panda: ["creme"],
+    grenouille: ["vert", "menthe"], fraise: ["rouge", "rose"], marin: ["creme"], panda: ["creme"],
   };
   const PEAUX = ["#EBB698", "#E8B294", "#EAC0A2", "#EDBA9C", "#D89C80", "#C99272", "#BC8264", "#AD7A60", "#9E6248"];
   const CHEVEUX = ["#3E3048", "#5A4048", "#7A4A48", "#9E5238", "#C9784C", "#D89A58", "#F6CA54", "#DCD6CA", "#566084", "#E6A0AA", "#6FBC9C", "#E4B2D8", "#7CA2D4"];
@@ -53,7 +53,7 @@ globalThis.ChibiMix = (() => {
     const cfg = {
       nom: "Graine " + graine, graine: String(graine), skin: un(PEAUX), expr: poids([["blase", 55], ["kawaii", 15], ["clos", 10], ["xd", 10], ["surpris", 10]]), eyeCol: un(YEUX),
       corps: .05 + r() * .35, ourlet: 1.5 + r() * .07,
-      hat, hatMain: nomTheme === "creme" ? theme.c[0] : theme.c[r() < .75 ? 0 : 1], hatAcc: hat === "marin" ? F.marine.c[0] : hat === "fraise" || hat === "citrouille" ? F.vert.c[1] : theme.c[2], hatBot: theme.c[1], hatHaut: theme.c[2],
+      hat, hatMain: nomTheme === "creme" ? theme.c[0] : theme.c[r() < .75 ? 0 : 1], hatAcc: hat === "marin" ? F.marine.c[0] : hat === "fraise" ? F.vert.c[1] : theme.c[2], hatBot: theme.c[1], hatHaut: theme.c[2],
       hair, hairCol: un(CHEVEUX), macaronR: .18 + r() * .04, macaronY: -.32 + r() * .2,
       top, topCol: haut.c[0], topAcc: haut === F.creme ? ami.c[0] : F.creme.c[0], jupeCol: r() < .4 ? haut.c[2] : haut.c[0],
       bottom: r() < .6 ? "short" : "jupe", botCol: top === "robe" ? haut.c[0] : bas.c[r() < .5 ? 0 : 1], beltCol: accent, shortRev: r() < .5 ? haut.c[2] : F.creme.c[0],
@@ -66,7 +66,7 @@ globalThis.ChibiMix = (() => {
     if (hat === "fraise") cfg.pepins = "#F8DE8A";
     if (hat === "marin") cfg.marin = true;
     if (top === "hoodie") {
-      if (hat === "abeille" || r() < .12) cfg.rayures = haut === F.gris ? F.jaune.c[0] : F.gris.c[1];
+      if (r() < .12) cfg.rayures = haut === F.gris ? F.jaune.c[0] : F.gris.c[1];
       else if (r() < .2) { cfg.salopette = bas.c[0]; cfg.botCol = bas.c[0]; }
       else cfg.pocheCol = r() < .5 ? haut.c[2] : ami.c[0];
     }

@@ -721,13 +721,6 @@ window.ChibiPieces = (() => {
         q.tri(centre, g, p, a, { uni: 1 }).tri(centre, p, d, nuance(a, .86), { uni: 1 });
       }
       q.tube([[centre[0], centre[1] - .03, centre[2], .05], [.05, centre[1] + .2, centre[2], .03]], 7, nuance(a, .8));
-    } else if (H === "abeille") {
-      const noir = "#3E3440";
-      const b = bonnet(q, { sac: .1, bascule: .2, profil: [[1.05, .03], [.99, .45], [.84, .68], [.6, .75], [.36, .72], [.1, .65], [-.1, .62]], bas: ourletPente(.3, .06, -.1), couleur: c, grain: .2, revers: { h: .3, ep: .06, bandes: [[.1, noir], [.2, c], [.3, noir]] }, rangs: [.12, .28, .42, .6, .76, .9, .975], calotte: k => k === .6 ? noir : c });
-      for (const s of [-1, 1]) {
-        q.tube([[s * .24, Y + .98, -.1, .028], [s * .36, Y + 1.26, -.08, .024], [s * .46, Y + 1.36, -.06, .022]], 6, noir);
-        q.boule(s * .49, Y + 1.39, -.05, .095, .095, .095, c, { n: 9, m: 6 });
-      }
     } else if (H === "marin") {
       q.dans(M.chaine(M.t(0, Y + .45, 0), M.rz(-.16), M.t(0, -Y - .45, 0)), q => {
         bonnet(q, {
@@ -738,10 +731,6 @@ window.ChibiPieces = (() => {
         q.grain = .5;
         q.boule(0, Y + 1.0, -.1, .15, .13, .15, "#D2554F", { n: 9, m: 6 });
       });
-    } else if (H === "citrouille") {
-      const cote = t => Math.sin(t * 7) > 0 ? c : nuance(c, .87);
-      bonnet(q, { profil: [[1.08, .03], [1.06, .36], [.95, .63], [.7, .78], [.42, .79], [.15, .71], [-.1, .62]], bas: ourletPente(.3, .06, -.12), couleur: c, grain: .15, bascule: .16, sac: .12, quartiers: .09, revers: { h: .18, ep: .055, bandes: [[.18, nuance(c, .78)]] }, calotte: () => cote });
-      q.tube([[0, Y + .92, -.14, .09], [.02, Y + 1.1, -.14, .065], [.12, Y + 1.24, -.14, .045]], 7, a);
     } else if (H === "panda") {
       const noir = "#433A48";
       const b = bonnet(q, { profil: [[1.05, .02], [1.02, .36], [.94, .62], [.8, .77], [.6, .84], [.38, .87], [.18, .86], [-.06, .8], [-.2, .74]], bas: ourletArche(.36, .06, -.12), couleur: c, cz: -.08, rz: 1.05, sac: .1, bascule: .16, grain: .2, revers: { h: .1, ep: .02, bandes: [[.14, c]] }, dedans: nuance(c, .82) });
@@ -915,25 +904,11 @@ window.ChibiPieces = (() => {
       shoeMain: "#D9565E", shoeSole: "#F8EFE4", shoeBot: "#C8A0A0", shoeSide: "#B04850", shoeTongue: "#F4A6A8", sock: "#F4E4DC", cuff: "#E8737A", lacet: "#FFF4EC"
     },
     {
-      nom: "Miel Bourdon", skin: "#C99272", expr: "xd", eyeCol: "#4A3830", corps: .3, ourlet: 1.55,
-      hat: "abeille", hatMain: "#F2C24A", hair: "macarons", hairCol: "#5A4048", macaronR: .2, macaronY: -.26,
-      top: "hoodie", topCol: "#F2C24A", rayures: "#3E3440", topAcc: "#FFF4DC", bottom: "short", botCol: "#4A404C", beltCol: "#F2C24A", shortRev: "#F2C24A",
-      hands: "moufles", moufle: "douce", handCol: "#4A404C", patte: 1.28, pose: "a",
-      shoeMain: "#F2B83C", shoeSole: "#4A404C", shoeBot: "#C8B088", shoeSide: "#6A5C60", shoeTongue: "#F8D878", sock: "#4A404C", cuff: "#F2C24A", lacet: "#4A404C"
-    },
-    {
       nom: "Petit Mousse", marin: true, skin: "#E4AC90", expr: "surpris", eyeCol: "#3A5478", corps: .4,
       hat: "marin", hatMain: "#F4F0E8", hatAcc: "#384A70", hair: "tresses", hairCol: "#D89A58",
       top: "robe", topCol: "#46608C", jupeCol: "#46608C", topAcc: "#F4F0E8", bottom: "short", botCol: "#46608C",
       hands: "nues", handCol: "#E4AC90", pose: "a",
       shoeMain: "#D2554F", shoeSole: "#F4F0E8", shoeBot: "#8890A8", shoeSide: "#384A70", shoeTongue: "#E87870", sock: "#E8E4DC", cuff: "#46608C", lacet: "#F4F0E8"
-    },
-    {
-      nom: "Citrouillon", skin: "#BC8264", expr: "clos", eyeCol: "#4A3830", corps: .26, ourlet: 1.56,
-      hat: "citrouille", hatMain: "#E48A3C", hatAcc: "#7A6A40", hair: "carre", hairCol: "#3E3048",
-      top: "hoodie", topCol: "#6E5878", pocheCol: "#E48A3C", topAcc: "#F2CA5A", bottom: "short", botCol: "#4A3C54", beltCol: "#E48A3C",
-      hands: "gants", handCol: "#E48A3C", pose: "a",
-      shoeMain: "#6E5878", shoeSole: "#E48A3C", shoeBot: "#B0A0B0", shoeSide: "#4A3C54", shoeTongue: "#8A7494", sock: "#E48A3C", cuff: "#4A3C54", lacet: "#F2CA5A"
     },
     {
       nom: "Panda Brume", skin: "#EAC0A2", expr: "blase", eyeCol: "#4A424E", corps: .08, ourlet: 1.55,
@@ -993,7 +968,7 @@ window.ChibiPieces = (() => {
   ];
 
   const OPTIONS = {
-    hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champi"],["grenouille","Grenouille"],["fraise","Fraise"],["abeille","Abeille"],["marin","Marin"],["citrouille","Citrouille"],["panda","Panda"],["renard","Kitsune"],["astro","Astronaute"],["cornes","Cornes"],["sorciere","Sorcière"],["couronne","Couronne"],["casque","Casque"],["rien","Aucun"]],
+    hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champi"],["grenouille","Grenouille"],["fraise","Fraise"],["marin","Marin"],["panda","Panda"],["renard","Kitsune"],["astro","Astronaute"],["cornes","Cornes"],["sorciere","Sorcière"],["couronne","Couronne"],["casque","Casque"],["rien","Aucun"]],
     hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"],["queue","Queue haute"],["long","Long ondulé"]],
     expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"]],
     top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"]],
