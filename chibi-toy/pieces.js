@@ -1010,7 +1010,8 @@ window.ChibiPieces = (() => {
             const x0 = s * x, y0 = y - .145;
             m.tube([[x0, y0, 0, .025], [x0 * 1.14, y0 - long * .55, .014 + plie, .022], [x0 * 1.22, y0 - long, .045 + plie * 2, .015]], 5, peau, L);
           });
-          m.tube([[s * .065, y - .055, .006, .036], [s * .135, y - .115, .024, .028], [s * .15, y - .18, .046, .017]], 5, peau, L);
+          /* le pouce naît dans la paume : une base charnue qui part du poignet, puis il s'affine */
+          m.tube([[s * .022, y - .035, 0, .036], [s * .068, y - .085, .008, .05], [s * .112, y - .128, .022, .033], [s * .138, y - .188, .046, .016]], 6, peau, L);
         });
       } else {
         const peau = cfg.skin, L = { o: { lisse: 1 } };
