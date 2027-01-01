@@ -1071,7 +1071,7 @@ window.ChibiPieces = (() => {
   }
   /* le casque : des mèches soudées au sommet, chacune avec une arête au milieu et une pointe au bout.
      Une mèche = [angle (0 = face), largeur en degrés, hauteur de la pointe, dérive de la pointe en degrés] */
-  const CASQUE = ["bol","plongeant","rideaux","herisse","banane","arriere","meche_folle","queue_basse","queue_cote","tresse_cote","couronne", "couettes", "carre", "tresses", "macarons", "queue", "long", "raide", "court", "chignon", "bulbes", "chou", "wolf", "ebouriffe"];
+  const CASQUE = ["queue_bouclee", "puffs", "dessus_boucle", "bol","plongeant","rideaux","meche_folle","queue_basse","queue_cote","tresse_cote","couronne", "couettes", "carre", "tresses", "macarons", "queue", "long", "raide", "court", "chignon", "bulbes", "chou", "wolf", "ebouriffe"];
   const FRANGES = {
     raie: [[-47, 30, -.02, -12], [-23, 34, .2, -16], [2, 20, .34, -6], [23, 34, .2, 16], [47, 30, -.02, 12]],
     droite: [[-48, 30, .08, 0], [-24, 30, .17, 0], [0, 30, .14, 0], [24, 30, .17, 0], [48, 30, .08, 0]],
@@ -1081,17 +1081,18 @@ window.ChibiPieces = (() => {
     oeil: [[-48, 28, .04, -4], [-30, 30, .22, 12], [-6, 46, -.02, 32], [30, 36, .18, 16], [52, 24, .02, 4]],
   };
   const FRONTS = {
+    queue_bouclee: [[-50, 32, .1, -10], [-22, 36, .38, -20], [22, 36, .38, 20], [50, 32, .1, 10]],
+    puffs: [[-50, 32, .12, -8], [-22, 36, .36, -18], [22, 36, .36, 18], [50, 32, .12, 8]],
+    dessus_boucle: [[-48, 34, .36, 0], [-16, 36, .4, 0], [16, 36, .4, 0], [48, 34, .36, 0]],
     bol: [[-54, 34, .1, 0], [-27, 32, .12, 0], [0, 32, .13, 0], [27, 32, .12, 0], [54, 34, .1, 0]],
     plongeant: [[-46, 32, -.2, -6], [-24, 36, .2, 26], [4, 40, .18, 30], [34, 32, .16, 20], [54, 24, -.04, 4]],
     rideaux: [[-52, 30, -.14, -8], [-28, 40, .1, -28], [28, 40, .1, 28], [52, 30, -.14, 8]],
-    herisse: [[-48, 34, .32, -6], [-16, 36, .4, -8], [16, 36, .4, 8], [48, 34, .32, 6]],
-    banane: [[-50, 30, .2, -10], [50, 30, .2, 10]],
-    arriere: [[-56, 30, -.08, -10], [-28, 40, .38, -36], [28, 40, .38, 36], [56, 30, -.08, 10]],
   };
   const NUQUES = {
+    queue_bouclee: { bas: -.26, dent: .04, evase: -.06 }, puffs: { bas: -.26, dent: .04, evase: -.06 }, dessus_boucle: { bas: -.06, dent: .03, evase: -.1 },
     bol: { bas: -.06, dent: .01, evase: .05, rentre: .12, gonfle: .04 }, plongeant: { bas: -.5, dent: .03, evase: .06, rentre: .16, gonfle: .03, biais: .7 },
-    rideaux: { bas: -.24, dent: .08, evase: -.02, gonfle: .02 }, herisse: { bas: -.12, dent: .05, evase: -.08 }, banane: { bas: -.12, dent: .04, evase: -.08 },
-    arriere: { bas: -.42, dent: .12, evase: .12, rebique: .1, gonfle: .05 }, meche_folle: { bas: -.26, dent: .12, evase: .02, rebique: .1 },
+    rideaux: { bas: -.24, dent: .08, evase: -.02, gonfle: .02 },
+    meche_folle: { bas: -.26, dent: .12, evase: .02, rebique: .1 },
     court: { bas: -.3, dent: .07, evase: -.02, gonfle: .025 }, carre: { bas: -.5, dent: .03, evase: .24, rentre: .22, gonfle: .03 }, raide: { bas: -1.15, dent: .14, evase: .12 },
     long: { bas: -.55, dent: .1, evase: .06 }, wolf: { bas: -.5, dent: .24, evase: .02, rebique: .2, haut: .05 }, ebouriffe: { bas: -.34, dent: .14, evase: .1, rebique: .22, haut: .04 },
   };
@@ -1131,9 +1132,10 @@ window.ChibiPieces = (() => {
     }, j % 2 ? col : nuance(col, .93));
   }
   const SCULPTEES = ["ebouriffe", "anneaux", "plumes"];
-  const COURTES = ["bol", "rideaux", "herisse", "banane", "meche_folle", "court", "pics", "chignon", "bouclettes", "mediterraneen", "wolf", "afro", "nattes_collees", "vagues"];
-  const BOUCLEES = ["bouclettes", "mediterraneen", "afro", "nattes_collees", "pics", "ebouriffe", "plumes", "anneaux", "vagues"];
-  const SANS_FRANGE = ["bouclettes", "mediterraneen", "wolf", "afro", "nattes_collees", "vagues", "rouleaux"];
+  const COURTES = ["boucles_pixie", "carre_boucle", "puffs", "dessus_boucle", "bol", "rideaux", "meche_folle", "court", "pics", "chignon", "bouclettes", "mediterraneen", "wolf", "afro", "nattes_collees", "vagues"];
+  const PROPOSEES = ["boucles_pixie", "carre_boucle", "mi_long_boucle", "queue_bouclee", "puffs", "dessus_boucle"];
+  const BOUCLEES = [...PROPOSEES, "bouclettes", "mediterraneen", "afro", "nattes_collees", "pics", "ebouriffe", "plumes", "anneaux", "vagues"];
+  const SANS_FRANGE = [...PROPOSEES, "bouclettes", "mediterraneen", "wolf", "afro", "nattes_collees", "vagues", "rouleaux"];
   /* mélange de deux teintes #RRGGBB : pour le cuir chevelu rasé */
   const melange = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, "0")).join("");
 
@@ -1234,7 +1236,7 @@ window.ChibiPieces = (() => {
     }
 
     /* les coupes sans frange ont aussi leur lisière en relief : petites boucles ou mèches rejetées en arrière */
-    if (SANS_FRANGE.includes(st) && !lisse_) {
+    if (SANS_FRANGE.includes(st) && !lisse_ && !PROPOSEES.includes(st)) {
       const rondes = ["bouclettes", "mediterraneen", "afro"].includes(st);
       [-58, -36, -12, 12, 36, 58].forEach((deg, i) => {
         const y = .4 - (deg / 58) ** 2 * .14, p = pf(deg, y + (rondes ? 0 : .04), rondes ? .02 : .05);
@@ -1248,7 +1250,7 @@ window.ChibiPieces = (() => {
       if (cfg.meches === "courtes") {
         /* mèches épaisses en trois pointes inégales */
         for (const [dx, bas, l] of [[-.04, -.68, .09], [.07, -.5, .07]]) lame(q, [[s * .5, .24, .15, .085, .05], [s * (.555 + dx * .5), -.14, .17, l * .85, .045], [s * (.53 + dx), bas, .2, .004, .004]], c);
-      } else if (!["carre", "plongeant", "arriere", "queue_cote"].includes(st) && !court && !SCULPTEES.includes(st)) lame(q, [[s * .5, .28, .15, .08, .05], [s * .555, -.08, .17, .068, .045], [s * .56, -.52, .19, .052, .035], [s * .54, -.76, .19, .004, .004]], c);
+      } else if (!PROPOSEES.includes(st) && !["carre", "plongeant", "queue_cote"].includes(st) && !court && !SCULPTEES.includes(st)) lame(q, [[s * .5, .28, .15, .08, .05], [s * .555, -.08, .17, .068, .045], [s * .56, -.52, .19, .052, .035], [s * .54, -.76, .19, .004, .004]], c);
 
       if (st === "couettes") {
         /* attache à deux bagues */
@@ -1449,14 +1451,54 @@ window.ChibiPieces = (() => {
       }
       [140, 180, 220].forEach((deg, i) => onde(q, deg, -.85, .19, i === 1 ? c : f, i, .55));
     }
-    if (st === "herisse") {
-      /* des épis plantés en rangs, couchés vers l'arrière */
-      [[-.3, .54, .3], [0, .6, .34], [.3, .54, .3], [-.42, .52, .02], [-.14, .66, .04], [.14, .66, .04], [.42, .52, .02], [-.26, .56, -.28], [.04, .62, -.3], [.3, .54, -.28]]
-        .forEach(([x, y, z], i) => lame(q, [[x * .8, y - .12, z, .16, .09], [x, y + .14, z - .12, .11, .07], [x * 1.25, y + .34 - (i % 3) * .05, z - .38, .004, .004]], i % 2 ? c : clair));
-    }
-    if (st === "banane") {
-      /* le toupet roulé : trois grosses mèches qui montent du front puis retombent en arrière */
-      [[-.24, .9], [.02, 1], [.27, .86]].forEach(([x, h], i) => boucle3d(q, [[x, .34, .48], [x * 1.1, .5 + .42 * h, .68], [x, .5 + .46 * h, .06], [x * .8, .56, -.34]], .17, .12, i === 1 ? clair : c));
+    if (PROPOSEES.includes(st)) {
+      const T = [c, clair, f];
+      /* un point autour du crâne : angle depuis la face, hauteur, écart */
+      const sur = (deg, y, d) => { const an = deg * Math.PI / 180, k = y > .1 ? Math.sqrt(Math.max(.04, 1 - ((y - .1) / .6) ** 2)) : 1; return [Math.sin(an) * (.58 * k + d), y, Math.cos(an) * (.52 * k + d) - .03]; };
+      /* une couronne de boucles : de la hauteur y, chacune descend de « long » en s'écartant et en tournant de « biais » degrés */
+      const rang = (angles, y, long, o, biais, rayon, tours, ep, j = 0) => angles.forEach((deg, i) => boucle(q, sur(deg, y, .02), sur(deg + biais, y - long, o), rayon, tours, ep, T[(i + j) % 3], i * 2 + j));
+      const tour = (n, a0 = 0) => Array.from({ length: n }, (_, i) => a0 + i * 360 / n), arc = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+      if (st === "boucles_pixie") {   /* court, grandes boucles souples couchées sur le côté */
+        rang(tour(4, 20), .68, .12, .16, 70, .1, 1.1, .11);
+        rang(tour(7), .52, .2, .14, 40, .1, 1.2, .11, 1);
+        rang(arc(80, 280, 7), .26, .3, .1, 24, .085, 1.3, .095, 2);
+        rang([-34, -6, 22], .52, .22, .12, 34, .075, 1.3, .085);
+      }
+      if (st === "carre_boucle") {   /* boule de boucles jusqu'au menton */
+        rang(tour(6, 10), .66, .26, .18, 20, .11, 1.3, .115);
+        rang(arc(64, 296, 9), .44, .5, .2, 6, .12, 1.7, .11, 1);
+        rang(arc(82, 278, 7), .12, .52, .14, -4, .11, 1.7, .1, 2);
+        rang([-40, -13, 14, 41], .52, .2, .11, 14, .072, 1.4, .072);
+      }
+      if (st === "mi_long_boucle") {   /* de longues anglaises souples sur les épaules */
+        rang(tour(5, 30), .66, .22, .12, 30, .1, 1.1, .11);
+        rang(arc(68, 292, 9), .42, 1.25, .16, 0, .1, 3, .095, 1);
+        rang(arc(110, 250, 5), .18, 1.05, .06, 0, .09, 2.6, .095, 2);
+        rang([-46, -20, 20, 46], .54, .24, .1, -16, .065, 1.4, .075);
+      }
+      if (st === "queue_bouclee") {   /* tout attaché haut, une gerbe de boucles */
+        rang([-48, -20, 8, 36], .54, .22, .1, 20, .065, 1.4, .072);
+        rang([-78, 78], .3, .65, .14, 0, .07, 2.4, .06);
+        q.tour([[Y_TETE + .74, .18, .18, -.34], [Y_TETE + .62, .2, .2, -.4]], 10, lien);
+        [[-.62, .5, -.55], [-.34, 1.12, -.4], [.2, 1.2, -.46], [.62, .62, -.6], [-.4, .1, -.92], [.36, .02, -.94], [0, -.25, -1.0], [0, .82, -.98], [-.18, .5, -1.08], [.24, .45, -1.05]]
+          .forEach((b, i) => boucle(q, [b[0] * .15, .7, -.38], b, .12, 2, .115, T[i % 3], i * 1.7));
+      }
+      if (st === "puffs") {   /* deux pompons de cheveux crépus, la raie au milieu */
+        for (const s2 of [-1, 1]) {
+          const o = [s2 * .56, .68, -.1];
+          q.boule(o[0], Y_TETE + o[1], o[2], .26, .25, .24, f, { n: 9, m: 5 });
+          for (let i = 0; i < 16; i++) {
+            const h = 1 - 2 * (i + .5) / 16, r = Math.sqrt(1 - h * h), a = i * 2.4, d = [r * Math.cos(a), h, r * Math.sin(a)];
+            boucle(q, o.map((v, k) => v + d[k] * .2), o.map((v, k) => v + d[k] * .43), .085, 1.25, .085, T[i % 3], i);
+          }
+          boucle(q, sur(s2 * 62, .36, .02), sur(s2 * 70, -.26, .1), .055, 2.2, .045, c, s2);
+        }
+      }
+      if (st === "dessus_boucle") {   /* côtés courts, une masse de boucles qui retombe sur le front */
+        rang(tour(5, 36), .7, .02, .24, 60, .11, 1.3, .115);
+        rang(arc(-70, 70, 6), .62, .24, .2, 22, .095, 1.5, .1, 1);
+        rang(arc(100, 260, 5), .56, .14, .14, 20, .09, 1.3, .1, 2);
+      }
     }
     if (st === "meche_folle") {
       boucle3d(q, [[0, .62, -.02], [-.02, 1.02, .02], [.18, 1.12, .2], [.36, .9, .3]], .07, .04, clair);
@@ -2248,7 +2290,7 @@ window.ChibiPieces = (() => {
 
   const OPTIONS = {
     hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champi"],["grenouille","Grenouille"],["marin","Marin"],["dino","Dino"],["chauve","Chauve-souris"],["cerf","Cerf"],["licorne","Licorne"],["koala","Koala"],["seau","Bob"],["ruban","Grand nœud"],["meduse","Méduse"],["requin","Requin"],["mouton","Mouton"],["renard","Kitsune"],["cornes","Cornes"],["sorciere","Sorcière"],["casque","Casque"],["rien","Aucun"]],
-    hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"],["queue","Queue haute"],["long","Long ondulé"],["raide","Long raide"],["ebouriffe","Ébouriffé"],["anneaux","Boucles nouées"],["plumes","Couettes en plumes"],["court","Court"],["pics","En pics"],["chignon","Chignon"],["bouclettes","Bouclettes"],["mediterraneen","Boucles méditerranéennes"],["wolf","Wolf cut"],["afro","Afro"],["nattes_collees","Nattes collées"],["vagues","Grandes vagues"],["bulbes","Bulbes"],["chou","Chou géant"],["rouleaux","Gros rouleaux"],["bol","Coupe au bol"],["plongeant","Carré plongeant"],["rideaux","Rideaux"],["herisse","Hérissé"],["banane","Banane"],["arriere","Rejeté en arrière"],["meche_folle","Mèche folle"],["queue_basse","Queue basse"],["queue_cote","Queue de côté"],["tresse_cote","Tresse sur l'épaule"],["couronne","Couronne tressée"]],
+    hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"],["queue","Queue haute"],["long","Long ondulé"],["raide","Long raide"],["ebouriffe","Ébouriffé"],["anneaux","Boucles nouées"],["plumes","Couettes en plumes"],["court","Court"],["pics","En pics"],["chignon","Chignon"],["bouclettes","Bouclettes"],["mediterraneen","Boucles méditerranéennes"],["wolf","Wolf cut"],["afro","Afro"],["nattes_collees","Nattes collées"],["vagues","Grandes vagues"],["bulbes","Bulbes"],["chou","Chou géant"],["rouleaux","Gros rouleaux"],["bol","Coupe au bol"],["plongeant","Carré plongeant"],["rideaux","Rideaux"],["meche_folle","Mèche folle"],["queue_basse","Queue basse"],["queue_cote","Queue de côté"],["tresse_cote","Tresse sur l'épaule"],["couronne","Couronne tressée"],["boucles_pixie","Boucles courtes"],["carre_boucle","Carré bouclé"],["mi_long_boucle","Mi-long bouclé"],["queue_bouclee","Queue bouclée"],["puffs","Deux puffs"],["dessus_boucle","Dessus bouclé"]],
     genre: [["","Femme"],["homme","Homme"]],
     expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"],["mi_clos","Mi-clos"],["fache","Fâché"],["triste","Larme"],["larmes","T_T"],["joyeux","^^"],["clin","Clin d'oeil"],["etoile","Étoiles"],["coeur","Coeurs"],["chat","Pupilles de chat"],["spirale","Spirales"]],
     bouche: [["","Selon les yeux"],["trait","Moue plate"],["petite","Petite"],["sourire","Sourire"],["rire","Grand rire"],["chat",":3"],["langue","Langue"],["moue","Boudeuse"],["o","O"],["vague","Vague"],["crie","Cri"],["croc","Crocs"]],
