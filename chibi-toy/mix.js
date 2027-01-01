@@ -22,7 +22,7 @@ globalThis.ChibiMix = (() => {
     lapin: ["bleu", "menthe", "rose", "lilas"], chat: ["rose", "gris", "orange", "creme"], beret: ["orange", "jaune", "rouge", "marine", "brun"],
     ours: ["vert", "brun", "rose", "bleu"], pompon: ["creme", "rouge", "menthe"], champignon: ["lilas", "rouge", "orange"],
     grenouille: ["vert", "menthe"], fraise: ["rouge", "rose"], marin: ["creme"], panda: ["creme"],
-    dino: ["vert", "menthe", "orange"], meduse: ["lilas", "rose"], requin: ["bleu", "gris"], escargot: ["jaune", "orange", "rose"], mouton: ["creme"], cactus: ["vert", "menthe"],
+    dino: ["vert", "menthe", "orange"], meduse: ["lilas", "rose"], requin: ["bleu", "gris"], mouton: ["creme"],
   };
   const PEAUX = ["#EBB698", "#E8B294", "#EAC0A2", "#EDBA9C", "#D89C80", "#C99272", "#BC8264", "#AD7A60", "#9E6248"];
   const CHEVEUX = ["#3E3048", "#5A4048", "#7A4A48", "#9E5238", "#C9784C", "#D89A58", "#F6CA54", "#DCD6CA", "#566084", "#E6A0AA", "#6FBC9C", "#E4B2D8", "#7CA2D4"];
@@ -58,7 +58,7 @@ globalThis.ChibiMix = (() => {
       hair, hairCol: un(CHEVEUX), macaronR: .18 + r() * .04, macaronY: -.32 + r() * .2,
       top, topCol: haut.c[0], topAcc: haut === F.creme ? ami.c[0] : F.creme.c[0], jupeCol: r() < .4 ? haut.c[2] : haut.c[0],
       bottom: r() < .6 ? "short" : "jupe", botCol: top === "robe" ? haut.c[0] : bas.c[r() < .5 ? 0 : 1], beltCol: accent, shortRev: r() < .5 ? haut.c[2] : F.creme.c[0],
-      hands, handCol: hands === "nues" ? "" : mains.c[r() < .6 ? 0 : 1], pose: "a", back: { dino: "queue_dino", requin: "queue_requin", escargot: "coquille" }[hat] || "rien",
+      hands, handCol: hands === "nues" ? "" : mains.c[r() < .6 ? 0 : 1], pose: "a", back: { dino: "queue_dino", requin: "queue_requin" }[hat] || "rien",
       shoeMain: pieds.c[0], shoeSole: r() < .6 ? F.creme.c[0] : pieds.c[2], shoeBot: pieds.c[2], shoeSide: pieds.c[1], shoeTongue: pieds.c[r() < .7 ? 0 : 2],
       lacet: r() < .5 ? F.creme.c[2] : accent, sock: chaussettes.c[r() < .5 ? 0 : 1], cuff: r() < .6 ? chaussettes.c[2] : haut.c[0],
     };
