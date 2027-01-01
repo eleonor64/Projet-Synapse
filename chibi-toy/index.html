@@ -147,6 +147,7 @@
       <button id="btn-spin" title="Rotation 360° automatique">↻ Rotation</button>
       <button id="btn-png" title="Capturer l'image PNG">PNG</button>
       <button id="btn-obj" title="Exporter le maillage 3D .OBJ">.OBJ</button>
+      <button id="btn-glb" title="Exporter pour Godot : squelette et animations">.GLB</button>
       <button id="btn-json" title="Copier la configuration JSON">Copier JSON</button>
     </div>
     <div class="hint">Glisse pour tourner · Molette pour zoomer · R : aléatoire infini · C : CRT</div>
@@ -156,10 +157,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="moteur.js?v=203"></script>
+<script src="moteur.js?v=204"></script>
 <script src="blender/chaussure.js?v=190"></script>
-<script src="pieces.js?v=248"></script>
+<script src="pieces.js?v=249"></script>
 <script src="mix.js?v=28"></script>
+<script src="animations.js?v=1"></script>
 <script>
 (() => {
   const { PRESETS, OPTIONS, randomConfig } = ChibiPieces;
@@ -301,11 +303,22 @@
         const b = document.createElement("button");
         b.className = "chip" + ((cur[key] || "") === val ? " on" : "");
         b.textContent = lbl;
-        b.onclick = () => { cur = { ...cur, nom: "Perso", [key]: val }; studioApp.setConfig(cur); renderControls(); };
+        b.onclick = () => { cur = { ...cur, nom: "Perso", [key]: val }; if (key === "pose") delete cur.animation; studioApp.setConfig(cur); renderControls(); };
         s.querySelector(".chips").appendChild(b);
       });
       controls.appendChild(s);
     });
+
+    const sAnim = document.createElement("div"); sAnim.className = "sec";
+    sAnim.innerHTML = "<h2>Animation</h2><div class='chips'></div>";
+    [["", "Aucune"], ...Object.entries(ChibiAnim.LISTE).map(([k, a]) => [k, a.nom])].forEach(([val, lbl]) => {
+      const b = document.createElement("button");
+      b.className = "chip" + ((cur.animation || "") === val ? " on" : "");
+      b.textContent = lbl;
+      b.onclick = () => { cur = { ...cur, animation: val }; studioApp.setConfig(cur); renderControls(); };
+      sAnim.querySelector(".chips").appendChild(b);
+    });
+    controls.prepend(sAnim);
 
     const sCol = document.createElement("div"); sCol.className = "sec";
     sCol.innerHTML = "<h2>Palette couleurs</h2><div class='colors'></div>";
@@ -341,6 +354,13 @@
     const a = document.createElement("a");
     a.href = studioCv.toDataURL("image/png");
     a.download = `chibi_${slug}.png`;
+    a.click();
+  };
+
+  document.getElementById("btn-glb").onclick = () => {
+    const slug = (cur.nom || "chibi").toLowerCase().replace(/[^a-z0-9]+/g, "_"), a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ChibiAnim.glb(cur, `chibi_${slug}`)], { type: "model/gltf-binary" }));
+    a.download = `chibi_${slug}.glb`;
     a.click();
   };
 
