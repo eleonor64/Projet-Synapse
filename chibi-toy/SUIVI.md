@@ -74,8 +74,9 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Audit de tous les assets, deux tours (51,7 puis 56,0/100) : à chaque tour, les 30 % les moins bons ont été refaits (poses, chapeaux, vêtements, chaussures, objets, dos).
 - Modèles homme (`genre`), t-shirt, bermuda, cargo, baggy ; 13 coupes de plus dont vanilles, locks, boucles méditerranéennes, crête, wolf cut, afro, nattes collées et quatre coupes à grosses masses (l’utilisateur demande d’y revenir souvent). Certaines coupes bouclées dépassent les 1000 triangles (jusqu’à 1068).
 - Pose de base : jambes et bras moins écartés.
-- En cours : audit des bugs graphiques demandé par l’utilisateur.
 - Règle de l’utilisateur : aucun cheveu ne dépasse d’un chapeau (`sousChapeau` dans pieces.js).
 - Jambes élargies vers le bas à sa demande.
 - Audit des bugs graphiques : corrigés (cheveux et chapeaux, nuques, short et jupe assis, bassin au sol, sacs sanglés, planche, objets d’aplomb, ombres sous les pieds, bras levés et croisés).
-- À faire ensuite : un second modèle plus adulte, d’après les proportions ado/adulte des modèles récents de Genshin.
+- Second modèle plus adulte : essayé puis retiré à la demande de l’utilisateur.
+- Quatre échanges avec un agent « mode, 3D low poly, character design », puis application de son cahier des charges : t-shirt qui portait aussi la robe (corrigé) ; chaussettes accordéon qui ne prennent plus l’élargissement des jambes ; pieds un peu plus écartés (à confirmer : va contre l’ancienne demande de jambes serrées) ; ombres plus franches ; méga cuissardes en vraies bottes ; grosses masses de cheveux refaites ; quatre hauts à silhouette (cape, sweat oversize, doudoune, blouson) ; mains nues en un bloc et un pouce ; mélange par familles de tenues avec 60/30/10 et contraste imposé ; humeurs (visage, bouche, geste) ; six franges ; oreilles koala/panda/grenouille/renard ; mèches du court et du chignon.
+- Reste du cahier : revers du blouson, main ouverte à trois doigts pour coucou/victoire, profils de chaussures plus contrastés, objets de dos plus larges. Les figurines dépassent les 3 à 4000 triangles visés (jusqu’à 5300).
