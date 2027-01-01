@@ -140,6 +140,11 @@ window.ChibiPieces = (() => {
       const tache = (r === "dessus" || r === "col") && cz < .16 && cz > -.08 && Math.abs(cx) > .14 && cy > .5 + .11 * Math.sin(23 * cx + 9 * cz) + .08 * Math.sin(37 * cz - 19 * cx);
       q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), nuance(tache && cfg.sock ? cfg.sock : C[r], t), { uni: blanc || r === "lacet" || r === "semelle" || r === "flanc" ? 1 : 0, vif: blanc ? 1 : 0 });
     }
+    /* soufflets : la languette reste cousue à la tige, même vue de profil */
+    for (const m of [-1, 1]) {
+      const P = [[m * .165, .52, .3], [m * .155, .75, .22], [m * .17, .56, .1]].map(([x, y, z]) => [x - s * .15 * (y - .55) + s * .04, y, z]);
+      q.tri(P[0], P[1], P[2], C.creux, { uni: 1 }).tri(P[0], P[2], P[1], C.creux, { uni: 1 });
+    }
     /* deux croisillons sous la boucle */
     for (let k = 0; k < 2; k++) {
       const z = .4 + k * .062, y = .576 - k * .04;
@@ -288,7 +293,7 @@ window.ChibiPieces = (() => {
       gaine([[b + .07, .275, .02], [b - .01, .31, .02]], cfg.shortRev || nuance(c, 1.2));
     } else if (cfg.bottom === "baggy") {
       /* baggy : très ample, fourche basse, le tissu s'entasse en gros plis sur la chaussure */
-      const c = cfg.botCol, b = petit ? .3 : .6, P = [[1.98, .18, -.07], [1.72, .25, -.03], [1.4, .265, .01], [1.05, .285, .03], [b + .36, .325, .04], [b + .27, .27, .04], [b + .18, .335, .04], [b + .1, .33, .05], [b + .02, .355, .05], [b - .04, .31, .05]];
+      const c = cfg.botCol, b = petit ? .3 : .6, P = [[2.01, .185, -.07], [1.9, .26, -.065], [1.74, .285, -.045], [1.4, .27, .01], [1.05, .285, .03], [b + .36, .325, .04], [b + .27, .27, .04], [b + .18, .335, .04], [b + .1, .33, .05], [b + .02, .355, .05], [b - .04, .31, .05]];
       q.grain = .25;
       gaine(P, (a2, j) => nuance(c, j % 3 === 0 ? .9 : 1.04), 10);
       gaine([[1.46, .268, .012], [1.38, .272, .012]], cfg.shortRev || nuance(c, 1.18));
@@ -584,7 +589,8 @@ window.ChibiPieces = (() => {
         }
         q.grain = .25;
       } else if (pantalon(cfg)) {
-        q.tour([[2.02, .295, .222], [1.9, .36, .27], [1.74, .37, .27], [1.62, .3, .22], ...(cfg.bottom === "baggy" ? [[1.46, .25, .2]] : cfg.bottom === "large" || cfg.bottom === "evase" ? [[1.52, .22, .18]] : [])], 12, b, { bouts: [0, 1] });
+        q.tour(cfg.bottom === "baggy" ? [[2.02, .298, .228], [1.9, .378, .286], [1.75, .382, .272], [1.64, .31, .21]]
+          : [[2.02, .295, .222], [1.9, .36, .27], [1.74, .37, .27], [1.62, .3, .22], ...(cfg.bottom === "large" || cfg.bottom === "evase" ? [[1.52, .22, .18]] : [])], 12, b, { bouts: [0, 1] });
         if (cfg.bottom === "large" || cfg.bottom === "cargo") for (const m of [-1, 1]) q.boite(m * .27, 1.8, .25, .13, .12, .03, cfg.shortRev || nuance(b, 1.25), { uni: 1 });
       } else if (cfg.bottom === "jupe") {
         const n = 18, o = cfg.ourlet ?? 1.6, r = (y, rx, rz, pli) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, k = i % 2 ? 1 - pli : 1; return [Math.sin(t) * rx * k, y, Math.cos(t) * rz * k]; });
@@ -1101,6 +1107,7 @@ window.ChibiPieces = (() => {
       ? [[.5, .04], [.63, .06], [.74, .045], [.8, -.01], [.8, -.08], [.745, -.135], [.63, -.19], [.5, -.26]]
       : [[.5, .03], [.68, .065], [.88, .055], [.66, -.18], [.5, -.26]];
     for (const s of [-1, 1]) {
+      if (genre !== "pointues" && ["long", "raide"].includes(cfg.hair)) continue;
       if (genre === "petites") { q.boule(s * .6, Y_TETE - .09, .02, .085, .11, .06, c, { n: 8, m: 5 }); q.boule(s * .625, Y_TETE - .09, .07, .04, .06, .02, creux, { n: 6, m: 4 }); continue; }
       if (genre === "rondes") {
         /* pavillon rond, tourné vers l'avant : bourrelet et creux rosé */
@@ -2240,7 +2247,7 @@ window.ChibiPieces = (() => {
         const a = mele(cote(k, avant), cote(k, i), m);
         const gros = cfg.hands === "moufles" && !cfg.pads && cfg.moufle !== "douce";
         /* la timide serre les bras, l'assurée les ouvre */
-        const ecart = a[0] + (gros ? .28 : 0) + (cfg.top === "cape" ? .21 : 0) + (k === 1 && cfg.objet === "sac" && (!short(cfg) || cfg.veste) ? .24 : 0) + (cfg.back === "sac" ? .16 : k === 1 && cfg.back === "sacoche" ? .36 : 0) + (.45 - tim) * .16 + souffle * ample * 1.6;
+        const ecart = a[0] + (gros ? .28 : 0) + (gros && cfg.top === "manteau" ? .2 : 0) + (cfg.top === "cape" ? .21 : 0) + (k === 1 && cfg.objet === "sac" && (!short(cfg) || cfg.veste) ? .24 : 0) + (cfg.back === "sac" ? .16 : k === 1 && cfg.back === "sacoche" ? .36 : 0) + (.45 - tim) * .16 + souffle * ample * 1.6;
         os[BRAS[k]] = M.chaine(buste0, M.t(s * .235 * carrure, EPAULE + HC + rebond, 0), M.rz(s * ecart), M.rx(-a[1]), M.s(carrure, 1, carrure));
         /* bras bas et moufles : les coudes restent ouverts, sinon les deux mains se rejoignent sous le bassin */
         const coude = cfg.hands === "moufles" && a[2] < .6 && a[3] > .45 ? .45 + (a[3] - .45) * .2 : a[3];
