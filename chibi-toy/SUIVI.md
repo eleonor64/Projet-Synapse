@@ -63,3 +63,4 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - 4 nouvelles tenues, tour 2 : couettes bouclées et nœud (Fraisinette), bouée et rubans (Mousse), bambou (Panda), sac à dos (Rainette), calice à plat, oreilles cachées sous tresses/couettes/macarons. Juge avant ce tour : 71/70/66/63 (Panda, Rainette, Mousse, Fraise), estimé après sur sa copie : 76/75/72/73 (repère vidéo 75).
 - 6 tenues ajoutées (Dino Menthe, Méduse Lune, Requin Marée, Escargot Miel, Mouton Nuage, Cactus Fleur), aussi dans le studio et le mix. Test des ombres noires : cactus, requin, escargot se lisent de face ; dino surtout de profil (queue). Pas encore notées par le juge.
 - Escargot et Cactus refusés par l’utilisateur : supprimés.
+- 4 tenues ajoutées : Chauve Minuit, Cerf Noisette, Licorne Dragée, Koala Brume (aussi studio et mix). Pas encore notées par le juge.
