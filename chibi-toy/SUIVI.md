@@ -23,3 +23,5 @@ Indice de l'utilisateur : les chapeaux partent d'une base bonnet (le béret est 
 ## Nouvel objectif (utilisateur) : 96/100 avec le juge strict de JUGE.md
 Les notes précédentes (85-87) sont jugées bien trop gentilles par l’utilisateur : vraie valeur 55-60.
 Outils : scratchpad juge/fit.js puis fit.py (angle calé sur la vidéo, superpositions).
+Ordre donné par l’utilisateur : (1) les 6 de la vidéo à 97/100 ; (2) les 6 nouvelles tenues au même niveau ;
+(3) ensuite améliorer les yeux et les bouches.
