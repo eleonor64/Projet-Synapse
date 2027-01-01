@@ -19,12 +19,12 @@ window.ChibiPieces = (() => {
     const disque = (x, y, rx, ry, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); };
     /* joues */
     for (const s of [-1, 1]) {
-      const x = X(s * .33), y = Y(-.175), r = g.createRadialGradient(x, y, 2, x, y, 46);
+      const x = X(s * .33), y = Y(-.22), r = g.createRadialGradient(x, y, 2, x, y, 46);
       r.addColorStop(0, homme ? "rgba(232,104,112,.07)" : "rgba(232,104,112,.18)"); r.addColorStop(1, "rgba(232,104,112,0)");
       disque(x, y, 46, 46, r);
     }
     for (const s of [-1, 1]) {
-      const cx = X(s * .26), cy = Y(-.04);
+      const cx = X(s * .26), cy = Y(-.09);
       const p = (dx, dy) => [cx + dx * s * 1.38, cy + dy * 1.94];   /* dx positif : vers l'extérieur */
       const ferme = expr === "clin" && s > 0;               /* le clin d'oeil : un seul des deux */
       const ouvert = ["blase", "kawaii", "mi_clos", "fache", "triste", "etoile", "coeur", "chat", "clin"].includes(expr);
@@ -83,14 +83,14 @@ window.ChibiPieces = (() => {
         for (const k of [0, 1, 2]) trait([p(10 + k * 15, 65), p(17 + k * 15, 53)], 6, "rgba(206,66,70,.6)");
       }
     }
-    if (homme || cfg.humeur) for (const s of [-1, 1]) {
+    if (true) for (const s of [-1, 1]) {
       /* sourcils de la teinte des cheveux : épais chez les garçons ; l'humeur les hausse */
-      const x = X(s * .26), y = Y(-.04), d = expr === "fache" ? 14 : expr === "triste" || expr === "larmes" ? -14 : 0;
+      const x = X(s * .26), y = Y(-.09), d = expr === "fache" ? 14 : expr === "triste" || expr === "larmes" ? -14 : 0;
       const [dedans, dehors] = { timide: [-14, 0], craneuse: s > 0 ? [-14, -14] : [4, 0], reveuse: [-6, -10], pile: [-12, -12] }[cfg.humeur] || [0, 0];
-      trait([[x - s * 58, y - 62 + d + dedans], [x + s * 6, y - 78 + (dedans + dehors) / 2], [x + s * 66, y - 62 - d * .5 + dehors]], homme ? 17 : 9, nuance(cfg.hairCol || "#5A4038", .6));
+      trait([[x - s * 58, y - 78 + d + dedans], [x + s * 6, y - 96 + (dedans + dehors) / 2], [x + s * 66, y - 80 - d * .5 + dehors]], homme ? 21 : 14, nuance(cfg.hairCol || "#5A4038", .6));
     }
-    trait([[X(-.008), Y(-.17)], [X(.012), Y(-.183)]], 7, "rgba(96,40,30,.3)");
-    const my = Y(-.27);
+    trait([[X(-.008), Y(-.215)], [X(.012), Y(-.228)]], 7, "rgba(96,40,30,.3)");
+    const my = Y(-.305);
     const ech = { timide: 1.2, craneuse: 1.5, reveuse: 1.3, pile: 1.7 }[cfg.humeur] || 1.05;
     g.save(); g.translate(256, my); g.scale(ech, ech); g.translate(-256, -my);
     /* la bouche suit l'expression, sauf si la tenue en choisit une (le temps d'un geste, celle du geste l'emporte) */
@@ -344,7 +344,7 @@ window.ChibiPieces = (() => {
   }
   const pantalon = cfg => cfg.bottom === "baggy" || cfg.bottom === "large" || cfg.bottom === "cargo" || cfg.bottom === "evase";
   /* short et bermuda : le bassin est sur le torse, les jambes du vêtement suivent la hanche */
-  const short = cfg => cfg.top !== "robe" && cfg.top !== "manteau" && !pantalon(cfg) && !cfg.cuissardes && !["volants", "jupe"].includes(cfg.bottom);
+  const short = cfg => cfg.top !== "robe" && cfg.top !== "manteau" && cfg.top !== "chasuble" && !pantalon(cfg) && !cfg.cuissardes && !["volants", "jupe"].includes(cfg.bottom);
   const jambeX = y => .25 + (1 - Math.min(1, (y - .9) / 1.0)) * .17;
   function cou(q, cfg) {
     const c = cfg.couCol || cfg.topAcc, acc = cfg.couAcc;
@@ -495,7 +495,7 @@ window.ChibiPieces = (() => {
   function buste(q, cfg, pose) {
     const haut = cfg.top, c = cfg.topCol, a = cfg.topAcc, b = cfg.botCol;
     q.grain = .25;
-    if (haut !== "robe" && haut !== "manteau") {
+    if (haut !== "robe" && haut !== "manteau" && haut !== "chasuble") {
       if (cfg.bottom === "volants") {
         /* deux étages de volants qui ondulent, ourlet clair */
         const n = 22, o = cfg.ourlet ?? 1.5, r = (y, rx, rz, pli) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, k = i % 2 ? 1 - pli : 1 + pli * .4; return [Math.sin(t) * rx * k, y + (i % 2 ? .035 : 0) * (pli > .05 ? 1 : 0), Math.cos(t) * rz * k]; });
@@ -522,6 +522,23 @@ window.ChibiPieces = (() => {
       for (const [x, y, l, h] of [[0, 2.055, .22, .04], [0, 1.935, .22, .04], [-.09, 1.995, .042, .12], [.09, 1.995, .042, .12]]) q.boite(x, y, .232, l, h, .03, BLANC, { uni: 1 });
       q.boite(-.03, 1.995, .236, .07, .03, .025, BLANC, { uni: 1 });
       for (const x of [-.18, .18]) q.boite(x, 1.995, .188, .04, .13, .04, nuance(cfg.beltCol || a, .78), { uni: 1 });
+    }
+    if (haut === "chasuble") {
+      /* le pull sombre dessous, la chasuble évasée par-dessus, carreaux en trois tons */
+      torseNu(q, cfg.skin);
+      q.tour([[2.6, .15, .13], [2.5, .31, .21], [2.34, .33, .23], [2.1, .29, .22], [1.9, .33, .25]], 14, a, { bouts: [0, 0] });
+      const n = 24, tons = [nuance(c, 1.32), c, nuance(c, .82)], o = cfg.ourlet && cfg.ourlet < 1.4 ? cfg.ourlet : 1.28;
+      const rang = (y, rx, rz, pli) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, k = i % 4 < 2 ? 1 : 1 - pli; return [Math.sin(t) * rx * k, y, Math.cos(t) * rz * k]; });
+      const R = [rang(2.34, .345, .245, 0), rang(2.16, .31, .238, 0), rang(1.98, .34, .265, 0), rang(1.82, .42, .33, .04), rang(1.64, .5, .4, .07), rang(1.46, .58, .47, .09), rang(o, .66, .54, .1)];
+      q.grain = .08;
+      q.peau(R, (i, j) => tons[(i % 2) + (j % 2)], { bouts: [0, 0], o: { uni: 1 } });
+      q.peau([rang(o + .005, .663, .543, .1), rang(o - .07, .69, .565, .12)], "#F6F1EA", { bouts: [0, 0], o: { uni: 1 } });
+      for (const s of [-1, 1]) {
+        q.tube([[s * .22, 2.32, .25, .035], [s * .26, 2.54, .17, .035], [s * .25, 2.6, -.04, .035], [s * .18, 2.34, -.24, .035]], 5, c);
+        q.plaque([[s * .02, 2.6, .17], [s * .24, 2.56, .2], [s * .2, 2.4, .275], [s * .05, 2.46, .265]], "#F6F1EA");
+      }
+      q.boule(0, 2.44, .28, .05, .06, .04, cfg.beltCol || "#C4544C", { n: 7, m: 4 });
+      q.grain = .25;
     }
     if (haut === "tshirt") {
       /* t-shirt droit qui retombe sur la ceinture, encolure côtelée et motif */
@@ -904,10 +921,10 @@ window.ChibiPieces = (() => {
     q.grain = 1;
   }
   function bras(S, cfg, pose) {
-    const manche = cfg.veste || cfg.mancheCol || (cfg.top === "oversize" ? nuance(cfg.topCol, .76) : cfg.topCol);
+    const manche = cfg.veste || cfg.mancheCol || (cfg.top === "chasuble" ? cfg.topAcc : null) || (cfg.top === "oversize" ? nuance(cfg.topCol, .76) : cfg.topCol);
     [-1, 1].forEach((s, k) => {
       const large = cfg.top === "hoodie" || cfg.top === "manteau" || !!cfg.manches || !!cfg.veste;
-      const M4 = { oversize: [.11, .15, .17, .1] }[cfg.top];
+      const M4 = { oversize: [.11, .15, .17, .1], chasuble: [.08, .082, .072, .062] }[cfg.top];
       S.surOs(BRAS[k], q => {
         q.grain = large ? .08 : .25;
         if (M4) q.tube([[0, .08, 0, .05], [0, .02, 0, M4[0]], [0, -L1 * .55, 0, M4[1]], [0, -L1 - .03, 0, M4[1]]], 10, manche);
@@ -1099,7 +1116,9 @@ window.ChibiPieces = (() => {
   function casque(q, cfg, col) {
     const st = cfg.hair, N = NUQUES[st] || { bas: -.28, dent: .08, evase: -.04 }, clair = nuance(col, 1.06), ombre = nuance(col, .93), dos = nuance(col, .82);
     const HAUT = .685 + (N.haut || 0), MILIEU = .08, R = HAUT - MILIEU;
-    const pose = ([a0, w, bas, derive], i, devant) => {
+    const pose = ([a0, w, bas0, derive], i, devant) => {
+      /* grand front : les mèches du devant s'arrêtent plus haut (pas celles des tempes ni de l'oeil caché) */
+      const bas = devant && bas0 > .18 && bas0 < .36 ? bas0 - .04 : bas0;
       const phi = bas >= MILIEU ? Math.acos(Math.min(1, (bas - MILIEU) / R)) : Math.PI / 2, arc = R * phi * 1.1, long = arc + Math.max(0, MILIEU - bas);
       const rang = u => {
         const d = u * long, surArc = d <= arc, ph = surArc ? d / arc * phi : phi;
@@ -1120,6 +1139,9 @@ window.ChibiPieces = (() => {
       q.peau([0, .16, .34, .54, .72, .87, 1].map(rang), j => (j === 1 || j === 2 ? dos : teinte), { bouts: [0, 1] });
     };
     ((FRONTS[st] ? null : FRANGES[cfg.frange]) || FRONTS[st] || FRANGES[st === "carre" || st === "raide" || st === "macarons" || st === "couronne" ? "droite" : st === "wolf" || st === "ebouriffe" ? "oeil" : st === "court" || st === "chou" ? "balayee" : "raie"]).forEach((m, i) => pose(m, i, true));
+    /* une frange fournie : des mèches fines glissées entre les grosses, jusqu'aux sourcils (sauf fronts dégagés) */
+    if (cfg.frange !== "degage" && cfg.frange !== "micro" && !["herisse", "queue_bouclee", "puffs", "dessus_boucle"].includes(st))
+      [[-37, 30, .08, -6], [-13, 30, .03, 8], [12, 30, .12, -6], [36, 30, .06, 8]].forEach((m, i) => pose(m, i + 1, true));
     [72, 100, 128, 154, 180, 206, 232, 260, 288].forEach((a, i) => pose([a, 31, N.bas + (N.biais || 0) * Math.max(0, -Math.cos(a * Math.PI / 180) * .5 + .5 - .25) - (N.biais || 0) * Math.max(0, Math.cos(a * Math.PI / 180)) - (i % 2) * N.dent - (st === "raide" || st === "long" ? .12 * (1 - Math.abs(a - 180) / 110) : 0), 0], i + 1, false));
   }
   /* une queue en goutte : cinq mèches autour d'un même axe, gonflées au milieu, réunies en pointes */
@@ -1132,8 +1154,8 @@ window.ChibiPieces = (() => {
     }, j % 2 ? col : nuance(col, .93));
   }
   const SCULPTEES = ["ebouriffe", "anneaux", "plumes"];
-  const COURTES = ["boucles_pixie", "carre_boucle", "puffs", "dessus_boucle", "bol", "rideaux", "meche_folle", "court", "pics", "chignon", "bouclettes", "mediterraneen", "wolf", "afro", "nattes_collees", "vagues"];
-  const PROPOSEES = ["boucles_pixie", "carre_boucle", "mi_long_boucle", "queue_bouclee", "puffs", "dessus_boucle"];
+  const COURTES = ["plumeau", "boucles_pixie", "carre_boucle", "puffs", "dessus_boucle", "bol", "rideaux", "meche_folle", "court", "pics", "chignon", "bouclettes", "mediterraneen", "wolf", "afro", "nattes_collees", "vagues"];
+  const PROPOSEES = ["plumeau", "boucles_pixie", "carre_boucle", "mi_long_boucle", "queue_bouclee", "puffs", "dessus_boucle"];
   const BOUCLEES = [...PROPOSEES, "bouclettes", "mediterraneen", "afro", "nattes_collees", "pics", "ebouriffe", "plumes", "anneaux", "vagues"];
   const SANS_FRANGE = [...PROPOSEES, "bouclettes", "mediterraneen", "wolf", "afro", "nattes_collees", "vagues", "rouleaux"];
   /* mélange de deux teintes #RRGGBB : pour le cuir chevelu rasé */
@@ -1458,6 +1480,19 @@ window.ChibiPieces = (() => {
       /* une couronne de boucles : de la hauteur y, chacune descend de « long » en s'écartant et en tournant de « biais » degrés */
       const rang = (angles, y, long, o, biais, rayon, tours, ep, j = 0) => angles.forEach((deg, i) => boucle(q, sur(deg, y, .02), sur(deg + biais, y - long, o), rayon, tours, ep, T[(i + j) % 3], i * 2 + j));
       const tour = (n, a0 = 0) => Array.from({ length: n }, (_, i) => a0 + i * 360 / n), arc = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+      if (st === "plumeau") {   /* de grosses mèches en virgule, superposées du sommet vers les joues */
+        const P = (a, b, d, e, l, col) => boucle3d(q, [a, b, d, e], l, .1, col, nuance(c, .84), cfg.hairTip);
+        for (const [x, x2, y, col] of [[-.3, -.66, .04, c], [-.16, -.46, .16, clair], [-.02, -.2, .1, c], [.12, .04, .15, clair], [.24, .3, .08, c], [.38, .52, .17, clair], [.52, .68, .0, c]])
+          P([x * .25, .68, -.04], [x * .7, .78, .34], [x2 * 1.05, .58, .6], [x2, y, .52], .17, col);
+        for (const s2 of [-1, 1]) {
+          P([s2 * .36, .56, .14], [s2 * .74, .36, .28], [s2 * .6, -.02, .34], [s2 * .42, -.2, .42], .12, c);
+          P([s2 * .44, .56, -.06], [s2 * .82, .36, .02], [s2 * .62, -.08, .04], [s2 * .92, -.2, .08], .17, f);
+          P([s2 * .36, .58, -.22], [s2 * .78, .46, -.34], [s2 * .6, -.04, -.38], [s2 * .84, -.34, -.34], .19, c);
+          P([s2 * .18, .6, -.3], [s2 * .42, .4, -.72], [s2 * .26, -.14, -.62], [s2 * .5, -.44, -.52], .2, clair);
+        }
+        P([0, .62, -.3], [0, .42, -.78], [0, -.12, -.66], [0, -.46, -.56], .2, f);
+        boucle3d(q, [[0, .7, -.08], [-.04, 1.08, -.06], [.16, 1.16, .14], [.34, .96, .24]], .08, .045, clair);
+      }
       if (st === "boucles_pixie") {   /* court, grandes boucles souples couchées sur le côté */
         rang(tour(4, 20), .68, .12, .16, 70, .1, 1.1, .11);
         rang(tour(7), .52, .2, .14, 40, .1, 1.2, .11, 1);
@@ -1980,7 +2015,7 @@ window.ChibiPieces = (() => {
       cheveux(q, cfg);
       q.plie = null;
       if (cfg.lunettes) {
-        const z = !cfg.hat || cfg.hat === "rien" ? .56 : .72, Y = Y_TETE + .27;
+        const z = !cfg.hat || cfg.hat === "rien" ? .56 : .72, Y = Y_TETE + .22;
         q.grain = .1;
         const avantL = q.mat;
         q.mat = M.chaine(avantL, M.t(0, Y, z - .04), M.rx(-.3), M.t(0, -Y, -z));
@@ -2057,6 +2092,12 @@ window.ChibiPieces = (() => {
   }
 
   const PRESETS = [
+    {
+      nom: "Vichy Lune", skin: "#F0C6A8", expr: "mi_clos", eyeCol: "#6A4A3C", bouche: "petite", hat: "rien", corps: .1,
+      hair: "plumeau", hairCol: "#E8E4F4", hatMain: "#8FA8D8", hatAcc: "#F6F1EA", hatBot: "#3C3648", top: "chasuble", topCol: "#8FA8D8", topAcc: "#3C3648", beltCol: "#C4544C",
+      bottom: "short", botCol: "#3C3648", hands: "nues", handCol: "#F0C6A8", pose: "repos", timidite: .6,
+      chaussure: "bottine", shoeMain: "#F4F2EE", shoeSole: "#E4DED4", shoeBot: "#F4F2EE", shoeSide: "#DCD6E4", shoeTongue: "#F4F2EE", sock: "#F4F2EE", cuff: "#F4F2EE", lacet: "#DCD6E4"
+    },
     {
       nom: "Lapin Street", skin: "#D49B80", expr: "blase", eyeCol: "#77744C",
       hat: "lapin", corps: .24, ourlet: 1.57, hatMain: "#90ADAF", hatAcc: "#EFE6D6",
@@ -2290,11 +2331,11 @@ window.ChibiPieces = (() => {
 
   const OPTIONS = {
     hat: [["lapin","Lapin"],["chat","Chat"],["beret","Béret"],["ours","Ourson"],["pompon","Pompon"],["champignon","Champi"],["grenouille","Grenouille"],["marin","Marin"],["dino","Dino"],["chauve","Chauve-souris"],["cerf","Cerf"],["licorne","Licorne"],["koala","Koala"],["seau","Bob"],["ruban","Grand nœud"],["meduse","Méduse"],["requin","Requin"],["mouton","Mouton"],["renard","Kitsune"],["cornes","Cornes"],["sorciere","Sorcière"],["casque","Casque"],["rien","Aucun"]],
-    hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"],["queue","Queue haute"],["long","Long ondulé"],["raide","Long raide"],["ebouriffe","Ébouriffé"],["anneaux","Boucles nouées"],["plumes","Couettes en plumes"],["court","Court"],["pics","En pics"],["chignon","Chignon"],["bouclettes","Bouclettes"],["mediterraneen","Boucles méditerranéennes"],["wolf","Wolf cut"],["afro","Afro"],["nattes_collees","Nattes collées"],["vagues","Grandes vagues"],["bulbes","Bulbes"],["chou","Chou géant"],["rouleaux","Gros rouleaux"],["bol","Coupe au bol"],["plongeant","Carré plongeant"],["rideaux","Rideaux"],["meche_folle","Mèche folle"],["queue_basse","Queue basse"],["queue_cote","Queue de côté"],["tresse_cote","Tresse sur l'épaule"],["couronne","Couronne tressée"],["boucles_pixie","Boucles courtes"],["carre_boucle","Carré bouclé"],["mi_long_boucle","Mi-long bouclé"],["queue_bouclee","Queue bouclée"],["puffs","Deux puffs"],["dessus_boucle","Dessus bouclé"]],
+    hair: [["couettes","Couettes"],["carre","Carré"],["tresses","Tresses"],["macarons","Macarons"],["queue","Queue haute"],["long","Long ondulé"],["raide","Long raide"],["ebouriffe","Ébouriffé"],["anneaux","Boucles nouées"],["plumes","Couettes en plumes"],["court","Court"],["pics","En pics"],["chignon","Chignon"],["bouclettes","Bouclettes"],["mediterraneen","Boucles méditerranéennes"],["wolf","Wolf cut"],["afro","Afro"],["nattes_collees","Nattes collées"],["vagues","Grandes vagues"],["bulbes","Bulbes"],["chou","Chou géant"],["rouleaux","Gros rouleaux"],["bol","Coupe au bol"],["plongeant","Carré plongeant"],["rideaux","Rideaux"],["meche_folle","Mèche folle"],["queue_basse","Queue basse"],["queue_cote","Queue de côté"],["tresse_cote","Tresse sur l'épaule"],["couronne","Couronne tressée"],["boucles_pixie","Boucles courtes"],["carre_boucle","Carré bouclé"],["mi_long_boucle","Mi-long bouclé"],["queue_bouclee","Queue bouclée"],["puffs","Deux puffs"],["dessus_boucle","Dessus bouclé"],["plumeau","Plumeau"]],
     genre: [["","Femme"],["homme","Homme"]],
     expr: [["blase","Blasé"],["xd",">_<"],["xd_open",">_< Ouvert"],["clos","Paisible"],["surpris","O_O"],["kawaii","Brillant"],["mi_clos","Mi-clos"],["fache","Fâché"],["triste","Larme"],["larmes","T_T"],["joyeux","^^"],["clin","Clin d'oeil"],["etoile","Étoiles"],["coeur","Coeurs"],["chat","Pupilles de chat"],["spirale","Spirales"]],
     bouche: [["","Selon les yeux"],["trait","Moue plate"],["petite","Petite"],["sourire","Sourire"],["rire","Grand rire"],["chat",":3"],["langue","Langue"],["moue","Boudeuse"],["o","O"],["vague","Vague"],["crie","Cri"],["croc","Crocs"]],
-    top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"],["manteau","Manteau long"],["tshirt","T-shirt"],["cape","Cape"],["oversize","Sweat oversize"],],
+    top: [["crop","Crop-top"],["hoodie","Hoodie"],["robe","Robe trapèze"],["manteau","Manteau long"],["tshirt","T-shirt"],["cape","Cape"],["oversize","Sweat oversize"],["chasuble","Chasuble vichy"],],
     bottom: [["short","Mini-short"],["jupe","Mini-jupe"],["volants","Jupe à volants"],["large","Pantalon large"],["evase","Pantalon évasé"],["bermuda","Bermuda"],["cargo","Cargo"],["baggy","Baggy"]],
     cou: [["","Rien"],["echarpe","Écharpe"],["collier","Collier"],["montant","Col montant"],["pelerine","Pèlerine"],["marin","Col marin"]],
     oreilles: [["pointues","Pointues"],["rondes","Arrondies"],["petites","Petites"]],

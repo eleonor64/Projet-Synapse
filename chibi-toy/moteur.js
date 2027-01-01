@@ -241,6 +241,8 @@ window.ChibiMoteur = (() => {
   }
 
   function mount(canvas, opts = {}) {
+    /* par défaut des chibis ; les animaux fournissent leur propre fabrique */
+    const fabrique = opts.fabrique || (c => ChibiPieces.figurine(c));
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     if (!gl) return null;
     const P = programme(gl, VS, FS), PO = programme(gl, VS_OMBRE, FS_OMBRE), PS = programme(gl, VS_SOL, FS_SOL);
@@ -270,7 +272,7 @@ window.ChibiMoteur = (() => {
     const fige = !!opts.static;
 
     function monte() {
-      fig = ChibiPieces.figurine(cfg);
+      fig = fabrique(cfg);
       const S = fig.sculpture;
       n = S.pos.length / 3;
       gl.bindVertexArray(vao);
