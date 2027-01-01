@@ -95,7 +95,7 @@ window.ChibiPieces = (() => {
     const anneau = ([y, r, ph = 0, inc = 0, dx = 0, chute = 0, froisse = 0], devant = .54, i = 0) => Array.from({ length: N }, (_, j) => {
       const t = (j + .5 + ph) / N * TAU, av0 = Math.cos(t), dehors = s * Math.sin(t);
       const rr = r * (1 + froisse * .13 * hasard(i, j)) * (1 + chute * ((globalThis.REV || REV).rk ?? .6) * Math.max(0, dehors));
-      return [s * (axe(y) + dx) + Math.sin(t) * rr, y + h + Math.sin(t + 1.3 * s) * inc - chute * Math.max(0, dehors + .25) + froisse * .034 * hasard(j, i + 5), av - .09 + (av0 > 0 ? av0 * rr * devant : y < .65 ? av0 * Math.max(rr * 1.12, .34) : av0 * rr * .95)];
+      return [s * (axe(y) + dx) + Math.sin(t) * rr, y + h + Math.sin(t + 1.3 * s) * inc - chute * Math.max(0, dehors + .25) + froisse * .034 * hasard(j, i + 5), av - .09 + (av0 > 0 ? av0 * rr * devant : y < .65 ? -Math.pow(-av0, .25) * Math.max(rr * 1.12, .39) : av0 * rr * .95)];
     });
     /* chaque facette a sa teinte, comme peinte à la main */
     const peint = (i, j) => (Math.imul(i * 7 + j * 13 + 5 + (s > 0 ? 3 : 0), 2654435761) >>> 29) / 7;
@@ -103,7 +103,7 @@ window.ChibiPieces = (() => {
     /* quatre boudins empilés, de largeur constante, séparés par des sillons nets */
     const R = globalThis.REV || REV;
     const boudins = [[[.955, .265], [.915, .29], [.855, .29], [.825, .245]], [[.805, .285], [.76, .315], [.69, .315], [.655, .255]],
-      [[.635, .295], [.585, .325], [.515, .325], [.48, .26]], [[.46, .295], [.41, .32], [.33, .31], [.29, .25]]];
+      [[.635, .295], [.585, .325], [.515, .325], [.48, .26]], [[.46, .295], [.41, .32], [.33, .31], [.27, .3], [.245, .25]]];
     const plis = [[.99, .23, 0, 0, .035], ...boudins.flatMap((b, n) => b.map(([y, r]) => [y, r, n % 2 ? -.12 : .12, n % 2 ? -.008 : .008, .035, 0, .35]))];
     const ton = [1.14, 1.02, .92, .76];
     q.peau(plis.map((p, i) => anneau(p, .54, i)), (i, j) => nuance(c, ton[j % 4] * (.96 + .08 * peint(i, j))), { bouts: [0, 0] });
@@ -195,11 +195,11 @@ window.ChibiPieces = (() => {
     } else {
       const o = cfg.ourlet ?? 1.6, jc = cfg.jupeCol || c;
       q.tour([[2.55, .13, .115], [2.47, .26, .175], [2.25, .24, .18], [2.05, .28, .21]], 14, c, { bouts: [1, 0] });
-      q.peau([[2.05, .281, .211, 1], [1.82, .4, .31, .93], [o, .56, .44, .93]].map(([y, rx, rz, k]) => Array.from({ length: 14 }, (_, i) => {
+      q.peau([[2.05, .281, .211, 1], [1.82, .4, .31, .88], [o, .56, .44, .88]].map(([y, rx, rz, k]) => Array.from({ length: 14 }, (_, i) => {
         const t = i / 14 * TAU, f = i === 1 || i === 13 ? k : 1;
         return [Math.sin(t) * rx * f, y, Math.cos(t) * rz * f];
-      })), (i, j) => i === 2 || i === 11 ? nuance(jc, .9) : jc, { bouts: [0, 0] });
-      q.tour([[o + .06, .54, .42], [o - .015, .575, .45]], 14, nuance(jc, .86), { bouts: [0, 0] });
+      })), (i, j) => i === 1 || i === 13 ? nuance(jc, .88) : i === 2 || i === 11 ? nuance(jc, .9) : jc, { bouts: [0, 0] });
+      q.tour([[o + .085, .535, .418], [o - .015, .575, .45]], 14, nuance(jc, .78), { bouts: [0, 0] });
       for (const s of [-1, 1]) {
         const L = [[.004, 2.515, .192], [.035, 2.47, .218], [.1, 2.445, .228], [.19, 2.46, .212], [.2, 2.49, .188], [.1, 2.535, .17]].map(([x, y, z]) => [s * x, y, z]);
         const m = [s * .095, 2.495, .222];
@@ -263,13 +263,14 @@ window.ChibiPieces = (() => {
         });
       } else if (cfg.hands === "moufles") {
         /* grosse moufle : poignet étroit à bouton, paume énorme et bosselée, pouce en masse */
-        const q0 = q.mat; q.mat = M.chaine(q0, M.t(0, y, 0), M.rz(-s * .12), M.s(...(cfg.mouf || [.82, 1.05, .9])), M.t(0, -y, 0));
+        const q0 = q.mat; q.mat = M.chaine(q0, M.t(0, y, 0), M.rz(-s * .55), M.s(...(cfg.mouf || [.82, 1.05, .9])), M.t(0, -y, 0));
         q.grain = .3;
         q.tour([[y + .05, .085], [y - .06, .115], [y - .16, .2, .17], [y - .31, .28, .235], [y - .43, .255, .215], [y - .51, .15, .13], [y - .54, .05, .05]], 11, c);
-        q.tube([[-s * .12, y - .12, .1, .08], [-s * .18, y - .2, .14, .07], [-s * .18, y - .29, .15, .03]], 9, nuance(c, 1.1));
+        q.tube([[-s * .12, y - .12, .1, .1], [-s * .18, y - .2, .14, .09], [-s * .18, y - .29, .15, .05]], 9, nuance(c, 1.1));
         q.tour([[y + .03, .112], [y - .055, .125]], 11, nuance(c, .68), { bouts: [0, 0] });
         /* trois bosses de jointures au bout */
         for (const [x, dy] of [[-.12, -.45], [.02, -.47], [.15, -.43]]) q.boule(s * x * 1.15, y + dy * .99, .03, .059, .051, .072, c, { n: 9, m: 5 });
+        if (cfg.lobes) for (const x of [-.11, .11]) q.boule(x, y - .46, .03, .1, .09, .13, c, { n: 9, m: 5 });
         q.grain = .2;
         q.boule(0, y - .012, .128, .045, .06, .045, cfg.cuff || "#8FB4DC", { n: 8, m: 5 });
         q.grain = 1;
@@ -720,9 +721,9 @@ window.ChibiPieces = (() => {
     },
     {
       nom: "Chaton >_<", skin: "#AD7A60", expr: "blase", eyeCol: "#77744C",
-      corps: .09, ourlet: 1.55, hat: "chat", pocheCol: "#EBDCCB", hatMain: "#D9A09E", hatAcc: "#F4CCC2", hatBot: "#D25862",
+      corps: .09, ourlet: 1.55, hat: "chat", pocheCol: "#FCE6D8", hatMain: "#D9A09E", hatAcc: "#F4CCC2", hatBot: "#D25862",
       hair: "carre", hairCol: "#566084",
-      top: "hoodie", topCol: "#C9AE97", topAcc: "#EFE4D6", bottom: "short", botCol: "#687288", beltCol: "#8A90A4",
+      top: "hoodie", topCol: "#BD9E97", topAcc: "#EFE4D6", bottom: "short", botCol: "#687288", beltCol: "#8A90A4",
       hands: "moufles", handCol: "#8A85B4", lacet: "#8878B0", pose: "a",
       shoeMain: "#FFFDEB", shoeSole: "#8880B0", shoeBot: "#B0B9CD", shoeSide: "#8A80A1", shoeTongue: "#D8D0C0", sock: "#817E9E", pads: "#E8AFC0", patte: 1.12, cuff: "#6E7088"
     },
@@ -755,7 +756,7 @@ window.ChibiPieces = (() => {
       corps: .19, ourlet: 1.55, jupeCol: "#E7AB9B", lacet: "#E88070", hat: "champignon", hatMain: "#9692C4", patte: 1.6, hatAcc: "#EDE4CC",
       hair: "carre", hairCol: "#6FBC9C",
       top: "robe", topCol: "#C85A50", topAcc: "#F0E8DC", bottom: "short", botCol: "#C85A50",
-      hands: "moufles", handCol: "#57568A", mouf: [.66, 1.02, .8], pose: "a", back: "rien",
+      hands: "moufles", handCol: "#57568A", mouf: [.66, 1.02, .8], lobes: 1, pose: "a", back: "rien",
       shoeMain: "#FFCF43", shoeSole: "#E8948C", shoeBot: "#8792B3", shoeSide: "#6B638C", shoeTongue: "#E8C050", sock: "#635C94", cuff: "#9C94C4"
     },
     {
