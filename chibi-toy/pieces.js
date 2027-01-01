@@ -394,7 +394,15 @@ window.ChibiPieces = (() => {
   }
 
   /* ═══ Couvre-chefs : gros, posés bas sur le front ═══ */
+  /* pose de chaque chapeau, ajustée sur la vidéo (globalThis.CHAP la remplace pendant l'ajustement) */
+  const CHAPEAUX = {};
   function chapeau(q, cfg) {
+    const P = (globalThis.CHAP || CHAPEAUX)[cfg.hat] || {}, avant = q.mat, pivot = Y_TETE + .55;
+    q.mat = M.chaine(avant, M.t(P.tx || 0, pivot + (P.ty || 0), 0), M.rz(P.rz || 0), M.ry(P.ry || 0), M.rx(P.rx || 0), M.s(P.sx || 1, P.sy || 1, P.sx || 1), M.t(0, -pivot, 0));
+    forme(q, cfg, P);
+    q.mat = avant;
+  }
+  function forme(q, cfg, P) {
     q.grain = .9;
     const c = cfg.hatMain, a = cfg.hatAcc, H = cfg.hat, Y = Y_TETE;
     const dome = (col, k = 1) => q.tour([[1.02, .14, .13], [.95, .36, .32], [.82, .53, .48], [.6, .65, .57], [.36, .68, .6], [.2, .66, .59]].map(([y, x, z]) => [Y + y * k + (1 - k) * .2, x, z, -.02]), 16, col, { carre: .9, bouts: [1, 1] });
@@ -421,8 +429,8 @@ window.ChibiPieces = (() => {
     if (H === "lapin") {
       incline(-.1, () => {
         dome(c);
-        oreille(-.17, .68, 1.08, .26, .95, nuance(c, 1.08), nuance(c, .97));
-        oreille(.14, .68, .94, .26, -.42, nuance(c, 1.08), nuance(c, .97));
+        oreille(P.gx ?? -.17, P.gy ?? .68, P.gl ?? 1.08, P.ol ?? .26, P.ga ?? .95, nuance(c, 1.08), nuance(c, .97));
+        oreille(P.dx ?? .14, P.dy ?? .68, P.dl ?? .94, P.ol ?? .26, P.da ?? -.42, nuance(c, 1.08), nuance(c, .97));
         /* bord arqué qui descend sur les côtés */
         const bas = (dy, r, cote) => Array.from({ length: 20 }, (_, i) => { const t = i / 20 * TAU; return [Math.sin(t) * r, Y + dy - cote * Math.sin(t) ** 2, Math.cos(t) * r * .9 - .02]; });
         q.peau([bas(.34, .685, 0), bas(.22, .71, .2), bas(.19, .64, .18)], () => nuance(c, .95), { bouts: [0, 0] });
@@ -435,7 +443,7 @@ window.ChibiPieces = (() => {
         q.grain = .45;
         R([[.52, .665], [.5, .745], [.445, .762], [.37, .766], [.225, .766], [.13, .752], [.1, .67]], [nuance(c, 1.08), c, "#C24A57", "#EFD9CF", "#C9505A", nuance(c, .7)]);
         q.grain = .9;
-        for (const s of [-1, 1]) q.dans(M.chaine(M.t(s * .4, Y + .87, -.05), M.rz(-s * .5)), b => {
+        for (const s of [-1, 1]) q.dans(M.chaine(M.t(s * (P.ex ?? .4), Y + (P.ey ?? .87), -.05), M.rz(-s * (P.ea ?? .5)), M.s(1, P.el ?? 1, 1)), b => {
           b.tube([[0, -.18, 0, .3, .62], [0, .08, 0, .26, .52], [0, .26, 0, .17, .48], [0, .52, 0, .008, .6]], 8, c);
           b.tri([-.14, .09, .18], [.14, .09, .18], [0, .4, .09], nuance(c, .86));
         });
@@ -468,7 +476,7 @@ window.ChibiPieces = (() => {
         q.peau([[.49, .69], [.465, .75], [.4, .762], [.365, .762], [.23, .762], [.2, .765], [.155, .762], [.12, .69]].map(([y, r]) => Array.from({ length: 20 }, (_, i) => { const t = i / 20 * TAU; return [Math.sin(t) * r, Y + y, Math.cos(t) * r * .915 - .02]; })),
           (i, j) => [a, a, "#D2A97E", a, "#FBF7F0", a, nuance(a, .85)][j], { bouts: [0, 0] });
         q.grain = .9;
-        q.boule(-.05, Y + 1.12, -.06, .28, .265, .28, nuance(c, 1.04), { n: 9, m: 6 });
+        q.boule(P.px ?? -.05, Y + (P.py ?? 1.12), -.06, (P.pr ?? 1) * .28, (P.pr ?? 1) * .265, (P.pr ?? 1) * .28, nuance(c, 1.04), { n: 9, m: 6 });
       }));
     } else if (H === "champignon") {
       /* cloche penchée, bord évasé, dessous clair */
