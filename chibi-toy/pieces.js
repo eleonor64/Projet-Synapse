@@ -488,8 +488,8 @@ window.ChibiPieces = (() => {
       /* une patte de tissu descend devant chaque oreille */
       const base = ourletArche(.38, .04, .34);
       const b = bonnet(q, { profil: ETROIT.map(([y, r]) => [y, y < .2 ? r * 1.08 : r]), couleur: c, bas: t => base(t) - .14 * Math.exp(-(((Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / .35) ** 2)) });
-      for (const [x, z, l, incl, bascule] of [[-.17, 0, 1.03, .85, 0], [.16, -.16, 1.0, -.4, -.55]])
-        q.dans(M.chaine(M.t(x * .9, Y + .84, -.1 + z), M.rx(bascule), M.ry(x < 0 ? .4 : .55), M.t(0, -Y - .68, .04), M.s(1, 1, 1.6), M.t(0, 0, -.04 / 1.6 + .04)), () => oreille(x * 0, .68, l, .32, incl, nuance(c, 1.08), "#74A0B0"));
+      for (const [x, z, l, incl, bascule] of [[-.17, 0, 1.12, .85, 0], [.16, -.16, 1.1, -.4, -.55]])
+        q.dans(M.chaine(M.t(x * .9, Y + .84, -.1 + z), M.rx(bascule), M.ry(x < 0 ? .4 : .55), M.t(0, -Y - .68, .04), M.s(1, 1, 1.6), M.t(0, 0, -.04 / 1.6 + .04)), () => oreille(x * 0, .68, l, .275, incl, nuance(c, 1.08), "#74A0B0"));
       /* les deux yeux cousus : galettes bombées tournées selon l'étoffe */
       for (const [t, y] of [[-.64, .52], [.64, .62]]) {
         const p = b.surf(t, y, .02);
