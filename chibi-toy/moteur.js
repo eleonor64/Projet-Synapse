@@ -181,7 +181,8 @@ window.ChibiMoteur = (() => {
     float d = dot(n, uSoleil);
     float o = ombre(vLum, .004, .0011);
     /* dessin animé : un clair, une ombre, un passage court entre les deux */
-    float l = smoothstep(-.06, .22, d) * smoothstep(.2, .65, o);
+    /* sur le visage, pas d'ombre portée : les taches des mèches passaient pour de la peinture */
+    float l = smoothstep(-.06, .22, d) * (vUv.x >= 0. ? 1. : smoothstep(.2, .65, o));
     vec3 teinte = vCol;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }

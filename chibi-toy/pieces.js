@@ -1037,6 +1037,38 @@ window.ChibiPieces = (() => {
     });
     q.peau(anneaux, (a1, a2) => { const j = a1, i = a2; return (pointe && i >= N - 2 ? pointe : Math.sin((j + .5) / K * TAU) < -.3 ? dessous : col); }, { bouts: [0, 0] });
   }
+  /* un ruban bombé qui suit f(u) = { p, n (vers l'extérieur), l (demi-largeur), e (demi-épaisseur) } : la brique des boucles */
+  function ruban(q, N, f, col, dos = nuance(col, .82)) {
+    const unit = a => { const d = Math.hypot(...a) || 1; return a.map(x => x / d); };
+    const rangs = Array.from({ length: N + 1 }, (_, i) => {
+      const u = i / N, { p, n, l, e } = f(u), a = f(Math.max(0, u - .01)).p, b = f(Math.min(1, u + .01)).p;
+      const t = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), k = n[0] * t[0] + n[1] * t[1] + n[2] * t[2];
+      const o = unit(n.map((x, j) => x - t[j] * k)), w = [o[1] * t[2] - o[2] * t[1], o[2] * t[0] - o[0] * t[2], o[0] * t[1] - o[1] * t[0]];
+      return [[o, e], [w, l], [o, -e * .7], [w, -l]].map(([d, r]) => [p[0] + d[0] * r, Y_TETE + p[1] + d[1] * r, p[2] + d[2] * r]);
+    });
+    q.peau(rangs, i => (i === 1 || i === 2 ? dos : col), { bouts: [1, 1] });
+  }
+  /* une boucle : le ruban s'enroule en tire-bouchon autour de l'axe a → b */
+  function boucle(q, a, b, rayon, tours, ep, col, phase = 0) {
+    const axe = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], d = Math.hypot(...axe) || 1, t = axe.map(x => x / d);
+    const ref = Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0];
+    let u = [t[1] * ref[2] - t[2] * ref[1], t[2] * ref[0] - t[0] * ref[2], t[0] * ref[1] - t[1] * ref[0]];
+    const m = Math.hypot(...u); u = u.map(x => x / m);
+    const v = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]];
+    ruban(q, Math.ceil(tours * 4.6), s => {
+      const th = phase + s * tours * TAU, n = u.map((x, k) => x * Math.cos(th) + v[k] * Math.sin(th)), r = rayon * (1 - .3 * s), g = s > .75 ? 1 - (s - .75) * 3.4 : 1;
+      return { p: a.map((x, k) => x + axe[k] * s + n[k] * r), n, l: ep * g, e: ep * .6 * g };
+    }, col);
+  }
+  /* une mèche ondulée : elle tombe du crâne en serpentant, de l'angle deg (0 = face) */
+  function onde(q, deg, bas, large, col, phase, ecart = .62) {
+    const an = deg * Math.PI / 180, n = [Math.sin(an), 0, Math.cos(an)], w = [Math.cos(an), 0, -Math.sin(an)];
+    ruban(q, 11, u => {
+      const y = .64 + (bas - .64) * u, r = .08 + (ecart - .08) * Math.sqrt(Math.min(1, u * 2.6)) + .06 * u, th = phase + u * Math.PI * 4, amp = .12 * Math.min(1, u * 2.5);
+      const lat = Math.sin(th) * amp, rad = r + Math.cos(th) * amp * .6, g = u > .8 ? 1 - (u - .8) * 4.6 : .55 + .45 * Math.min(1, u * 3);
+      return { p: [n[0] * rad + w[0] * lat, y, n[2] * rad * .9 + w[2] * lat - .04], n, l: large * g, e: .07 * g };
+    }, col);
+  }
   const SCULPTEES = ["ebouriffe", "anneaux", "plumes"];
   const COURTES = ["court", "pics", "chignon", "bouclettes", "mediterraneen", "wolf", "afro", "nattes_collees", "vagues"];
   const BOUCLEES = ["bouclettes", "mediterraneen", "afro", "nattes_collees", "pics", "ebouriffe", "plumes", "anneaux", "vagues"];
@@ -1112,8 +1144,9 @@ window.ChibiPieces = (() => {
       const k = j - (dessus.length - 3);
       if (court && k >= 3 && Math.cos((i + .5) / n * TAU) > .15) return null;
       const devant = Math.cos((i + .5) / n * TAU);
-      if (k >= 3 && devant > .6) return null;
-      if (k >= 4 && devant > .4) return null;
+      /* devant, la calotte s'arrête haut : plus bas elle dessinait une frange carrée à plat sur le front */
+      if (k >= 2 && devant > .6) return null;
+      if (k >= 3 && devant > .4) return null;
       return c;
     }, { bouts: [1, 0] });
     /* frange : quelques grosses mèches en toit, une face claire et une face sombre, la peau en V entre elles */
@@ -1126,14 +1159,26 @@ window.ChibiPieces = (() => {
       champignon: [[-52, -16, -40, -.04], [-20, 16, -4, -.14], [14, 50, 34, 0]],
     };
     const pf = (deg, y, d) => { const a = deg * Math.PI / 180, k = 1 - Math.max(0, y - .17) * .35; return [Math.sin(a) * (.575 * k + d), Y_TETE + y, Math.cos(a) * (.505 * k + d) - .02]; };
-    coque(q, [[-74, .0], [-50, .19], [-25, .23], [0, .22], [25, .23], [50, .19], [74, .0]], nue ? [[.64, .3, .25], [.52, .48, .42], [.38, .565, .5], [null, .575, .51]] : [[.52, .4, .36], [.4, .53, .47], [null, .565, .5]], racine, .06);
+    /* la lisière du front est haute et arrondie : ce qui descend sur le front, ce sont des mèches en volume */
+    coque(q, [[-74, .0], [-50, .3], [-25, .39], [0, .42], [25, .39], [50, .3], [74, .0]], nue ? [[.64, .3, .25], [.52, .48, .42], [.38, .565, .5], [null, .575, .51]] : [[.52, .4, .36], [.4, .53, .47], [null, .565, .5]], racine, .06);
     /* sans chapeau, six franges : [bord gauche, bord droit, pointe, hauteur de la pointe] */
     const AUTRES = { droite: [[-56, -20, -38, .17], [-20, 20, 0, .16], [20, 56, 38, .17]], balayee: [[-52, 6, 34, .02], [2, 34, 52, .1]],
       micro: [[-42, -12, -28, .3], [-12, 16, 2, .32], [16, 44, 30, .3]], degage: [[-58, -40, -54, -.02], [40, 58, 54, -.02]], oeil: [[-50, -16, -38, .12], [-8, 40, 30, -.22]] };
     for (const [g, dr, ap, bas] of SCULPTEES.includes(st) || SANS_FRANGE.includes(st) ? [] : (cfg.frange && AUTRES[cfg.frange]) || FRANGE[cfg.hat] || FRANGE.chat) {
-      const L = pf(g - 11, .46, 0), R = pf(dr + 11, .46, 0), M2 = pf((g + dr) / 2, .46 + (bas - .46) * .45, .09), T = pf(ap, bas, .045),
-        G = pf(g + (ap - g) * .12, .46 + (bas - .46) * .62, .05), D = pf(dr + (ap - dr) * .12, .46 + (bas - .46) * .62, .05);
-      q.tri(L, G, M2, c).tri(G, T, M2, c).tri(M2, T, D, f).tri(M2, D, R, f).tri(L, M2, R, clair);
+      /* chaque mèche est un volume en pointe : large à la racine, bombé, effilé */
+      const rel = ([x, y, z]) => [x, y - Y_TETE, z], large = Math.max(.08, Math.min(.2, (dr - g) * .0043));
+      const A = rel(pf((g + dr) / 2, .5, 0)), B = rel(pf((g + dr) / 2 * .6 + ap * .4, .5 + (bas - .5) * .55, .075)), C = rel(pf(ap, bas, .05));
+      lame(q, [[...A, large, .05], [...B, large * .78, .065], [...C, .004, .004]], (g + dr) % 4 ? c : clair, f);
+    }
+
+    /* les coupes sans frange ont aussi leur lisière en relief : petites boucles ou mèches rejetées en arrière */
+    if (SANS_FRANGE.includes(st) && st !== "wolf") {
+      const rondes = ["bouclettes", "mediterraneen", "afro"].includes(st);
+      [-58, -36, -12, 12, 36, 58].forEach((deg, i) => {
+        const y = .4 - (deg / 58) ** 2 * .14, p = pf(deg, y + (rondes ? 0 : .04), rondes ? .02 : .05);
+        if (rondes) { const a = pf(deg - 6, y + .1, .03), b = pf(deg + 6, y - .08, .1); boucle(q, [a[0], a[1] - Y_TETE, a[2]], [b[0], b[1] - Y_TETE, b[2]], .065, 1.4, .052, i % 2 ? f : i % 4 ? c : clair, i); }
+        else { const a = pf(deg - 8, y - .03, .02), m = pf(deg + 5, y + .13, .07), b = pf(deg + 22, y + .2, .01); lame(q, [[a[0], a[1] - Y_TETE, a[2], .03, .02], [m[0], m[1] - Y_TETE, m[2], .11, .06], [b[0], b[1] - Y_TETE, b[2], .004, .004]], i % 2 ? c : clair, f); }
+      });
     }
 
     for (const s of [-1, 1]) {
@@ -1243,9 +1288,16 @@ window.ChibiPieces = (() => {
       [[-.34, .18], [-.1, .1], [.16, .2], [.38, .14]].forEach(([x, y], i) => lame(q, [[x * .5, .56, .22, .14, .05], [x, .42, .5, .13, .045], [x * 1.2 - .06, y, .57, .004, .004]], i % 2 ? f : c));
     }
     if (st === "afro") {
-      q.boule(0, Y_TETE + .5, -.16, .86, .7, .68, c, { n: 11, m: 7 });
-      [[-.56, .9, .04, .22], [.04, 1.1, -.02, .24], [.6, .86, -.02, .21], [-.8, .4, -.08, .22], [.82, .4, -.08, .22], [-.36, .74, .38, .2], [.06, .82, .42, .21], [.46, .7, .36, .19], [-.62, .16, .18, .17], [.62, .16, .18, .17]]
-        .forEach(([x, y, z, r], i) => q.boule(x, Y_TETE + y, z, r, r * .92, r, i % 3 === 0 ? f : i % 3 === 1 ? clair : c, { n: 7, m: 4 }));
+      /* un volume rond hérissé de ressorts serrés */
+      q.boule(0, Y_TETE + .5, -.16, .76, .61, .6, f, { n: 10, m: 6 });
+      [[90, 1, 0], [58, 6, 20], [22, 10, 0], [-14, 10, 18], [-44, 5, 0]].forEach(([lat, nb, dec], j) => {
+        for (let i = 0; i < nb; i++) {
+          const lo = (dec + i * 360 / nb) * Math.PI / 180, la = lat * Math.PI / 180, d = [Math.sin(lo) * Math.cos(la), Math.sin(la), Math.cos(lo) * Math.cos(la)];
+          if (d[2] > .45 && d[1] < .3) continue;   /* rien devant les yeux */
+          const en = k => [d[0] * .76 * k, .5 + d[1] * .61 * k, -.16 + d[2] * .6 * k];
+          boucle(q, en(.88), en(1.2), .13, 1.35, .125, [c, clair, c][(i + j) % 3], i + j * 2);
+        }
+      });
     }
     if (st === "nattes_collees") {
       /* des rangs serrés du front à la nuque, finis par de petites nattes */
@@ -1260,32 +1312,41 @@ window.ChibiPieces = (() => {
     const lisse = P => P.flatMap((p, i) => { if (i === P.length - 1) return [p]; const a = P[i - 1] || p, b = P[i + 1], d = P[i + 2] || b; return [p, p.map((v, k) => (-a[k] + 9 * v + 9 * b[k] - d[k]) / 16)]; });
     const masse = (P, col, n = 7) => q.tube(lisse(P).map(([x, y, z, r]) => [x, Y_TETE + y, z, r]), n, (a2, j) => nuance(col, j % 2 ? .92 : 1.05));
     if (st === "vagues") {
-      for (const [s2, x, z, bas, i] of [[-1, .5, .08, -1.5, 0], [1, .5, .08, -1.25, 1], [-1, .3, -.38, -1.2, 2], [1, .3, -.38, -1.45, 3]])
-        masse([[s2 * x * .5, .52, z * .5, .15], [s2 * (x + .2), .14, z, .24], [s2 * (x + .1), -.34, z, .21], [s2 * (x + .27), -.8, z, .23], [s2 * (x + .18), bas + .22, z + .04, .15], [s2 * (x + .36), bas, z + .1, .04]], i % 2 ? c : clair, 6);
-      masse([[0, .5, -.28, .22], [0, .08, -.56, .36], [.06, -.48, -.56, .34], [-.04, -1.0, -.54, .24], [.02, -1.34, -.5, .04]], f, 8);
+      /* une cascade de mèches qui serpentent, décalées d'une demi-onde l'une sur l'autre */
+      [[66, -1.25], [94, -1.45], [122, -1.15], [150, -1.4], [180, -1.25], [210, -1.4], [238, -1.15], [266, -1.45], [294, -1.25]]
+        .forEach(([deg, bas], i) => onde(q, deg, bas, .17, [c, clair, c, f][i % 4], i % 2 ? Math.PI * .7 : 0, .6 + (i % 2) * .08));
     }
     if (st === "bulbes") {
-      /* deux énormes mèches qui gonflent à hauteur du menton puis se recourbent */
-      for (const s of [-1, 1]) {
-        masse([[s * .3, .5, -.06, .16], [s * .72, .24, -.08, .2], [s * .84, -.22, -.04, .34], [s * .86, -.62, .02, .3], [s * 1.04, -.86, .08, .15], [s * 1.24, -.8, .1, .07], [s * 1.28, -.64, .1, .012]], c, 8);
-        q.boule(s * .6, Y_TETE + .3, -.04, .15, .12, .15, lien, { n: 7, m: 4 });
+      /* deux énormes torsades : trois mèches enroulées qui gonflent puis se recourbent */
+      for (const s2 of [-1, 1]) {
+        const P = [[s2 * .34, .42, -.06], [s2 * .98, .36, -.08], [s2 * .72, -.7, 0], [s2 * 1.28, -.8, .1]];
+        const axe = (u, k) => (1 - u) ** 3 * P[0][k] + 3 * (1 - u) ** 2 * u * P[1][k] + 3 * (1 - u) * u * u * P[2][k] + u ** 3 * P[3][k];
+        for (let j = 0; j < 3; j++) ruban(q, 12, u => {
+          const th = j * TAU / 3 + s2 * u * TAU * .9, gros = .03 + .24 * Math.sin(Math.PI * Math.min(1, u * .96)) ** .8, n = [Math.cos(th) * .85, Math.cos(th) * .25 * s2, Math.sin(th)];
+          return { p: [0, 1, 2].map(k => axe(u, k) + n[k] * gros * .6), n, l: gros * .68 + .004, e: gros * .38 + .004 };
+        }, [c, clair, f][j]);
+        q.boule(s2 * .6, Y_TETE + .3, -.04, .15, .12, .15, lien, { n: 7, m: 4 });
       }
-      masse([[0, .52, -.18, .24], [0, .14, -.5, .34], [0, -.34, -.46, .22], [0, -.6, -.4, .02]], f, 8);
+      [140, 180, 220].forEach((deg, i) => onde(q, deg, -.7, .19, i === 1 ? c : f, i, .55));
     }
     if (st === "chou") {
-      q.boule(.06, Y_TETE + .74, -.14, .54, .4, .48, c, { n: 10, m: 6 });
-      masse([[-.46, .68, .1, .07], [-.18, .9, .26, .14], [.22, .86, .3, .14], [.52, .64, .14, .04]], clair, 6);
+      /* chignon géant : des mèches qui tournent en spirale jusqu'au sommet */
+      q.boule(.04, Y_TETE + .74, -.14, .44, .33, .4, f, { n: 10, m: 6 });
+      for (let j = 0; j < 7; j++) ruban(q, 9, u => {
+        const la = -.75 + u * 2.25, lo = j * TAU / 7 + u * 2.3, n = [Math.sin(lo) * Math.cos(la), Math.sin(la), Math.cos(lo) * Math.cos(la)], g = Math.sin(Math.PI * (.12 + .84 * u));
+        return { p: [.04 + n[0] * .48, .74 + n[1] * .37, -.14 + n[2] * .43], n, l: .17 * g, e: .075 * g };
+      }, [c, clair, c, f][j % 4]);
       q.tour([[Y_TETE + .55, .36, .34, -.12], [Y_TETE + .46, .38, .36, -.1]], 10, lien);
-      for (const s2 of [-1, 1]) masse([[s2 * .5, .24, .14, .11], [s2 * .68, -.2, .22, .16], [s2 * .6, -.62, .26, .13], [s2 * .72, -.9, .24, .05]], c, 6);
-      masse([[0, .36, -.34, .26], [0, 0, -.5, .28], [0, -.3, -.42, .06]], f, 8);
+      for (const s2 of [-1, 1]) boucle(q, [s2 * .6, .2, .16], [s2 * .68, -.9, .26], .11, 2.6, .085, c, s2);
+      [140, 180, 220].forEach((deg, i) => onde(q, deg, -.5, .19, i === 1 ? c : f, i, .54));
     }
     if (st === "rouleaux") {
-      for (const s2 of [-1, 1]) [[.74, -.02, .3], [.76, -.56, .23]].forEach(([x, y, r], k) => {
-        const P = []; for (let i = 0; i <= 6; i++) { const a = i / 6 * TAU + k; P.push([s2 * (x + Math.cos(a) * r * .55), y + Math.sin(a) * r * .65, -.06 + i * .02, r * (.72 - i * .02)]); }
-        masse(P, k ? clair : c, 5);
-        q.boule(s2 * x, Y_TETE + y, -.04, r * .55, r * .55, r * .5, cfg.hairTip || f, { n: 7, m: 4 });
-      });
-      masse([[0, .5, -.24, .22], [0, .08, -.52, .32], [0, -.36, -.44, .06]], f, 8);
+      /* anglaises géantes : de gros tire-bouchons de chaque côté et dans le dos */
+      for (const s2 of [-1, 1]) {
+        boucle(q, [s2 * .58, .34, .06], [s2 * .84, -.95, .1], .18, 2.7, .12, c, s2);
+        boucle(q, [s2 * .5, .34, -.3], [s2 * .62, -1.1, -.34], .17, 2.7, .115, clair, s2 * 2);
+      }
+      boucle(q, [0, .36, -.48], [0, -1.05, -.58], .17, 2.7, .12, f, 1);
     }
     if (st === "pics") {
       /* des épis courts dressés en éventail */
@@ -1307,9 +1368,10 @@ window.ChibiPieces = (() => {
       q.tour([[Y_TETE + .68, .18, .18, -.18], [Y_TETE + .6, .2, .2, -.17]], 10, lien);
     }
     if (st === "bouclettes") {
-      /* toison de petites boucles rondes */
-      [[0, .42, .42, .17], [-.28, .4, .36, .17], [.28, .4, .36, .17], [0, .6, .14, .2], [-.32, .54, .06, .21], [.32, .54, .06, .21], [-.5, .16, -.14, .2], [.5, .16, -.14, .2], [0, .58, -.24, .2], [-.34, .42, -.34, .19], [.34, .42, -.34, .19], [0, .04, -.44, .2]]
-        .forEach(([x, y, z, r], i) => q.boule(x, Y_TETE + y, z, r, r * .92, r, i % 3 === 0 ? f : i % 3 === 1 ? clair : c, { n: 7, m: 4 }));
+      /* toison de courtes boucles en tire-bouchon, plantées en couronnes sur le crâne */
+      const sur = (deg, y, d) => { const an = deg * Math.PI / 180, k = y > .15 ? Math.sqrt(Math.max(.05, 1 - ((y - .15) / .56) ** 2)) : 1; return [Math.sin(an) * (.57 * k + d), y, Math.cos(an) * (.52 * k + d) - .03]; };
+      [[0, .66, [20, 140, 260], .22], [0, .54, [-30, 30, 90, 150, 210, 270], .2], [0, .36, [72, 108, 144, 180, 216, 252, 288], .22], [0, .12, [108, 144, 180, 216, 252], .24]]
+        .forEach(([, y, angles, long], j) => angles.forEach((deg, i) => boucle(q, sur(deg, y + .08, .05), sur(deg + 14, y - long, .2), .105, 1.25, .105, [c, clair, f][(i + j) % 3], i * 2 + j)));
     }
     if (st === "ebouriffe") {
       /* carré fou : coque courte, grosses mèches qui rebiquent tout autour */
