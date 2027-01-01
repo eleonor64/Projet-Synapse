@@ -102,7 +102,10 @@ window.ChibiMoteur = (() => {
       return this;
     }
     /* révolution autour de y : profil [y, rx, rz, dz, dx] de haut en bas ; `carre` aplatit les flancs */
+    /* moins de côtés quand `detail` baisse, pour tenir le budget de triangles */
+    cotes(n) { return this.detail < 1 ? Math.max(Math.min(n, 5), Math.round(n * this.detail)) : n; }
     tour(profil, n, col, { carre = 1, phase = 0, bouts, o } = {}) {
+      n = this.cotes(n);
       const f = v => Math.sign(v) * Math.pow(Math.abs(v), carre);
       return this.peau(profil.map(([y, rx, rz = rx, dz = 0, dx = 0]) => Array.from({ length: n }, (_, i) => {
         const a = i / n * TAU + phase;
@@ -111,6 +114,7 @@ window.ChibiMoteur = (() => {
     }
     /* tube le long de points [x, y, z, rayon, aplat] */
     tube(pts, n, col, { bouts, o } = {}) {
+      n = this.cotes(n);
       let u = null;
       return this.peau(pts.map((p, i) => {
         const t = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]));
@@ -120,6 +124,17 @@ window.ChibiMoteur = (() => {
       }), col, { bouts, o });
     }
     boule(x, y, z, rx, ry, rz, col, { n = 9, m = 6, o } = {}) {
+      if (this.detail < 1) {
+        /* les petites boules (pois, boutons, boucles de laine) se contentent de peu de facettes */
+        const g = Math.max(rx, ry, rz);
+        if (g < .06) return this.tour([[y + ry, .004, .004, z, x], [y, rx * 1.15, rz * 1.15, z, x], [y - ry, .004, .004, z, x]], 4, col, { bouts: [0, 0], o });
+        if (g < .1) { n = 5; m = 3; } else {
+          /* les grosses boules (pompons, oreilles) doivent rester rondes */
+          const d = this.detail; this.detail = 1;
+          this.boule(x, y, z, rx, ry, rz, col, { n: Math.min(n, 8), m: Math.min(m, 4), o });
+          this.detail = d; return this;
+        }
+      }
       return this.tour(Array.from({ length: m + 1 }, (_, j) => { const a = j / m * Math.PI, s = Math.max(.02, Math.sin(a)); return [y + Math.cos(a) * ry, rx * s, rz * s, z, x]; }), n, col, { bouts: [1, 1], o });
     }
     boite(x, y, z, l, h, p, col, o) {

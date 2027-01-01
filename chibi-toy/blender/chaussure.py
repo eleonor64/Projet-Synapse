@@ -23,7 +23,7 @@ def objet(nom, bm, role):
     return ob
 
 def biseau(ob, largeur):
-    m = ob.modifiers.new("biseau", "BEVEL"); m.width = largeur; m.segments = 1; m.limit_method = "ANGLE"
+    pass      # budget de triangles : arêtes vives, sans biseau
 
 def prisme(nom, etages, role, b=.02):
     """des contours de même taille empilés : [(z, [(x, f), ...]), ...]"""
@@ -90,7 +90,7 @@ for i in range(1, N - 1):
     faces.append(([(*haut_[0], .208), (*haut_[i], .208), (*haut_[i + 1], .208)], 1.0))
     faces.append(([(*bas_[0], 0), (*bas_[i + 1], 0), (*bas_[i], 0)], .56))
 peinte("semelle", faces, "semelle")
-prisme("lisere", [(.2, plan(.985)), (.215, plan(1.0)), (.265, plan(.995)), (.28, plan(.955))], "lisere", 0)
+prisme("lisere", [(.2, plan(1.0)), (.27, plan(.985))], "lisere", 0)
 
 # ── tige : bout rond et haut, col qui enserre la chaussette ──
 #   (avant, demi-largeur, hauteur du dessus)
@@ -154,16 +154,13 @@ def boucle(cv):
     ob = objet("boucle", bm, "boucle"); biseau(ob, .01)
 boucle(.16)
 
-# lacets croisés, posés sur la surface réelle de la tige
 dg = bpy.context.evaluated_depsgraph_get()
 bvh = BVHTree.FromObject(haut, dg)
 def sur(x, f, saillie):
     p, n, *_ = bvh.ray_cast(P(x, f, 2), Vector((0, 0, -1)))
     return p + Vector((0, 0, saillie))
-for k, (f0, f1) in enumerate([(.372, .505), (.505, .372), (.432, .437)]):
-    tube(f"lacet{k}", [sur(-.18 + .36 * t, f0 + (f1 - f0) * t, .02 + .012 * k) for t in (0, .25, .5, .75, 1)], .025 if k < 2 else .03, "lacet")
-for s in (-1, 1):
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.056, location=sur(s * .205, .432, .03))
+for s in (-1, 1):      # deux rivets ; les lacets sont tracés par le moteur
+    bpy.ops.mesh.primitive_cube_add(size=.08, location=sur(s * .205, .432, .03))
     bpy.context.object["role"] = "blanc"
 
 # ── export : triangles, rôle et valeur ──
