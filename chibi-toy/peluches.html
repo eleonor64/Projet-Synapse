@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synapse — Atelier de peluches</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #FAF8F4; color: #12131A; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 20px; background: #fff; border-bottom: 1px solid rgba(18,19,26,.1); }
+  h1 { margin: 0; font-size: 15px; }
+  button, select, a.btn { height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid rgba(18,19,26,.12); background: #fff; color: #12131A; font: 600 12.5px inherit; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  button.primary { background: #12131A; color: #fff; }
+  .nav { display: flex; gap: 7px; flex-wrap: wrap; }
+  main { max-width: 1040px; margin: 18px auto; padding: 0 14px 40px; }
+  #atelier { display: grid; grid-template-columns: 1fr 290px; gap: 16px; align-items: start; }
+  .carte { background: #fff; border: 1px solid rgba(18,19,26,.1); border-radius: 18px; overflow: hidden; }
+  canvas { width: 100%; display: block; touch-action: pan-y; }
+  #grand { aspect-ratio: .95; }
+  #reglages { padding: 14px; }
+  #reglages label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+  #reglages select { min-width: 150px; }
+  .titre { font-size: 12px; font-weight: 700; margin: 10px 0 6px; }
+  .pastilles { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pastilles button { width: 28px; height: 28px; padding: 0; }
+  .pastilles button[aria-pressed="true"] { outline: 2px solid #12131A; outline-offset: 2px; }
+  h2 { font-size: 13px; margin: 22px 0 10px; }
+  #etagere { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  #etagere .carte { cursor: pointer; }
+  #etagere canvas { aspect-ratio: .8; }
+  @media (max-width: 820px) { #atelier { grid-template-columns: 1fr; } #etagere { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Atelier de peluches</h1>
+  <div class="nav">
+    <a class="btn" href="index.html">Chibis</a>
+    <a class="btn" href="animaux.html">Animaux</a>
+    <button id="tourne" aria-pressed="false">Tourner</button>
+    <button id="image">Enregistrer l'image</button>
+    <button id="autre" class="primary">Nouvelle peluche</button>
+  </div>
+</header>
+<main>
+  <div id="atelier">
+    <div class="carte"><canvas id="grand"></canvas></div>
+    <div class="carte" id="reglages"></div>
+  </div>
+  <h2>Sur l'étagère</h2>
+  <div id="etagere"></div>
+</main>
+<script src="moteur.js?v=203"></script>
+<script src="peluches.js?v=1"></script>
+<script>
+  const P = ChibiPeluches, $ = id => document.getElementById(id);
+  const nouvelle = () => 1 + Math.floor(Math.random() * 1e6);
+  /* une peluche est assise : on vise plus bas que pour un chibi debout */
+  const CADRE = { visee: 2.3, cadrage: 5.9 };
+  let graine = Number(new URLSearchParams(location.search).get("graine")) || nouvelle();
+  let fiche = P.tirage(graine), tourne = false, grand = null;
+  const vues = Array.from({ length: 6 }, () => {
+    const carte = document.createElement("div"), toile = document.createElement("canvas");
+    carte.className = "carte"; carte.appendChild(toile); $("etagere").appendChild(carte);
+    return { carte, toile, vue: null };
+  });
+  function etagere() {
+    vues.forEach(v => {
+      const g = nouvelle(), f = P.tirage(g);
+      v.carte.onclick = () => choisir(g);
+      if (v.vue) v.vue.setConfig(f);
+      else v.vue = ChibiMoteur.mount(v.toile, { config: f, fabrique: P.figurine, ...CADRE, yaw: .35, static: true, interactive: false });
+    });
+  }
+  function montrer() {
+    if (grand) grand.setConfig(fiche);
+    else grand = ChibiMoteur.mount($("grand"), { config: fiche, fabrique: P.figurine, ...CADRE, yaw: .35, allowZoom: true });
+    reglages();
+  }
+  function choisir(g) {
+    graine = g; fiche = P.tirage(g);
+    history.replaceState(null, "", "?graine=" + g);
+    montrer();
+    scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function reglages() {
+    const boite = $("reglages"); boite.textContent = "";
+    for (const [cle, [nom, options]] of Object.entries(P.OPTIONS)) {
+      const l = document.createElement("label"), s = document.createElement("select");
+      l.textContent = nom;
+      for (const [v, n] of options) s.add(new Option(n, v, false, fiche[cle] === v));
+      s.onchange = () => { fiche[cle] = s.value; if (cle === "espece") [fiche.tissu, fiche.second] = P.ESPECES[s.value].tissus[0]; montrer(); };
+      l.appendChild(s); boite.appendChild(l);
+    }
+    const pastilles = (titre, choix, actif, prendre) => {
+      const t = document.createElement("div"), d = document.createElement("div"); t.textContent = titre; t.className = "titre"; d.className = "pastilles";
+      choix.forEach((c, i) => {
+        const b = document.createElement("button"); b.style.background = [].concat(c)[0];
+        b.setAttribute("aria-label", titre + " " + (i + 1)); b.setAttribute("aria-pressed", actif === [].concat(c)[0]);
+        b.onclick = () => { prendre(c); montrer(); }; d.appendChild(b);
+      });
+      boite.append(t, d);
+    };
+    pastilles("Couleur du tissu", P.ESPECES[fiche.espece].tissus, fiche.tissu, ([a, b]) => { fiche.tissu = a; fiche.second = b; });
+    pastilles("Couleur des rubans", P.RUBANS, fiche.ruban, c => { fiche.ruban = c; });
+  }
+  $("autre").onclick = () => { choisir(nouvelle()); etagere(); };
+  $("tourne").onclick = () => { tourne = !tourne; grand.setSpin(tourne); $("tourne").setAttribute("aria-pressed", tourne); $("tourne").classList.toggle("primary", tourne); };
+  $("image").onclick = () => {
+    grand.renderNow();
+    const a = document.createElement("a"); a.href = $("grand").toDataURL("image/png"); a.download = `peluche-${fiche.espece}-${graine}.png`; a.click();
+  };
+  montrer();
+  etagere();
+</script>
+</body>
+</html>
