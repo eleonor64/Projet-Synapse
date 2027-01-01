@@ -39,10 +39,10 @@
   <div id="atelier"><canvas id="grand"></canvas><div id="reglages"></div></div>
 </main>
 <script src="moteur.js?v=202"></script>
-<script src="animaux.js?v=2"></script>
+<script src="animaux.js?v=5"></script>
 <script>
   const A = ChibiAnimaux, $ = id => document.getElementById(id), fabrique = c => A.figurine(c);
-  let page = Number(new URLSearchParams(location.search).get("graine")) || 1, vues = [], grand = null, fiche = null;
+  let page = Number(new URLSearchParams(location.search).get("graine")) || 0, vues = [], grand = null, fiche = null;
   const galerie = Array.from({ length: 9 }, () => {
     const carte = document.createElement("div"), toile = document.createElement("canvas");
     carte.className = "carte"; carte.appendChild(toile); $("grille").appendChild(carte);
@@ -50,7 +50,7 @@
   });
   function remplir() {
     galerie.forEach((g, i) => {
-      const f = A.tirage(page * 100 + i);
+      const f = page ? A.tirage(page * 100 + i) : A.vedettes()[i];
       g.carte.onclick = () => ouvrir(f);
       if (vues[i]) vues[i].setConfig(f);
       else vues[i] = ChibiMoteur.mount(g.toile, { config: f, fabrique, yaw: .35 });
