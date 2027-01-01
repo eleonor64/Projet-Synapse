@@ -52,3 +52,4 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Demandé (capture d’un post) : nettoyage du code du chibi (code mort, branches en double, simplicité, typage léger), vérifié par des rendus identiques au pixel. Prévu après la ressemblance.
 - Tour 7 : mode étoffe étendu aux moufles et aux habits (peau exclue).
 - Chapeaux reconstruits d’après l’analyse détaillée du juge : serrés au bord, sac au-dessus, bascule, plis de nuque, revers lisses, cotes par chapeau ; poses relancées en recherche automatique. Consigne : demander l’explication détaillée avant de refaire.
+- Tour 8 (juge : 50,2/100, 63,3 sans plafonds) : frange en mèches séparées, profil dégagé, yeux plus hauts et cils courts, revers du pompon, bandeau du béret, coins du chat, noeud du lapin.
