@@ -74,6 +74,7 @@ globalThis.ChibiMix = (() => {
     if (top !== "manteau" && r() < .08) { cfg.veste = (r() < .5 ? ami : neutre).c[r() < .5 ? 0 : 2]; cfg.vesteBord = accent; }
     if (r() < .08) cfg.noeuds = accent;
     if (r() < .06) { cfg.cou = "pelerine"; cfg.couCol = ami.c[r() < .5 ? 0 : 2]; cfg.couAcc = accent === cfg.couCol ? haut.c[1] : accent; }
+    if (cfg.chaussure && !cfg.bas && !cfg.botte && !cfg.cuissardes) { const ch = poids([["", 55], ["tombantes", 28], ["depareillees", 17]]); if (ch) cfg.chaussettes = ch; }
     if (r() < .4) cfg.bouche = un(["trait", "petite", "sourire", "rire", "chat", "langue", "moue", "o", "vague", "croc"]);
     const pantalon = cfg.bottom === "large" || cfg.bottom === "evase";
     /* jambes : chaussette en accordéon le plus souvent, sinon bottes ou bas (le pantalon large couvre tout) */
@@ -82,7 +83,7 @@ globalThis.ChibiMix = (() => {
       if (jambe === "botte") cfg.botte = pieds.c[1];
       else if (jambe === "bas") { cfg.bas = chaussettes.c[1]; if (r() < .5) cfg.basRaye = F.creme.c[0]; }
     }
-    if (!pantalon || r() < .5) { const ch = poids([["", 55], ["plateforme", 11], ["bottine", 12], ["babies", 12], ["chausson", 10]]); if (ch) cfg.chaussure = ch; }
+    if (!pantalon || r() < .5) { const ch = poids([["", 55], ["plateforme", 11], ["bottine", 12], ["babies", 12], ["chausson", 10], ["bulle", 14], ["neige", 10], ["boucles", 11], ["ailes", 9]]); if (ch) cfg.chaussure = ch; }
     if (!pantalon && r() < .1) { cfg.cuissardes = pieds.c[1]; delete cfg.botte; delete cfg.bas; if (!cfg.chaussure) cfg.chaussure = r() < .5 ? "plateforme" : "bottine"; }
     if (r() < .25) cfg.objet = un(["ballon", "parapluie", "fleur", "baton", "lanterne", "peluche"]);
     if (cfg.objet) { cfg.objetCol = (r() < .6 ? haut : ami).c[r() < .6 ? 0 : 2]; cfg.objetAcc = accent; }
