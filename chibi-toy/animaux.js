@@ -101,7 +101,7 @@ window.ChibiAnimaux = (() => {
   /* ce qui dépasse de la tête des nouveaux venus : des formes rondes et courtes, comme les premiers */
   function parures(q, c, F) {
     const [rx, ry, rz] = F, e = c.espece, col = c.pelage, creme = "#FFE6A8", lisse = { o: { lisse: 1 } };
-    const rond = (x, y, z, a, b, p, teinte, n = 12) => q.boule(x, y, z, a, b, p, teinte, { n, m: 7, o: { lisse: 1 } });
+    const rond = (x, y, z, a, b, p, teinte, n = 10) => q.boule(x, y, z, a, b, p, teinte, { n: Math.min(n, 10), m: n > 10 ? 6 : 4, o: { lisse: 1 } });
     const museau = (y, a, b, p, teinte, narine) => {
       const m = devant(F, 0, y);
       rond(0, m[1], m[2] - p * .45, a, b, p, teinte, 16);
@@ -236,7 +236,7 @@ window.ChibiAnimaux = (() => {
       if (ventre) q.peau(R.map(([y, x, z]) => Array.from({ length: 20 }, (_, i) => { const a = i / 20 * TAU; return [Math.sin(a) * x, y, Math.cos(a) * z]; })),
         (i, j) => Math.cos((i + .5) / 20 * TAU) > (j === 0 ? .85 : .6) ? c.second : col, { bouts: [1, 1], o: { lisse: 1 } });
       else q.tour(R, 16, col, { bouts: [1, 1], o: { lisse: 1 } });
-      if (e === "mouton" && !c.tenue) for (const [y, r, n, t] of [[1.6, .36, 9, .18], [.78, .52, 10, .21]]) for (let i = 0; i < n; i++) { const a = i / n * TAU; q.boule(Math.sin(a) * r, y, Math.cos(a) * r * .88, t, t * .9, t, col, { n: 10, m: 6, o: { lisse: 1 } }); }
+      if (e === "mouton" && !c.tenue) for (const [y, r, n, t] of [[1.6, .36, 9, .18], [.78, .52, 10, .21]]) for (let i = 0; i < n; i++) { const a = i / n * TAU; q.boule(Math.sin(a) * r, y, Math.cos(a) * r * .88, t, t * .9, t, col, { n: 8, m: 4, o: { lisse: 1 } }); }
       if (e === "diplodocus") q.tube([[0, 1.36, 0, .46], [0, 1.9, .08, .34], [0, 2.4, .08, .33], [0, 2.85, .04, .38]], 16, col, { o: { lisse: 1 } });
       if (e === "dragon") for (const s of [-1, 1]) {
         const a = [s * .24, 1.4, -.5], P = [[s * .8, 1.86, -.74], [s * 1.12, 1.74, -.8], [s * 1.06, 1.44, -.8], [s * .98, 1.3, -.8], [s * .84, 1.16, -.76], [s * .68, 1.18, -.72], [s * .52, 1.12, -.66]];
