@@ -54,8 +54,8 @@ window.ChibiPieces = (() => {
         /* paupière épaisse, pointe vers l'extérieur et trois cils dessous */
         forme(encre, [pl(-55, haut + 3), pl(-38, haut - 6), pl(42, haut - 7), pl(60, haut - 3), pl(55, haut + 13), pl(44, haut + 7), pl(-38, haut + 7), pl(-52, haut + 13)]);
         if (expr === "triste") { forme("#BEE4FF", [p(36, 50), p(50, 74), p(47, 86), p(36, 90), p(25, 86), p(22, 74)]); disque(...p(31, 78), 6, 8, "#FFFFFF"); }
-        trait([p(18, 52), p(52, 25)], 5);
-        for (const [x, y, dx, dy] of [[19, 51, 1, 9], [34, 42, 3, 9], [47, 31, 5, 8]]) trait([p(x, y), p(x + dx, y + dy)], 11);
+        trait([p(19, 55), p(54, 28)], 5);
+        for (const [x, y, dx, dy] of [[23, 54, 1, 9], [38, 43, 3, 9], [52, 32, 5, 8]]) trait([p(x, y), p(x + dx, y + dy)], 11);
         trait([p(-30, 52), p(10, 59)], 4, "rgba(36,23,24,.45)");
       } else if (ferme || expr === "joyeux") {                /* ^^ : deux arcs vers le haut */
         g.strokeStyle = encre; g.lineWidth = 17; g.beginPath(); g.moveTo(...p(-46, 38)); g.quadraticCurveTo(...p(4, -24), ...p(54, 34)); g.stroke();
