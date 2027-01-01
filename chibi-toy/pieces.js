@@ -395,7 +395,12 @@ window.ChibiPieces = (() => {
 
   /* ═══ Couvre-chefs : gros, posés bas sur le front ═══ */
   /* pose de chaque chapeau, ajustée sur la vidéo (globalThis.CHAP la remplace pendant l'ajustement) */
-  const CHAPEAUX = {};
+  const CHAPEAUX = {
+    lapin: { tx: 0, ty: -0.06, rz: -0.08, rx: 0, ry: -0.015, sx: 0.955, sy: 1, gx: -0.171, gy: 0.739, gl: 1.078, ga: 0.95, dx: 0.076, dy: 0.62, dl: 0.939, da: -0.414, ol: 0.312 },
+    chat: { tx: 0.05, ty: -0.06, rz: -0.16, rx: -0.08, ry: 0.1, sx: 0.989, sy: 0.97, ex: 0.419, ey: 0.858, ea: 0.475, el: 1.058 },
+    beret: { tx: -0.104, ty: -0.213, rz: -0.303, rx: 0.073, ry: 0.049, sx: 1.005, sy: 0.971 },
+    ours: { tx: -0.013, ty: 0.041, rz: -0.063, rx: -0.197, ry: 0.087, sx: 1.085, sy: 1.001 },
+  };
   function chapeau(q, cfg) {
     const P = (globalThis.CHAP || CHAPEAUX)[cfg.hat] || {}, avant = q.mat, pivot = Y_TETE + .55;
     q.mat = M.chaine(avant, M.t(P.tx || 0, pivot + (P.ty || 0), 0), M.rz(P.rz || 0), M.ry(P.ry || 0), M.rx(P.rx || 0), M.s(P.sx || 1, P.sy || 1, P.sx || 1), M.t(0, -pivot, 0));
