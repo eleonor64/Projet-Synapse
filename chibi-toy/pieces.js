@@ -487,9 +487,9 @@ window.ChibiPieces = (() => {
     if (H === "lapin") {
       /* une patte de tissu descend devant chaque oreille */
       const base = ourletArche(.38, .04, .34);
-      const b = bonnet(q, { profil: ETROIT, couleur: c, bas: t => base(t) - .14 * Math.exp(-(((Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / .35) ** 2)) });
+      const b = bonnet(q, { profil: ETROIT.map(([y, r]) => [y, y < .2 ? r * 1.08 : r]), couleur: c, bas: t => base(t) - .14 * Math.exp(-(((Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / .35) ** 2)) });
       for (const [x, z, l, incl, bascule] of [[-.17, 0, 1.03, .85, 0], [.16, -.16, 1.0, -.4, -.55]])
-        q.dans(M.chaine(M.t(x * .9, Y + .92, -.1 + z), M.rx(bascule), M.ry(x < 0 ? -.5 : .5), M.t(0, -Y - .68, .04), M.s(1, 1, 1.6), M.t(0, 0, -.04 / 1.6 + .04)), () => oreille(x * 0, .68, l, .32, incl, nuance(c, 1.08), "#74A0B0"));
+        q.dans(M.chaine(M.t(x * .9, Y + .84, -.1 + z), M.rx(bascule), M.ry(x < 0 ? .4 : .55), M.t(0, -Y - .68, .04), M.s(1, 1, 1.6), M.t(0, 0, -.04 / 1.6 + .04)), () => oreille(x * 0, .68, l, .32, incl, nuance(c, 1.08), "#74A0B0"));
       /* les deux yeux cousus : galettes bombées tournées selon l'étoffe */
       for (const [t, y] of [[-.64, .52], [.64, .62]]) {
         const p = b.surf(t, y, .02);
@@ -553,15 +553,15 @@ window.ChibiPieces = (() => {
       const haut = cfg.hatHaut || nuance(c, 1.14), bas = cfg.hatBot || nuance(c, .84);
       /* limite des deux jaunes en marches : .50 devant, .60 sur les côtés, .52 derrière */
       const limite = t => Math.sin(t) < -.35 && Math.cos(t) > -.5 ? .7 : Math.cos(t) > .55 ? .52 : .56;
-      const R = [.1, .22, .34, .46, .58, .68, .8, .91, .975];
+      const R = [.06, .14, .24, .34, .46, .58, .68, .8, .91, .975];
       /* porté de travers : plus bas à gauche de l'image */
       q.dans(M.chaine(M.t(0, Y + .45, 0), M.rz(.23), M.t(0, -Y - .45, 0)), q => {
       bonnet(q, {
-        profil: [[1.07, .06], [1.02, .33], [.9, .6], [.71, .77], [.52, .81], [.4, .78], [.25, .75], [.1, .68], [-.1, .62]].map(([y, r]) => [y > .5 ? .5 + (y - .5) * .96 : y, y > .2 ? r * .95 : r]),
-        bas: ourletPente(.24, -.08, -.04), recul: .18, poche: .12, pocheY: .55, couleur: haut, cz: -.04, rz: .95, dedans: nuance(bas, .75), rangs: R,
+        profil: [[1.07, .06], [1.02, .33], [.9, .6], [.71, .79], [.54, .85], [.45, .81], [.37, .69], [.22, .67], [.1, .64], [-.1, .6]].map(([y, r]) => [y > .5 ? .5 + (y - .5) * .96 : y, y > .2 ? r * .95 : r]),
+        bas: ourletPente(.26, .06, .14), recul: .18, poche: .12, pocheY: .55, couleur: haut, cz: -.04, rz: .95, dedans: nuance(bas, .75), rangs: R,
         calotte: k => t => .16 + (1.1 - .16) * (k - .06) < limite(t) ? bas : haut,
       });
-      q.tube([[0, Y + .99, -.12, .04], [.04, Y + 1.15, -.12, .04]], 7, "#E0C070");
+      q.tube([[0, Y + .99, -.12, .04], [.04, Y + 1.2, -.12, .04]], 7, "#E0C070");
       });
     } else if (H === "champignon") {
       /* cloche penchée, bord évasé, dessous clair */
