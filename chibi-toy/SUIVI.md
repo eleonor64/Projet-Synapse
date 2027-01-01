@@ -53,3 +53,4 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Tour 7 : mode étoffe étendu aux moufles et aux habits (peau exclue).
 - Chapeaux reconstruits d’après l’analyse détaillée du juge : serrés au bord, sac au-dessus, bascule, plis de nuque, revers lisses, cotes par chapeau ; poses relancées en recherche automatique. Consigne : demander l’explication détaillée avant de refaire.
 - Tour 8 (juge : 50,2/100, 63,3 sans plafonds) : frange en mèches séparées, profil dégagé, yeux plus hauts et cils courts, revers du pompon, bandeau du béret, coins du chat, noeud du lapin.
+- Tour 9 (juge : 50,8/100, 64,2 sans plafonds) : revers en un seul bourrelet, béret moins haut, chat rehaussé, frange plus large, trous de profil bouchés, chaussettes à flancs droits, languette redressée, sangle plaquée.
