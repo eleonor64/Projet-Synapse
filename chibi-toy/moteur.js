@@ -363,7 +363,7 @@ window.ChibiMoteur = (() => {
     relance();
 
     return {
-      setConfig(c) { cfg = { ...cfg, ...c }; monte(); relance(); },
+      setConfig(c) { cfg = { ...c }; monte(); relance(); },
       setYaw(y) { yaw = y; relance(); },
       setSpin(v) { tourne = v ? .7 : 0; relance(); },
       renderNow(t) { rendu(t ?? (performance.now() - t0) / 1000); },
