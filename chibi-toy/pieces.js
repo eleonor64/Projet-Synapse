@@ -399,13 +399,52 @@ window.ChibiPieces = (() => {
     lapin: { tx: 0, ty: -0.06, rz: -0.08, rx: 0, ry: -0.015, sx: 0.955, sy: 1, gx: -0.171, gy: 0.739, gl: 1.078, ga: 0.95, dx: 0.076, dy: 0.62, dl: 0.939, da: -0.414, ol: 0.312 },
     chat: { tx: 0.05, ty: -0.06, rz: -0.16, rx: -0.08, ry: 0.1, sx: 0.989, sy: 0.97, ex: 0.419, ey: 0.858, ea: 0.475, el: 1.058 },
     beret: { tx: -0.104, ty: -0.213, rz: -0.303, rx: 0.073, ry: 0.049, sx: 1.005, sy: 0.971 },
-    ours: { tx: -0.013, ty: 0.041, rz: -0.063, rx: -0.197, ry: 0.087, sx: 1.085, sy: 1.001 },
+    ours: { tx: -0.054, ty: -0.097, rz: -0.05, rx: -0.052, ry: -0.215, sx: 1.092, sy: 1.062 },
+    pompon: { tx: 0.05, ty: -0.123, rz: -0.16, rx: -0.058, ry: -0.094, sx: 1, sy: 1.05, px: -0.05, py: 1.147, pr: 1.041 },
+    champignon: { tx: 0.044, ty: -0.093, rz: -0.221, rx: -0.106, ry: -0.124, sx: 1.005, sy: 1.103 },
   };
   function chapeau(q, cfg) {
     const P = (globalThis.CHAP || CHAPEAUX)[cfg.hat] || {}, avant = q.mat, pivot = Y_TETE + .55;
     q.mat = M.chaine(avant, M.t(P.tx || 0, pivot + (P.ty || 0), 0), M.rz(P.rz || 0), M.ry(P.ry || 0), M.rx(P.rx || 0), M.s(P.sx || 1, P.sy || 1, P.sx || 1), M.t(0, -pivot, 0));
     forme(q, cfg, P);
     q.mat = avant;
+  }
+  /* bonnet ourson : une seule enveloppe de tissu, ourlet roulé, doublure, appliques qui épousent l'étoffe */
+  function bonnetOurs(q, c, clair) {
+    const Y = Y_TETE, n = 28, HAUT = 1.17;
+    const doux = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+    /* bas du bonnet : arche sur le front, descend aux tempes, remonte à peine derrière */
+    const ourlet = t => { const k = Math.cos(t); return k > 0 ? .06 + .3 * doux((k - .05) / .8) : .06 + .06 * doux(-k); };
+    const profil = [[1.17, .02], [1.145, .3], [1.06, .55], [.9, .715], [.66, .8], [.42, .825], [.18, .82], [-.1, .8]];
+    const rayon = y => { for (let i = 1; i < profil.length; i++) if (y >= profil[i][0]) { const [y0, r0] = profil[i - 1], [y1, r1] = profil[i]; return r1 + (r0 - r1) * Math.min(1, (y - y1) / (y0 - y1)); } return profil[profil.length - 1][1]; };
+    /* point de l'étoffe : le tissu en trop fait une poche à l'arrière et des plis mous */
+    const surf = (t, y, plus = 0) => {
+      const arriere = Math.max(0, -Math.cos(t)), pli = .012 * Math.sin(3 * t + y * 7) * doux((1 - y) / .4);
+      const r = rayon(y) + pli + arriere * .06 * Math.sin(Math.PI * Math.max(0, Math.min(1, y / 1.05))) + plus;
+      return [Math.sin(t) * r, Y + y - arriere * .05 * doux((y - .5) / .5), Math.cos(t) * r * .9 - .03 - .05 * doux((y - .2) / .8)];
+    };
+    const anneau = f => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, [y, plus] = f(ourlet(t)); return surf(t, y, plus); });
+    const calotte = k => anneau(b => [HAUT + (b + .14 - HAUT) * k, 0]);
+    const rangs = [calotte(.03), calotte(.14), calotte(.31), calotte(.52), calotte(.76),
+      anneau(b => [b + .14, -.004]), anneau(b => [b + .12, .032]), anneau(b => [b + .03, .042]), anneau(b => [b - .005, .012]),
+      anneau(b => [b + .015, -.055]), anneau(b => [b + .2, -.085])];
+    const sombre = nuance(c, .68), bord = nuance(c, .93);
+    q.peau(rangs, (i, j) => j >= 8 ? sombre : j === 5 ? nuance(c, .84) : j >= 6 ? bord : c, { bouts: [1, 0] });
+    /* oreilles : deux galettes rembourrées prises dans la couture */
+    for (const s of [-1, 1]) q.dans(M.chaine(M.t(s * .6, Y + 1.03, -.06), M.rz(-s * .42), M.ry(s * .18)), b => {
+      b.boule(0, .04, 0, .285, .27, .13, c, { n: 11, m: 6 });
+      b.boule(0, .055, .092, .18, .17, .058, nuance(c, .83), { n: 10, m: 4 });
+    });
+    /* applique cousue : suit la courbure du bonnet au lieu de s'y enfoncer */
+    const applique = (t0, y0, lt, ly, ep, col, seg = 14) => {
+      const tour = (k, h) => Array.from({ length: seg }, (_, i) => { const u = i / seg * TAU, y = y0 + Math.cos(u) * ly * k; return surf(t0 + Math.sin(u) * lt * k, y, h); });
+      q.peau([tour(.08, ep), tour(.6, ep * .9), tour(.9, ep * .55), tour(1, .004)], () => col, { bouts: [1, 0] });
+    };
+    q.grain = .15;
+    for (const s of [-1, 1]) applique(s * .52, .72, .07, .06, .03, "#4A302C", 8);
+    applique(0, .6, .36, .18, .085, clair);
+    applique(0, .665, .09, .05, .12, "#4A302C", 10);
+    q.grain = .9;
   }
   function forme(q, cfg, P) {
     q.grain = .9;
@@ -453,7 +492,9 @@ window.ChibiPieces = (() => {
           b.tri([-.14, .09, .18], [.14, .09, .18], [0, .4, .09], nuance(c, .86));
         });
       }));
-    } else if (H === "ours" || H === "renard") {
+    } else if (H === "ours") {
+      bonnetOurs(q, c, a);
+    } else if (H === "renard") {
       const avant = q.mat;
       if (H === "ours") q.mat = M.chaine(avant, M.t(0, Y + .3, 0), M.s(1.02, 1.04, 1.02), M.t(0, -Y - .32, 0));
       capuche(c);
