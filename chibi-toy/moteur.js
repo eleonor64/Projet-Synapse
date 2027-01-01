@@ -160,7 +160,7 @@ window.ChibiMoteur = (() => {
     float t3 = bruit(vObj * 3.2 + 4.) - .5;
     float peau = step(vCol.b * 1.12, vCol.g) * step(vCol.g * 1.12, vCol.r) * step(.45, vCol.r) * step(vCol.g, vCol.r * .82);
     float force = lisse > .5 ? .12 : 1. - peau;
-    teinte *= 1. + cellules(vObj * 2.4) * .042 * force;
+    teinte *= 1. + cellules(vObj * 1.7) * .058 * force;
     teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }

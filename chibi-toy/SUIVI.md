@@ -34,3 +34,5 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Graine : fait (chibi-toy/mix.js, bouton Aléatoire, champ Graine, ?graine=123).
 - Reste : nouveaux vêtements.
 - Plus tard : beaucoup plus de tenues et de formes variées ; étudier comment Disney rend ses personnages reconnaissables à leur seule silhouette (recherche à faire), puis tester chaque tenue en silhouette noire.
+- Tour 2 : juge strict 45/100 (corrections du tour 1 en partie ratées). Réparé + nouvelles mesures + boucle refaite dans Blender.
+- Blender : PYTHONPATH=<scratchpad>/bpylib python3 blender/chaussure.py

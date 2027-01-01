@@ -152,7 +152,7 @@ def boucle(cv):
         for f in ((c[i], c[j], d[j], d[i]), (a[j], a[i], b[i], b[j]), (a[i], a[j], c[j], c[i]), (d[i], d[j], b[j], b[i])):
             bm.faces.new(f)
     ob = objet("boucle", bm, "boucle"); biseau(ob, .01)
-boucle(.12)
+boucle(.16)
 
 # lacets croisés, posés sur la surface réelle de la tige
 dg = bpy.context.evaluated_depsgraph_get()
