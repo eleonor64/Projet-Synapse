@@ -131,19 +131,17 @@ window.ChibiPieces = (() => {
     const C = { dessus: nuance(dessus, .9), col: nuance(dessus, .8), semelle, flanc: cfg.shoeSide || nuance(semelle, .8), lisere: cfg.sansLisere ? nuance(semelle, .82) : cfg.band || cfg.shoeSole,
       languette: nuance(langue, 1.08), creux: nuance(langue, .78), blanc: "#FFFFFF", boucle: "#FFFFFF", lacet: cfg.lacet || cfg.topAcc || dessus };
     q.grain = .12;
+    const plaque = (z, y) => y > .5 ? z - (y - .5) * .29 - Math.min(1, (y - .5) * 5) * Math.max(0, z - .2) * .4 : z;
     for (const [r, t, ...v] of globalThis.CHIBI_CHAUSSURE) {
       /* la languette et la boucle penchent vers l'intérieur, la boucle est décalée vers l'extérieur */
       if (r === "languette" || r === "creux" || r === "boucle") for (let i = 0; i < 9; i += 3) v[i] += -s * .15 * (v[i + 1] - .55) + s * (r === "boucle" ? .055 : .04);
+      /* plaquée contre la cheville : plus elle monte, plus elle recule vers la jambe, et son épaisseur est écrasée */
+      if (r === "languette" || r === "creux" || r === "boucle") for (let i = 2; i < 9; i += 3) v[i] = plaque(v[i], v[i - 1]);
       if (r === "lacet") continue;
       const blanc = r === "blanc" || r === "boucle";
       const cz = (v[2] + v[5] + v[8]) / 3, cy = (v[1] + v[4] + v[7]) / 3, cx = (v[0] + v[3] + v[6]) / 3;
       const tache = (r === "dessus" || r === "col") && cz < .16 && cz > -.08 && Math.abs(cx) > .14 && cy > .5 + .11 * Math.sin(23 * cx + 9 * cz) + .08 * Math.sin(37 * cz - 19 * cx);
       q.tri(v.slice(0, 3), v.slice(3, 6), v.slice(6, 9), nuance(tache && cfg.sock ? cfg.sock : C[r], t), { uni: blanc || r === "lacet" || r === "semelle" || r === "flanc" ? 1 : 0, vif: blanc ? 1 : 0 });
-    }
-    /* soufflets : la languette reste cousue à la tige, même vue de profil */
-    for (const m of [-1, 1]) {
-      const P = [[m * .165, .52, .3], [m * .155, .75, .22], [m * .17, .56, .1]].map(([x, y, z]) => [x - s * .15 * (y - .55) + s * .04, y, z]);
-      q.tri(P[0], P[1], P[2], C.creux, { uni: 1 }).tri(P[0], P[2], P[1], C.creux, { uni: 1 });
     }
     /* deux croisillons sous la boucle */
     for (let k = 0; k < 2; k++) {
