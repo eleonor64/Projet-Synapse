@@ -1,115 +1,8 @@
-/* ════ -aurore- : distributeurs et machines, vélos, motos, bateaux, port ════ */
+/* ════ -aurore- : vélos, motos, bateaux, port ════ */
 (() => {
   const { TAU, pick, rng, nuance, ajoute, paves, mer, anneau, barre, rouleau } = Aurore;
   const VIFS = ["#D8484C", "#3C84C4", "#3CA87C", "#F0B030", "#8C64C0", "#F07CA0", "#F4F0E8", "#2C6C74"];
   const GOMME = "#34303C", CHROME = "#C8CCD8";
-
-  /* ── distributeurs et machines ── */
-  function armoire_machine(m, c, w = .82, h = 1.42, d = .56) {
-    m.peint(nuance(c, .6), "metal").boite(0, 0, 0, w + .04, .1, d + .04);
-    m.peint(c, "metal").boite(0, .1, 0, w, h, d);
-    m.peint(nuance(c, 1.2), "metal").boite(0, h + .1, 0, w + .05, .09, d + .05);
-    return d / 2;
-  }
-  function distributeur_boissons(m, seed) {
-    const r = DS.hasard(seed), c = pick(r, VIFS.slice(0, 5));
-    paves(m, 1.05, .9);
-    const z = armoire_machine(m, c);
-    m.peint("#F8F4EC", "lueur").boite(-.05, .68, z, .62, .72, .01);
-    for (let j = 0; j < 3; j++) {
-      m.peint(nuance(c, .7), "metal").boite(-.05, .7 + j * .23, z + .03, .62, .03, .06);
-      for (let i = 0; i < 5; i++) {
-        const x = -.31 + i * .13, y = .73 + j * .23, b = pick(r, VIFS);
-        m.peint(b, "metal").dans({ x, y, z: z + .045 }, q => q.tour([[.04, 0], [.042, .11], [.028, .14], [.014, .16]], 8));
-        m.peint("#F8F8F8", "uni").boite(x, y + .04, z + .087, .055, .04, .006);
-        m.peint("#9CF0C8", "lueur").boite(x, y - .052, z + .063, .05, .022, .006);
-      }
-    }
-    m.peint(CHROME, "metal").boite(.33, .7, z + .01, .09, .68, .02);
-    m.peint("#2C2834", "uni").boite(.33, 1.2, z + .025, .06, .09, .01).boite(.33, 1.0, z + .025, .012, .07, .01);
-    m.peint("#2C2834", "uni").boite(-.05, .26, z + .005, .6, .22, .02);
-    m.peint(CHROME, "metal").boite(-.05, .48, z + .035, .64, .04, .05);
-    m.peint("#FFF2A8", "lueur").boite(0, 1.44, z + .005, .68, .07, .012);
-    for (let i = 0; i < 2; i++) { const x = .6 + i * .1; m.peint(pick(r, VIFS), "metal").dans({ x, z: .38 - i * .2 }, q => q.tour([[.045, 0], [.045, .13], [.03, .14]], 8)); }
-    m.emprise = [1.2, 1];
-  }
-  function distributeur_friandises(m, seed) {
-    const r = DS.hasard(seed), c = pick(r, ["#3C3850", "#A8384C", "#2C6C74", "#5C4C9C"]);
-    paves(m, 1.05, .9);
-    const z = armoire_machine(m, c, .9, 1.5);
-    m.peint("#E8F4FC", "lueur").boite(-.11, .5, z, .6, 1.0, .01);
-    for (let j = 0; j < 4; j++) {
-      m.peint(CHROME, "metal").boite(-.11, .54 + j * .245, z + .045, .6, .018, .09);
-      for (let i = 0; i < 4; i++) {
-        const x = -.33 + i * .147, y = .558 + j * .245, p = pick(r, VIFS);
-        if (j % 2) m.peint(p, "uni").boite(x, y, z + .05, .1, .15, .045, { rz: .016 });
-        else m.peint(p, "uni").boite(x, y, z + .05, .11, .07, .05).boite(x, y + .07, z + .05, .11, .07, .05);
-        anneau(m.peint("#8C8C9C", "metal"), x, y + .04, z + .085, .05, .006, 8, 3);
-      }
-    }
-    m.peint(CHROME, "metal").boite(.32, .6, z + .012, .18, .7, .024);
-    m.peint("#9CF0C8", "lueur").boite(.32, 1.18, z + .03, .12, .07, .006);
-    m.peint("#2C2834", "uni");
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) m.boite(.28 + i * .04, .9 + j * .055, z + .03, .025, .03, .012);
-    m.peint("#2C2834", "uni").boite(-.11, .2, z + .008, .6, .2, .02);
-    m.emprise = [1.2, 1];
-  }
-  function capsules(m, seed) {
-    const r = DS.hasard(seed);
-    paves(m, 1.15, .9);
-    for (let k = -1; k <= 1; k++) m.dans({ x: k * .58, ry: k * -.12 }, q => {
-      const c = VIFS[(Math.floor(r() * 5) + k + 6) % 6];
-      q.peint(c, "metal").boite(0, 0, 0, .48, .5, .44).boite(0, .98, 0, .5, .14, .46);
-      q.peint(CHROME, "metal"); [-1, 1].forEach(a => [-1, 1].forEach(b => q.boite(a * .22, .5, b * .2, .04, .48, .04)));
-      q.boite(0, .5, -.2, .44, .48, .02);
-      for (let i = 0; i < 34; i++) {
-        const x = rng(r, -.15, .15), y = .56 + rng(r, 0, .28) * (i / 34 + .3), z = rng(r, -.14, .15);
-        q.peint(pick(r, VIFS), "uni").boule(x, y, z, .06, .06, .06, 7);
-      }
-      q.peint("#F8F4EC", "uni").boite(0, .16, .225, .26, .28, .02);
-      q.peint(CHROME, "metal"); rouleau(q, 0, .34, .25, .06, .04, "z"); q.peint("#2C2834", "uni").boite(0, .32, .275, .09, .03, .012).boite(0, .17, .24, .14, .09, .012);
-      q.peint("#FFF2A8", "lueur").boite(0, 1.02, .235, .34, .07, .012);
-    });
-    m.emprise = [2, 1];
-  }
-  function machine_pince(m, seed) {
-    const r = DS.hasard(seed), c = pick(r, ["#F07CA0", "#3C84C4", "#8C64C0", "#F0B030"]);
-    paves(m, 1.05, .95);
-    m.peint(c, "metal").boite(0, 0, 0, .86, .62, .7).boite(0, 1.48, 0, .9, .2, .74);
-    m.peint(CHROME, "metal"); [-1, 1].forEach(a => [-1, 1].forEach(b => m.boite(a * .4, .62, b * .32, .05, .86, .05)));
-    m.peint(nuance(c, 1.3), "uni").boite(0, .62, -.32, .76, .86, .02);
-    for (let i = 0; i < 26; i++) {
-      const x = rng(r, -.3, .3), z = rng(r, -.22, .24), y = .68 + rng(r, 0, .1), p = pick(r, ["#C48A58", "#F4EEE6", "#F4A8B8", "#94CC64", "#98B4DC", "#F4B060"]);
-      m.peint(p, "poil").boule(x, y, z, .085, .08, .08, 7).boule(x, y + .11, z, .07, .066, .066, 7);
-      [-1, 1].forEach(s => m.boule(x + s * .05, y + .17, z, .028, .028, .02, 5));
-      m.peint("#2C2434", "uni"); [-1, 1].forEach(s => m.boule(x + s * .024, y + .12, z + .063, .01, .012, .006, 4));
-    }
-    m.peint(CHROME, "metal"); barre(m, [-.36, 1.44, 0], [.36, 1.44, 0], .018); const px = rng(r, -.2, .2);
-    barre(m, [px, 1.44, 0], [px, 1.14, 0], .008); m.boule(px, 1.12, 0, .045, .035, .045, 7);
-    [-1, 1].forEach(s => m.membre([[px + s * .03, 1.11, 0, .012], [px + s * .11, 1.04, 0, .012], [px + s * .06, .96, 0, .006]], 4));
-    m.peint(nuance(c, .8), "metal").boite(0, .46, .42, .5, .1, .16);
-    m.peint("#2C2834", "metal"); barre(m, [-.1, .56, .42], [-.08, .68, .42], .012); m.peint("#E0404C", "uni").boule(-.08, .7, .42, .04, .04, .04, 7).boule(.1, .575, .43, .045, .022, .045, 7);
-    m.peint("#2C2834", "uni").boite(.22, .1, .352, .22, .2, .012);
-    m.peint("#FFF2A8", "lueur").boite(0, 1.52, .373, .74, .12, .012);
-    m.emprise = [1.2, 1.1];
-  }
-  function borne_arcade(m, seed) {
-    const r = DS.hasard(seed), c = pick(r, ["#3C2C64", "#A8344C", "#1C5C6C", "#2C2834"]), k = pick(r, ["#F0B030", "#3CD8C8", "#F07CA0"]);
-    paves(m, .95, .95);
-    [-1, 1].forEach(s => m.peint(c, "uni").dans({ x: s * .33, ry: -Math.PI / 2 }, q => q.plaque([[-.3, 0], [.3, 0], [.3, .62], [-.3, .62]], -.025, .025).plaque([[-.3, .62], [.36, .62], [.18, .8], [-.3, .8]], -.025, .025).plaque([[-.3, .8], [.12, .8], [.06, 1.3], [-.3, 1.3]], -.025, .025).plaque([[-.3, 1.3], [.22, 1.3], [.22, 1.52], [-.3, 1.52]], -.025, .025)));
-    m.peint(nuance(c, .8), "uni").boite(0, 0, -.05, .62, .68, .46).boite(0, .68, -.24, .62, .84, .1);
-    m.peint(k, "metal").boite(0, .68, .22, .66, .08, .28);
-    m.peint("#2C2834", "metal"); barre(m, [-.16, .76, .24], [-.14, .87, .24], .012); m.peint("#E0404C", "uni").boule(-.14, .89, .24, .036, .036, .036, 7);
-    [0, 1, 2].forEach(i => m.peint(VIFS[i], "uni").boule(.04 + i * .09, .775, .24 + (i % 2) * .04, .03, .018, .03, 7));
-    m.dans({ y: 1.08, z: -.08, rx: -.16 }, q => {
-      q.peint("#15121C", "uni").boite(0, -.24, 0, .6, .48, .03);
-      for (let i = 0; i < 24; i++) q.peint(pick(r, ["#6CF08C", "#F0F06C", "#6CC8FF", "#FF7CB0"]), "lueur").boite(-.22 + Math.floor(r() * 12) * .04, -.18 + Math.floor(r() * 9) * .04, .02, .036, .036, .006);
-    });
-    m.peint(k, "lueur").boite(0, 1.34, .19, .6, .15, .03);
-    m.peint("#2C2834", "uni").boite(0, 1.52, -.05, .7, .05, .56);
-    m.peint("#2C2834", "uni").boite(0, .28, .19, .18, .2, .012); m.peint("#FF5C5C", "lueur").boite(0, .4, .2, .03, .06, .006);
-    m.emprise = [1, 1.1];
-  }
 
   /* ── vélos et motos : ils roulent vers +x ── */
   function roue(m, x, y, R, e, jante = CHROME, rayons = 8) {
@@ -317,7 +210,6 @@
     m.emprise = [1.4, 1.4];
   }
 
-  ajoute("machines", "Machines -aurore-", [["boissons", "Distributeur de boissons", distributeur_boissons], ["friandises", "Distributeur de friandises", distributeur_friandises], ["capsules", "Machines à capsules", capsules], ["pince", "Machine à peluches", machine_pince], ["arcade", "Borne d'arcade", borne_arcade]]);
   ajoute("vehicules", "Vélos & Motos -aurore-", [["velo_ville", "Vélo à panier", (m, s) => velo(m, s, true)], ["velo_course", "Vélo de course", (m, s) => velo(m, s, false)], ["moto", "Moto", moto], ["scooter", "Scooter", scooter]]);
   ajoute("bateaux", "Bateaux -aurore-", [["barque", "Barque à rames", barque], ["voilier", "Voilier", voilier], ["chalutier", "Bateau de pêche", chalutier]]);
   ajoute("port", "Port -aurore-", [["ponton", "Ponton de bois", ponton], ["quai", "Quai et amarres", quai], ["grue", "Grue de port", grue_port], ["conteneurs", "Conteneurs", conteneurs], ["balise", "Balise flottante", balise]]);
