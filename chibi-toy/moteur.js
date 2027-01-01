@@ -40,7 +40,7 @@ window.ChibiMoteur = (() => {
       let P = [a, b, c].map(p => M.point(this.mat, p));
       if (this.plafond != null) P = P.map(p => [p[0], Math.min(p[1], this.plafond), p[2]]);
       /* étoffe : plis mous et bord ondulé. Le décalage ne dépend que de la position, donc aucune fente */
-      const E = this.etoffe;
+      const E = couleur === this.peauCol ? 0 : this.etoffe;
       if (E) P = P.map(([x, y, z]) => {
         const r = Math.hypot(x, z) || 1, pli = Math.sin(6.3 * x + 4.1 * y + 1.3) * Math.sin(5.2 * z - 6.4 * y + .4) + .65 * Math.sin(17 * y + 2.4 * Math.sin(3.6 * x + 2.9 * z)) * Math.sin(4.3 * x - 3.7 * z + 2);
         const d = 1 + E * pli * Math.min(1, r * 2.5) / r;

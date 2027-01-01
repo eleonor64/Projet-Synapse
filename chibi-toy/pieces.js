@@ -304,6 +304,7 @@ window.ChibiPieces = (() => {
           m.tube([[-s * .08, y - .1, .08, .08], [-s * .12, y - .2, .13, .07], [-s * .13, y - .27, .13, .03]], 8, nuance(c, 1.08));
         });
       } else if (cfg.hands === "moufles") {
+        q.etoffe = .034;
         /* grosse moufle : poignet étroit à bouton, paume énorme et bosselée, pouce en masse */
         const q0 = q.mat; q.mat = M.chaine(q0, M.t(0, y, 0), M.rz(-s * .55), M.s(...(cfg.mouf || [.82, 1.05, .9])), M.t(0, -y, 0));
         q.grain = .3;
@@ -317,6 +318,7 @@ window.ChibiPieces = (() => {
         q.boule(0, y - .012, .14, .045, .045, .04, cfg.cuff || "#8FB4DC", { n: 8, m: 5 });
         q.grain = 1;
         q.mat = q0;
+        q.etoffe = 0;
       } else {
         const gant = cfg.hands === "gants", peau = cfg.skin;
         if (gant) {
@@ -761,8 +763,9 @@ window.ChibiPieces = (() => {
     if (nu) Object.assign(cfg, { skin: "#B9B6B2", top: "nu", sansManches: true, hands: "nues", handCol: "#B9B6B2", pose: "a" });
     const P = POSES[cfg.pose] || POSES.a;
     const S = new Sculpteur();
+    S.peauCol = cfg.skin;
     const HC = cfg.corps ?? H;
-    S.surOs(CORPS, q => { if (nu) { mannequin(q, cfg, HC); return; } jambes(q, cfg, P, HC); q.dans(M.chaine(M.t(0, HC, 0), M.s(cfg.top === "hoodie" ? .76 : .85, 1, .92)), b => buste(b, cfg, P)); });
+    S.surOs(CORPS, q => { if (nu) { mannequin(q, cfg, HC); return; } q.etoffe = .008; jambes(q, cfg, P, HC); q.dans(M.chaine(M.t(0, HC, 0), M.s(cfg.top === "hoodie" ? .76 : .85, 1, .92)), b => buste(b, cfg, P)); q.etoffe = 0; });
     bras(S, cfg);
     S.surOs(TETE, q => {
       if (nu) { crane(q, cfg); return; }

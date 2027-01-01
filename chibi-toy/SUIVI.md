@@ -49,3 +49,5 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Les propositions DS (regards, carrures, poses) serviront pour la personnalité.
 - Tour 4 : juge 45,7 (inchangé ; il a retiré sa consigne sur les chaussettes). Tour 5 appliqué : yeux, shorts séparés, champignon évasé, boudins à arête, menton, patte, lacets, grain plus contrasté, mèches de frange.
 - Chapeaux « casques » : mode étoffe dans moteur.js (q.etoffe : plis, bord ondulé, taches de peinture), dessous du champignon visible.
+- Demandé (capture d’un post) : nettoyage du code du chibi (code mort, branches en double, simplicité, typage léger), vérifié par des rendus identiques au pixel. Prévu après la ressemblance.
+- Tour 7 : mode étoffe étendu aux moufles et aux habits (peau exclue).
