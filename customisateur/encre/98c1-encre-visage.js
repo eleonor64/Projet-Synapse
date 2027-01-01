@@ -76,6 +76,9 @@ const SOUS = M.map((r, j) => j > 3 ? r : r.map(([x, y, z], c) => j < 2 ? [x * (c
 function tete(id, k, dessus, nu) { const G = nu ? M : SOUS, p = new Piece(peinture(id, k, "ouverts", dessus), { doux: 1, os: "tete", drap: 1, deux: 1, serre: 1 }), der = M.length - 2, V = y => Math.min(1, ((.95 - y) * K + 2) / H), US = [0, 0, 29.5, 46, 58, 71];
   const F = (j, c, s) => { const [x, y, z] = G[j][c], m = M[Math.min(j, der)][c]; return [at(s * x, y, z), [(CX + s * (c < 2 ? m[0] * 1.08 * K : c === 2 ? Math.min(29.5, m[0] * 1.08 * K + .5) : US[c])) / W, V(m[1])]]; }, B = (j, c, s) => { const q = F(j, c, s); if (c === 2) q[1][0] = (CX + s * M[Math.min(j, der)][2][0] * 1.08 * K) / W; return q; };
   for (let j = 0; j < M.length - 1; j++) COTES.forEach(s => [0, 1, 2, 3, 4].forEach(i => { const f = i < 2 ? B : F, a = f(j, i, s), b = f(j + 1, i, s), c = f(j + 1, i + 1, s), d = f(j, i + 1, s); s > 0 ? p.tri(a, b, c).tri(a, c, d) : p.tri(a, c, b).tri(a, d, c); }));
+  /* tête sans cheveux : le dessus se bombe au lieu de rester à plat */
+  if (nu) { const haut = [at(0, 1.07, -.13), F(0, 3, 1)[1]], D = (c, sg) => { const q = F(0, c, sg), [x, , z] = M[0][c]; return c === 0 || c === 5 ? [at(0, 1.005, -.13 + (z + .13) * .7), q[1]] : [at(sg * x * .68, 1.0, -.13 + (z + .13) * .7), q[1]]; };
+    COTES.forEach(sg => [0, 1, 2, 3, 4].forEach(i => { const a = F(0, i, sg), b = F(0, i + 1, sg), c = D(i + 1, sg), d = D(i, sg); sg > 0 ? p.tri(a, c, b).tri(a, d, c).tri(d, haut, c) : p.tri(a, b, c).tri(a, c, d).tri(d, c, haut); })); }
   /* le dessous est fermé : de dos, sous des cheveux courts, on voyait la bouche par l'intérieur du visage */
   const u = [(CX + 70) / W, V(-.4)], m = [at(0, -.8, -.04), u]; COTES.forEach(s => [0, 1, 2, 3, 4].forEach(i => { const a = [F(M.length - 1, i, s)[0], u], b = [F(M.length - 1, i + 1, s)[0], u]; s > 0 ? p.tri(m, b, a) : p.tri(m, a, b); }));
   p.humeurs = h => peinture(id, k, h, dessus); return p; }

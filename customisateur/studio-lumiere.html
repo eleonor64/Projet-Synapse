@@ -57,6 +57,8 @@
   .colors label { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); font-weight:600; }
   .colors input[type="color"] { width:28px; height:26px; border:1px solid var(--line); border-radius:7px; background:none; cursor:pointer; padding:0; }
 </style>
+<link rel="stylesheet" href="scene.css">
+<link rel="stylesheet" href="../commun.css">
 </head>
 <body>
 <header>
@@ -76,7 +78,8 @@
 <div class="layout">
   <section class="stage">
     <canvas id="scene" tabindex="0" aria-label="Rendu 3D avec effets de lumière temps réel"></canvas>
-    <p class="hint">Glisse pour tourner le personnage &middot; Clique pour jouer un geste</p>
+    <div class="vues" id="vues"></div>
+    <p class="hint">Glisse pour tourner &middot; clique pour un geste &middot; molette pour zoomer</p>
   </section>
 
   <aside class="panel">
@@ -145,6 +148,7 @@
 <script src="corps-nu.js"></script>
 <script src="habits-v2.js"></script>
 <script src="habits-mode.js"></script>
+<script src="scene.js"></script>
 
 <script>
 (() => {
@@ -390,20 +394,16 @@
     x.fillStyle = halo;
     x.fillRect(0, 0, w, h);
 
-    /* 3. Ombre portée directionnelle au sol (opposée à la lumière) */
-    const sx = w * .5 - Math.sin(relAz) * w * .11;
-    const sy = h * .895;
-    const sh = x.createRadialGradient(sx, sy, w * .02, sx, sy, w * .26);
-    sh.addColorStop(0, "rgba(5,5,12,0.52)");
-    sh.addColorStop(1, "rgba(5,5,12,0)");
-    x.save();
-    x.translate(sx, sy);
-    x.scale(1.25, .28);
-    x.beginPath();
-    x.arc(0, 0, w * .22, 0, Math.PI * 2);
-    x.fillStyle = sh;
-    x.fill();
-    x.restore();
+    /* 3. Plateau et ombre portée à l'opposé de la lumière ; les pieds sont à 88 % de la hauteur */
+    const py = h * .885, r = Math.min(w * .36, h * .3);
+    const tache = (cx, cy, rx, col) => {
+      x.save(); x.translate(cx, cy); x.scale(1, .24);
+      const d = x.createRadialGradient(0, 0, 0, 0, 0, rx);
+      d.addColorStop(0, col); d.addColorStop(.55, col); d.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = d; x.beginPath(); x.arc(0, 0, rx, 0, Math.PI * 2); x.fill(); x.restore();
+    };
+    tache(w * .5, py, r, pr.halo);
+    tache(w * .5 - Math.sin(relAz) * r * .35, py, r * (.45 + .25 * Math.cos(el)), "rgba(5,5,12,0.5)");
 
     /* 4. Personnage 3D éclairé */
     origPose.call(this, x, w, h);
@@ -418,7 +418,8 @@
   const save = () => { try { localStorage.setItem("synapse_perso", JSON.stringify(tenue)); } catch (_) {} };
 
   const cv = document.getElementById("scene");
-  const perso = Perso.monte(cv, tenue, { nu: true, yaw: .24 });
+  /* le sol et l'ombre sont peints avec le décor, dans Encre.pose */
+  const perso = Perso.monte(cv, tenue, { nu: true, yaw: .24, ombre: () => {} });
   if (!perso) {
     cv.replaceWith(Object.assign(document.createElement("p"), { textContent: "WebGL2 est requis pour le Studio Lumière." }));
     return;
@@ -528,6 +529,7 @@
   };
 
   if (Q.get("habit")) { tenue.habit = Q.get("habit"); sel.value = tenue.habit; perso.habille(tenue); }
+  Scene.commandes(perso);
   applyPreset(Q.get("preset") || (crt ? "phosphor" : "golden"));
 })();
 </script>

@@ -51,6 +51,8 @@
   label.toggle { display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; cursor:pointer; margin-bottom:6px; }
   .sub { margin:6px 0 0; font-size:12px; color:var(--muted); line-height:1.45; }
 </style>
+<link rel="stylesheet" href="scene.css">
+<link rel="stylesheet" href="../commun.css">
 </head>
 <body>
 <header>
@@ -70,7 +72,8 @@
 <div class="layout">
   <section class="stage">
     <canvas id="scene" tabindex="0" aria-label="Modèle 3D du corps nu"></canvas>
-    <p class="hint">Glisse horizontalement pour tourner à 360° &middot; Clique pour animer</p>
+    <div class="vues" id="vues"></div>
+    <p class="hint">Glisse pour tourner &middot; clique pour animer &middot; molette pour zoomer</p>
   </section>
 
   <aside class="panel">
@@ -83,7 +86,7 @@
     <div class="block">
       <h2>Affichage</h2>
       <label class="toggle">
-        <input type="checkbox" id="opt-seams" checked>
+        <input type="checkbox" id="opt-seams">
         Montrer les lignes de découpe du buste
       </label>
       <label class="toggle">
@@ -146,10 +149,11 @@
 <script src="encre/98g-perso.js"></script>
 <script src="encre/98h-garde-robe.js"></script>
 <script src="corps-nu.js"></script>
+<script src="scene.js"></script>
 
 <script>
 (() => {
-  let showSeams = true;
+  let showSeams = false;
   let showHead = true;
   let showHair = false;
 
@@ -185,7 +189,7 @@
   const tenue = {
     ...Perso.NU,
     habit: "corpsF",
-    corps: "long",
+    corps: "lisse",
     tete: "rien",
     cou: "rien",
     visage: "rien",
@@ -201,7 +205,7 @@
   };
 
   const cv = document.getElementById("scene");
-  const perso = Perso.monte(cv, tenue, { nu: true });
+  const perso = Perso.monte(cv, tenue, { nu: true, ombre: Scene.ombre });
   if (!perso) {
     cv.replaceWith(Object.assign(document.createElement("p"), { textContent: "WebGL2 est requis pour afficher le modèle 3D." }));
     return;
@@ -242,7 +246,7 @@
   });
   document.getElementById("opt-seams").addEventListener("change", e => { showSeams = e.target.checked; perso.demande(); });
   document.getElementById("opt-head").addEventListener("change", e => { showHead = e.target.checked; perso.demande(); });
-  document.getElementById("opt-hair").addEventListener("change", e => { showHair = e.target.checked; perso.demande(); });
+  document.getElementById("opt-hair").addEventListener("change", e => { showHair = e.target.checked; tenue.corps = showHair ? "long" : "lisse"; refresh(); });
 
   document.getElementById("swatches").addEventListener("click", e => {
     const b = e.target.closest("[data-peau]");
@@ -288,6 +292,7 @@
     a.click();
   };
 
+  Scene.commandes(perso);
   renderUI();
 })();
 </script>

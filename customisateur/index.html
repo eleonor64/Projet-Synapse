@@ -63,7 +63,7 @@
   }
 
   .layout { flex: 1; display: grid; grid-template-columns: minmax(320px, 430px) 1fr; min-height: 0; }
-  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } .stage, .editor { min-width: 0; } .stage canvas { max-width: min(370px, 100%); } .looks-bar { max-width: 100%; } }
 
   .stage {
     padding: 18px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px;
@@ -135,6 +135,7 @@
   }
   .toast.show { opacity: 1; }
 </style>
+<link rel="stylesheet" href="../commun.css">
 </head>
 <body>
 <header>
