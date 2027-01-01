@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sols -aurore- : peindre son île</title>
+<style>
+  body { margin: 0; background: #F4F0E4; color: #2F5C48; font: 15px/1.4 ui-rounded, system-ui, sans-serif; }
+  header { padding: 14px 18px 4px; }
+  h1 { margin: 0; font-size: 20px; }
+  #palette { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 18px; }
+  #palette button { border: 3px solid transparent; border-radius: 14px; padding: 0; width: 56px; height: 56px; cursor: pointer; background-size: cover; }
+  #palette button.on { border-color: #2F5C48; }
+  #palette button.gomme { background: #fff; font: inherit; color: inherit; }
+  .barre { padding: 0 18px 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .barre button, .barre a { border: 2px solid #3F7A5C; background: #FCEFC8; color: inherit; border-radius: 99px; padding: 5px 14px; font: inherit; cursor: pointer; text-decoration: none; }
+  #scene { padding: 0 18px 24px; overflow: auto; }
+  canvas { touch-action: none; border-radius: 16px; cursor: crosshair; display: block; max-width: 100%; }
+</style>
+</head>
+<body>
+<header><h1>Sols -aurore-</h1><div>Choisis une matière et peins. Clic droit (ou gomme) pour effacer. Les bords s'arrondissent tout seuls.</div></header>
+<div id="palette"></div>
+<div class="barre">
+  <button id="vider">Tout effacer</button><button id="png">Enregistrer en PNG</button>
+  <span id="liens"></span>
+</div>
+<div id="scene"><canvas></canvas></div>
+<script src="liste.js?v=1"></script>
+<script>
+(() => {
+  const L = 18, H = 12, P = 64, cv = document.querySelector("canvas"), g = cv.getContext("2d");
+  cv.width = L * P; cv.height = H * P;
+  const image = src => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = non; i.src = src; });
+  const grille = new Array(L * H).fill(null);
+  let choix = "terre", atlas = {}, fond;
+
+  function dessine() {
+    const motif = g.createPattern(fond, "repeat"); motif.setTransform(new DOMMatrix().scale(P * 2 / 256));
+    g.fillStyle = motif; g.fillRect(0, 0, cv.width, cv.height);
+    for (const [nom] of SOLS) for (let i = 0; i < grille.length; i++) {
+      if (grille[i] !== nom) continue;
+      const x = i % L, y = i / L | 0, m = (a, b) => a >= 0 && b >= 0 && a < L && b < H && grille[b * L + a] === nom;
+      const n = m(x, y - 1), e = m(x + 1, y), s = m(x, y + 1), o = m(x - 1, y);
+      const t = CAS.indexOf(n * 1 + e * 2 + s * 4 + o * 8 + (n && e && m(x + 1, y - 1)) * 16 + (s && e && m(x + 1, y + 1)) * 32 + (s && o && m(x - 1, y + 1)) * 64 + (n && o && m(x - 1, y - 1)) * 128);
+      g.drawImage(atlas[nom], t % 8 * 128, (t / 8 | 0) * 128, 128, 128, x * P, y * P, P, P);
+    }
+  }
+  let trace = false, efface = false;
+  function pose(e) {
+    const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * L), y = Math.floor((e.clientY - r.top) / r.height * H);
+    if (x < 0 || y < 0 || x >= L || y >= H) return;
+    grille[y * L + x] = efface || choix === null ? null : choix;
+    dessine();
+  }
+  cv.oncontextmenu = e => e.preventDefault();
+  cv.onpointerdown = e => { trace = true; efface = e.button === 2; cv.setPointerCapture(e.pointerId); pose(e); };
+  cv.onpointermove = e => { if (trace) pose(e); };
+  cv.onpointerup = cv.onpointercancel = () => { trace = false; };
+
+  const palette = document.getElementById("palette"), liens = document.getElementById("liens");
+  function choisit(nom, b) {
+    choix = nom;
+    palette.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    liens.innerHTML = nom ? `<a href="carres/${nom}.png" download>Carré ${nom}</a> <a href="tuiles/${nom}.png" download="tuiles_${nom}.png">Planche de tuiles</a>` : "";
+  }
+  [...SOLS, [null, "Gomme"]].forEach(([nom, titre]) => {
+    const b = document.createElement("button");
+    b.title = titre;
+    if (nom) b.style.backgroundImage = `url(carres/${nom}.png)`; else { b.textContent = "Gomme"; b.className = "gomme"; }
+    b.onclick = () => choisit(nom, b);
+    palette.appendChild(b);
+    if (nom === choix) choisit(nom, b);
+  });
+  document.getElementById("vider").onclick = () => { grille.fill(null); dessine(); };
+  document.getElementById("png").onclick = () => { const a = document.createElement("a"); a.download = "mon_ile.png"; a.href = cv.toDataURL("image/png"); a.click(); };
+
+  Promise.all([image("carres/herbe.png"), ...SOLS.map(([n]) => image(`tuiles/${n}.png`).then(i => { atlas[n] = i; }))]).then(([h]) => {
+    fond = h;
+    /* un petit exemple pour commencer */
+    const peins = (nom, cases) => cases.forEach(([x, y]) => { grille[y * L + x] = nom; });
+    peins("terre", [[1, 6], [2, 6], [3, 6], [4, 6], [4, 5], [4, 4], [5, 4], [6, 4], [7, 4], [7, 5], [7, 6], [7, 7], [8, 7], [9, 7]]);
+    peins("paves", [[10, 6], [11, 6], [12, 6], [10, 7], [11, 7], [12, 7], [10, 8], [11, 8], [12, 8]]);
+    peins("eau", [[13, 2], [14, 2], [15, 2], [12, 3], [13, 3], [14, 3], [15, 3], [13, 4], [14, 4]]);
+    peins("planches", [[11, 3], [10, 3]]);
+    peins("herbe_fleurie", [[2, 2], [3, 2], [2, 3], [15, 9], [16, 9], [16, 10]]);
+    peins("sable", [[1, 9], [2, 9], [3, 9], [3, 10], [4, 10], [5, 10]]);
+    dessine();
+  });
+})();
+</script>
+</body>
+</html>
