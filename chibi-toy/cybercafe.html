@@ -6,19 +6,20 @@
 <title>Cybercafé -aurore cybercafe-</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; background: #F6F1EA; color: #3F3B52; font: 14px/1.4 ui-rounded, system-ui, sans-serif; }
+  body { margin: 0; background: linear-gradient(#FBF1E8, #F6E7E4) fixed; color: #6E5C66; font: 14px/1.4 ui-rounded, system-ui, sans-serif; }
   header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; }
   h1 { font-size: 18px; margin: 0 auto 0 0; }
   h1 small { font-weight: 400; opacity: .65; margin-left: 6px; }
   button, a.btn { font: inherit; color: inherit; background: #fff; border: 1px solid #E0D8D0; border-radius: 99px; padding: 6px 13px; cursor: pointer; text-decoration: none; }
-  button.on, button.primary { background: #3F3B52; color: #fff; border-color: #3F3B52; }
+  button.on, button.primary { background: #C69AA4; color: #fff; border-color: #C69AA4; }
   nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 520px); gap: 16px; padding: 0 16px 24px; align-items: start; }
   #grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
   .carte { padding: 0 0 6px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
   .carte img { width: 100%; aspect-ratio: 1; object-fit: contain; }
-  .carte.on { outline: 3px solid #5FAFB4; background: #fff; color: inherit; }
-  aside { position: sticky; top: 10px; background: #fff; border-radius: 20px; padding: 10px; }
+  .carte { background: #FFFBF6; box-shadow: 0 3px 10px #B9958A22; }
+  .carte.on { outline: 3px solid #D9AAB2; background: #fff; color: inherit; }
+  aside { position: sticky; top: 10px; box-shadow: 0 8px 24px #B9958A2E; background: radial-gradient(#FFFDFA 40%, #F8ECE6); border-radius: 20px; padding: 10px; }
   aside canvas { width: 100%; height: min(520px, 62vh); display: block; cursor: grab; }
   aside .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   @media (max-width: 800px) { main { grid-template-columns: 1fr; } aside { order: -1; position: static; } aside canvas { height: 340px; } }
@@ -46,8 +47,8 @@
     </div>
   </aside>
 </main>
-<script src="moteur.js?v=205"></script>
-<script src="cybercafe.js?v=1"></script>
+<script src="moteur.js?v=207"></script>
+<script src="cybercafe.js?v=3"></script>
 <script>
 (() => {
   const A = ChibiCafe, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);

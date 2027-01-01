@@ -173,7 +173,7 @@ window.ChibiMoteur = (() => {
   const FS = `#version 300 es
   precision highp float; precision highp sampler2DShadow;
   in vec3 vPos, vObj, vCol, vNor; in vec2 vUv; in vec4 vLum;
-  uniform sampler2D uVisage; uniform sampler2DShadow uCarte; uniform vec3 uSoleil, uTeinte; uniform float uOmbre;
+  uniform sampler2D uVisage; uniform sampler2DShadow uCarte; uniform vec3 uSoleil, uTeinte; uniform float uOmbre, uDoux;
   out vec4 c;
   ${OMBRE}
   void main(){
@@ -183,20 +183,20 @@ window.ChibiMoteur = (() => {
     float o = ombre(vLum, .004, .0011);
     /* dessin animé : un clair, une ombre, un passage court entre les deux */
     /* sur le visage, pas d'ombre portée : les taches des mèches passaient pour de la peinture */
-    float l = smoothstep(-.06, .22, d) * (vUv.x >= 0. ? 1. : smoothstep(.2, .65, o));
+    float l = smoothstep(mix(-.06, -.3, uDoux), mix(.22, .55, uDoux), d) * (vUv.x >= 0. ? 1. : smoothstep(.2, .65, o));
     vec3 teinte = vCol;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
     /* l'ombre reste colorée : rosée sur la peau, lavande ailleurs */
     float peau = step(vCol.b * 1.08, vCol.g) * step(vCol.g * 1.08, vCol.r) * step(.45, vCol.r);
-    vec3 fonce = mix(vec3(.80, .74, .91), vec3(.93, .79, .82), peau);
+    vec3 fonce = mix(mix(vec3(.80, .74, .91), vec3(.84, .755, .79), uDoux), vec3(.93, .79, .82), peau);
     vec3 lum = mix(fonce, vec3(1.035, 1.015, 1.), l);
     lum *= mix(vec3(.95, .91, .97), vec3(1.015), n.y * .5 + .5);
     /* la lumière est posée par-dessus des couleurs à plat : à uOmbre = 0 il ne reste que la couleur */
     lum = mix(vec3(1.), lum, uOmbre) * uTeinte;
     vec3 r = teinte * mix(lum, vec3(1.), peint * .35);
-    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, 1.06);
-    r = r * .93 + vec3(.068, .062, .074);
+    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, mix(1.06, 1.1, uDoux));
+    r = r * mix(.93, .945, uDoux) + mix(vec3(.068, .062, .074), vec3(.042, .036, .034), uDoux);
     c = vec4(min(r, vec3(.985, .975, .97)), 1.);
   }`;
   const VS_OMBRE = `#version 300 es
@@ -210,14 +210,15 @@ window.ChibiMoteur = (() => {
   void main(){ vPos = aPos; vLum = uLum * vec4(aPos, 1.); gl_Position = uVP * vec4(aPos, 1.); }`;
   const FS_SOL = `#version 300 es
   precision highp float; precision highp sampler2DShadow;
-  in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec4 uPieds; uniform vec3 uAssise; uniform float uSaut; out vec4 c;
+  in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec4 uPieds; uniform vec3 uAssise; uniform float uSaut, uDoux; out vec4 c;
   ${OMBRE}
   void main(){
     float portee = (1. - ombre(vLum, .002, .0009)) * .5 * smoothstep(2.2, 1.3, length(vPos.xz));
     float a = length((vPos.xz - uPieds.xy) / vec2(.6, .66)), b = length((vPos.xz - uPieds.zw) / vec2(.6, .66)), d = length((vPos.xz - uAssise.xy) / vec2(.8, .7));
     float contact = max(max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)), smoothstep(1.15, .55, d) * uAssise.z) * .3 * (1. - uSaut);
     float al = max(portee, contact);
-    c = vec4(vec3(.56, .53, .76) * al, al);
+    al *= mix(1., .8, uDoux);
+    c = vec4(mix(vec3(.56, .53, .76), vec3(.70, .58, .56), uDoux) * al, al);
   }`;
 
   /* lumière : direction (degrés autour de la figurine, hauteur), teinte, force des ombres (0 = aplats purs) */
@@ -329,7 +330,7 @@ window.ChibiMoteur = (() => {
       gl.uniformMatrix4fv(PS.u("uVP"), false, vp);
       gl.uniformMatrix4fv(PS.u("uLum"), false, lum.vp);
       gl.uniform1i(PS.u("uCarte"), 1);
-      gl.uniform4fv(PS.u("uPieds"), fig.pieds); gl.uniform3fv(PS.u("uAssise"), fig.assise); gl.uniform1f(PS.u("uSaut"), etat.saut);
+      gl.uniform4fv(PS.u("uPieds"), fig.pieds); gl.uniform3fv(PS.u("uAssise"), fig.assise); gl.uniform1f(PS.u("uSaut"), etat.saut); gl.uniform1f(PS.u("uDoux"), fig.doux ? 1 : 0);
       gl.depthMask(false);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(sol);
@@ -340,7 +341,7 @@ window.ChibiMoteur = (() => {
       gl.uniformMatrix4fv(P.u("uVP"), false, vp);
       gl.uniformMatrix4fv(P.u("uLum"), false, lum.vp);
       gl.uniformMatrix4fv(P.u("uOs"), false, os);
-      gl.uniform3fv(P.u("uSoleil"), lum.soleil); gl.uniform3fv(P.u("uTeinte"), lum.rgb); gl.uniform1f(P.u("uOmbre"), lum.ombres);
+      gl.uniform3fv(P.u("uSoleil"), lum.soleil); gl.uniform3fv(P.u("uTeinte"), lum.rgb); gl.uniform1f(P.u("uOmbre"), lum.ombres); gl.uniform1f(P.u("uDoux"), fig.doux ? 1 : 0);
       gl.uniform1i(P.u("uVisage"), 0);
       gl.uniform1i(P.u("uCarte"), 1);
       visage(etat.expr);

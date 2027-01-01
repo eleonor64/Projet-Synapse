@@ -65,6 +65,7 @@ window.ChibiAnim = (() => {
     const fig = ChibiPieces.figurine({ ...cfg, pose: "a" }), repos = fig.anime(0), base = repos.os, nom = cfg.animation;
     fig.sculpture.jambe = poids(fig);
     const decor = cfg.role && window.ChibiRoles ? ChibiRoles.equipe(fig, cfg) : false;
+    if (cfg.role) fig.doux = true;
     const posee = t => { const { D } = mouvement(base, fig.corps, nom, t, cfg.objet), os = []; for (const [, k] of OS) os[k] = M.mul(D[k], base[k === JAMBE_D || k === JAMBE_G ? RACINE : k]); if (decor) os[9] = M.id(); return os; };
     fig.anime = t => {
       const v = t % LISTE[nom].duree / LISTE[nom].duree;

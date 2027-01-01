@@ -2,7 +2,7 @@
 """Les écrans du cybercafé (-aurore cybercafe-), en SVG animés, dans la même famille que l'interface Aurore.
 
     python3 cybercafe.py chemin/vers/Fredoka-SemiBold.ttf"""
-import math, os
+import math, os, re
 from ecrans import *   # palette, formes, panneaux et boutons
 
 SORTIE = os.path.join(ICI, "cybercafe")
@@ -278,10 +278,22 @@ CAFE_STYLE = """<style>
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>"""
 
+# la même douceur que les objets : le vert des contours devient un mauve cacao, les fonds foncés s'éclaircissent
+DOUX = dict(zip("3F7A5C 2F5C48 6E6A82 3F3B52 2F2B45 3C5C94 D95D66 C9534F 3E8B57 5FAFB4 EE7E72 B7A0E4 8CCB8A 7FE6E0 F48BD8 9CCF8E BFE3A6 D9A548 F7D482 8E74C4 A8D4F2 93CBA2 71B78A A5D9AE C6E8C6 F2976E F8A98C FBC59C".split(),
+                "B08792 7A5866 AD949E 9C7F8E 8F7483 A3B4D2 DF9C9C C97C7C 7FA57F A3C8C2 E9A99C CDBBDD B4D0AC C2E6DC F2BFD0 C2D6B0 D6E4C4 D8A878 F2D29C B7A2C8 C9E0EA C5D9BA AFC9A6 D2E2C6 E4EDD8 EBA893 F4BCA8 F8CFB4".split()))
+
+
+def adoucir(svg):
+    return re.sub(r"#([0-9A-Fa-f]{6})", lambda m: "#" + DOUX.get(m[1].upper(), m[1]), svg)
+
+
 if __name__ == "__main__":
     os.makedirs(SORTIE, exist_ok=True)
     for nom, (dessin, titre) in ECRANS_CAFE.items():
-        ecrire(os.path.join(SORTIE, nom + ".svg"), CAFE_STYLE + dessin(), (0, 0, L, H), titre)
+        chemin = os.path.join(SORTIE, nom + ".svg")
+        ecrire(chemin, CAFE_STYLE + dessin(), (0, 0, L, H), titre)
+        svg = adoucir(open(chemin).read())
+        open(chemin, "w").write(svg)
     liste = ", ".join(f'["{n}", "{t}"]' for n, (_, t) in ECRANS_CAFE.items())
     open(os.path.join(SORTIE, "index.html"), "w").write(f"""<!DOCTYPE html>
 <html lang="fr">
@@ -290,11 +302,11 @@ if __name__ == "__main__":
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Interfaces -aurore cybercafe-</title>
 <style>
-  body {{ margin: 0; padding: 20px; background: #F6F1EA; color: #3F3B52; font: 16px/1.5 ui-rounded, system-ui, sans-serif; }}
+  body {{ margin: 0; padding: 20px; background: #FBF1E8; color: #7A5866; font: 16px/1.5 ui-rounded, system-ui, sans-serif; }}
   main {{ max-width: 960px; margin: auto; display: grid; gap: 18px; }}
   figure {{ margin: 0; }}
   figcaption {{ display: flex; justify-content: space-between; padding: 4px 6px; }}
-  img {{ display: block; width: 100%; border-radius: 16px; background: #8C869C; }}
+  img {{ display: block; width: 100%; border-radius: 16px; background: #CDB9C0; }}
   a {{ color: inherit; }}
 </style>
 </head>
