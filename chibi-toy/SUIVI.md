@@ -13,4 +13,5 @@ Indice de l'utilisateur : les chapeaux partent d'une base bonnet (le béret est 
 - Tour 2 : 81/100 (champi 85, chat 83, pompon 83, ours 81, béret 76, lapin 73).
 - Tour 3 : 83/100. Validés (ne plus toucher) : ours 86, champi 86, pompon 85.
 - Tour 4 : 84/100. Validés : ours, champi, pompon, chat (85).
-- Tour 5 : lapin (83) et béret (78) corrigés, à noter.
+- Tour 5 : 85/100. Chapeaux TERMINÉS (béret 83 retouché ensuite). Lapin 85.
+- Étape 2 : vêtements, à noter.

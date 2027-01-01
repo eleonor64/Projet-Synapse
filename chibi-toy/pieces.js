@@ -552,13 +552,13 @@ window.ChibiPieces = (() => {
     } else if (H === "beret") {
       const haut = cfg.hatHaut || nuance(c, 1.14), bas = cfg.hatBot || nuance(c, .84);
       /* limite des deux jaunes en marches : .50 devant, .60 sur les côtés, .52 derrière */
-      const limite = t => Math.sin(t) < -.35 && Math.cos(t) > -.5 ? .7 : Math.cos(t) > .55 ? .52 : .56;
+      const limite = t => Math.sin(t) < -.35 && Math.cos(t) > -.5 ? .82 : Math.cos(t) > .55 ? .52 : .56;
       const R = [.06, .14, .24, .34, .46, .58, .68, .8, .91, .975];
       /* porté de travers : plus bas à gauche de l'image */
       q.dans(M.chaine(M.t(0, Y + .45, 0), M.rz(.23), M.t(0, -Y - .45, 0)), q => {
       bonnet(q, {
-        profil: [[1.07, .06], [1.02, .33], [.9, .6], [.71, .79], [.54, .85], [.45, .81], [.37, .69], [.22, .67], [.1, .64], [-.1, .6]].map(([y, r]) => [y > .5 ? .5 + (y - .5) * .96 : y, y > .2 ? r * .95 : r]),
-        bas: ourletPente(.26, .06, .14), recul: .18, poche: .12, pocheY: .55, couleur: haut, cz: -.04, rz: .95, dedans: nuance(bas, .75), rangs: R,
+        profil: [[1.07, .06], [1.02, .33], [.9, .6], [.71, .79], [.54, .85], [.45, .81], [.37, .69], [.22, .67], [.1, .64], [-.1, .6]].map(([y, r]) => [y > .5 ? .5 + (y - .5) * .96 : y, y > .2 ? r * .95 : r * 1.06]),
+        bas: t => ourletPente(.26, .06, .14)(t) - .2 * Math.exp(-(((Math.atan2(Math.sin(t), Math.cos(t)) + 1.2) / .45) ** 2)), recul: .18, poche: .12, pocheY: .55, couleur: haut, cz: -.04, rz: .95, dedans: nuance(bas, .75), rangs: R,
         calotte: k => t => .16 + (1.1 - .16) * (k - .06) < limite(t) ? bas : haut,
       });
       q.tube([[0, Y + .99, -.12, .04], [.04, Y + 1.2, -.12, .04]], 7, "#E0C070");
