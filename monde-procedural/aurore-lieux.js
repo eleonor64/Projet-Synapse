@@ -155,17 +155,14 @@
   function interieur_vetements(m, seed) {
     const r = DS.hasard(seed), W = 4.2, D = 3.0, x0 = -W / 2, z0 = -D / 2, c = pick(r, ["#5C8CB4", "#C8606C", "#6CA888", "#9C7CB8"]), bois = pick(r, BOIS);
     coque(m, r, { w: W, d: D, h: 1.7, zones: [[x0, -x0, z0, -z0, ...parquet(r)]] });
-    const habit = (q, x, y, z, k, long) => { barre(q.peint("#8A6450", "bois"), [x, y + .02, z - .09], [x, y + .02, z + .09], .01, 3); q.peint(k, "toile", { e: 3 }).dans({ x, y, z }, v => { v.boite(0, -long, 0, .05, long, .2, { r: .01 }); v.boite(0, -.14, .13, .045, .12, .09).boite(0, -.14, -.13, .045, .12, .09); }); };
-    const portant = (x, z, ry, n) => m.dans({ x, z, ry }, q => { const L = n * .1; q.peint("#C8CCD8", "metal"); barre(q, [-L / 2, .92, 0], [L / 2, .92, 0], .018); [-1, 1].forEach(s => { barre(q, [s * L / 2, 0, 0], [s * L / 2, .92, 0], .018); barre(q, [s * L / 2, .02, -.18], [s * L / 2, .02, .18], .018); }); for (let i = 0; i < n; i++) habit(q, -L / 2 + .06 + i * .098, .88, 0, TISSU[(i * 3 + seed) % 7], rng(r, .3, .55)); });
-    portant(-1.25, z0 + .3, 0, 11); portant(.05, z0 + .3, 0, 9); portant(-.35, .1, 0, 10);
-    /* étagères de piles pliées */
-    for (let j = 0; j < 3; j++) { m.peint(bois, "bois").boite(x0 + .16, .36 + j * .34, -.1, .3, .035, 1.3); for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) m.peint(TISSU[(i + j * 2 + seed) % 7], "toile", { e: 3 }).boite(x0 + .16, .395 + j * .34 + k * .045, -.55 + i * .3, .24, .04, .22); }
+    /* des mannequins sur leurs socles, habillés comme les chibis */
+    const socle = (x, z, ry, n, h = .84) => { m.peint("#E8E0D4", "marbre").dans({ x, z }, q => q.tour([[.2, 0], [.2, .07], [0, .072]], 16)); Aurore.mannequin(m, seed * 11 + n, x, .07, z, ry, h); };
+    [[-1.62, -.95], [-.95, -1.05], [-.28, -.95], [.39, -1.05]].forEach(([x, z], n) => socle(x, z, rng(r, -.25, .25), n));
+    [[-1.55, .15], [-.8, .05], [-.05, .2]].forEach(([x, z], n) => socle(x, z, rng(r, -.4, .4), n + 4));
+    [[-1.25, 1.05], [-.45, 1.1]].forEach(([x, z], n) => socle(x, z, rng(r, -.4, .4), n + 7));
     /* cabines d'essayage */
     for (const x of [1.05, 1.7]) { m.peint(bois, "bois", { e: 2 }).boite(x - .3, 0, z0 + .33, .05, 1.35, .66).boite(x + .3, 0, z0 + .33, .05, 1.35, .66); barre(m.peint("#C8CCD8", "metal"), [x - .3, 1.32, z0 + .65], [x + .3, 1.32, z0 + .65], .016); const ouvert = x > 1.3; for (let i = 0; i < (ouvert ? 3 : 7); i++) m.peint(nuance(c, i % 2 ? 1.15 : .92), "toile").dans({ x: x - .24 + i * .08, z: z0 + .65 }, q => q.tour([[.05, .2], [.045, 1.31]], 8)); if (ouvert) { m.peint("#BCE0F0", "verre").boite(x, .15, z0 + .03, .34, 1.0, .02); } }
-    const mannequin = (x, z, k, ry) => m.dans({ x, z, ry }, q => { q.peint("#6C6070", "metal").tour([[.14, 0], [.02, .04], [.018, .42]], 10); q.peint(k, "toile", { e: 3 }).loft([[.36, .19, .12], [.62, .085, .065], [.8, .13, .08], [.86, .06, .045]], 12); q.peint("#E8CCB0", "uni").boule(0, .99, 0, .085, .1, .08, 10).membre([[0, .86, 0, .028], [0, .92, 0, .028]], 6); q.peint(nuance(k, .7), "toile").tour([[.15, 1.04], [.14, 1.06], [.08, 1.1], [0, 1.12]], 12); });
-    mannequin(-1.5, 1.05, TISSU[seed % 7], .3); mannequin(-.9, 1.15, TISSU[(seed + 3) % 7], -.2);
     comptoir(m, r, 1.45, .75, -Math.PI / 2, c); tapis(m, r, .6, .4, 1.0, .7);
-    for (const [x, k] of [[.1, "#C8606C"], [.4, "#48607C"], [.7, "#E8E0D4"]]) { m.peint(bois, "bois").boite(x, 0, 1.25, .24, .16, .24); m.peint(k, "uni").boule(x - .045, .2, 1.27, .038, .035, .085, 8).boule(x + .045, .2, 1.27, .038, .035, .085, 8); }
     plante(m, r, 1.85, 0, 1.25, 1.4); M.fenetre_mur(m, r, x0, 1.15, .95, Math.PI / 2); M.cadre_mur(m, r, -.6, 1.3, z0, 0, .6, .22);
     m.emprise = [4.6, 3.4];
   }

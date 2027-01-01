@@ -266,11 +266,9 @@
       m.dans({ x: .85, z: z + .55, ry: -.5 }, q => { q.peint("#C8CCD8", "metal").tour([[.14, 0], [.04, .04], [.035, .22]], 10); q.peint("#C8484C", "uni").boite(0, .2, 0, .28, .09, .28, { r: .02 }).boite(0, .28, -.13, .26, .34, .07, { r: .02 }).boite(0, .64, -.13, .14, .09, .07); q.peint("#C8CCD8", "metal"); [-1, 1].forEach(a => q.boite(a * .16, .34, 0, .035, .035, .24)); q.boite(0, .08, .19, .2, .02, .09); });
       for (let i = 0; i < 3; i++) m.peint(pick(r, TISSU), "verre").dans({ x: .05 + i * .14, y: .31, z: z + .08 }, q => q.tour([[.032, 0], [.035, .09], [.014, .12]], 8));
     } else if (metier === "vetements") {
-      /* mannequins en vitrine, portant et paniers dehors */
-      for (const x of [vx - vw * .3, vx + vw * .18]) { const k = pick(r, TISSU); m.peint("#E8CCB0", "uni").boule(x, .74, z + .07, .055, .065, .045, 8); barre(m.peint("#8A6050", "bois"), [x, .31, z + .07], [x, .42, z + .07], .012); m.peint(k, "toile", { e: 3 }).dans({ x, z: z + .07 }, q => q.loft([[.4, .12, .055], [.56, .06, .045], [.66, .095, .05], [.69, .03, .03]], 10)); }
-      m.peint("#55505C", "metal"); const y = .62, zz = z + .62; barre(m, [.35, y, zz], [1.2, y, zz], .014); [.35, 1.2].forEach(x => { barre(m, [x, .02, zz], [x, y, zz], .016); barre(m, [x, .03, zz - .14], [x, .03, zz + .14], .016); });
-      for (let i = 0; i < 6; i++) m.dans({ x: .45 + i * .13, y: .46, z: zz, ry: 1.25 }, q => tshirt(q, TISSU[(i + seed) % TISSU.length]));
-      m.dans({ x: -.3, z: z + .6 }, q => { q.peint("#B8885C", "toile", { e: 2.4 }).tour([[.15, 0], [.19, .18]], 12); for (let i = 0; i < 5; i++) q.peint(pick(r, TISSU), "toile").boule(Math.sin(i * 2.4) * .08, .2 + i * .012, Math.cos(i * 2.4) * .08, .09, .05, .07, 7); });
+      /* des mannequins habillés comme les chibis : deux en vitrine, trois sur le trottoir */
+      [vx - vw * .3, vx + vw * .18].forEach((x, n) => Aurore.mannequin(m, seed * 11 + n, x, .31, z + .09, 0, .46));
+      [[.32, .6, -.15], [.78, .66, .1], [1.24, .58, -.3]].forEach(([x, dz, ry], n) => { m.peint("#E8E0D4", "marbre").dans({ x, z: z + dz }, q => q.tour([[.14, 0], [.14, .05], [0, .052]], 14)); Aurore.mannequin(m, seed * 11 + n + 2, x, .05, z + dz, ry, .66); });
     } else {
       /* l'exposition sur le trottoir */
       m.dans({ x: .35, z: z + .52, s: .8 }, q => canape(q, r)); m.dans({ x: 1.15, z: z + .34, ry: -.6, s: .8 }, q => commode(q, r)); m.dans({ x: -.55, z: z + .6, ry: .35, s: .8 }, q => fauteuil(q, r));

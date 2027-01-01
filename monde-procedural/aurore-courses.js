@@ -95,6 +95,7 @@
     conserves: ["Conserves", conserves, "epicerie"], confiture: ["Bocal de confiture", bocal, "epicerie"], cereales: ["Céréales", cereales, "epicerie"], pates: ["Paquet de pâtes", pates, "epicerie"], riz: ["Sac de riz", riz, "epicerie"], chocolat: ["Tablette de chocolat", chocolat, "epicerie"], chips: ["Chips", chips, "epicerie"],
     pizza: ["Pizza", pizza, "plat"], lasagnes: ["Lasagnes", lasagnes, "plat"], sushis: ["Plateau de sushis", sushis, "plat"], sandwich: ["Sandwich", sandwich, "plat"], bol_salade: ["Salade composée", bol_salade, "plat"], nouilles: ["Bol de nouilles", nouilles, "plat"]
   };
+  Aurore.produits = P;
   const du = rayon => Object.values(P).filter(p => p[2] === rayon).map(p => p[1]);
   const pose = (m, f, x, y, z, s = 1, ry = 0) => m.dans({ x, y, z, s, ry }, q => f(q));
 

@@ -184,14 +184,18 @@
     for (let i = 3; i < N - 3; i += 5) if (T[id(i, rue + 1)] === "chemin") lanterne(X(i) + .5, Y(i, rue + 1), Z(rue + 2) - .12);
     for (const j of [10, 16]) lanterne(X(mx) - 1.1, Y(P.miroir ? N - mx : mx - 1, j), Z(j) + .5);
 
-    /* ── champs ── */
-    for (const c of P.champs) {
+    /* ── champs : du blé, ou des fleurs en bandes ; un pied de vigne rase sous la neige ── */
+    P.champs.forEach((c, n) => {
       const y = Y(c.i, c.j), col = B.champ[c.k];
-      for (let z = Z(c.j) + .3; z < Z(c.j + c.d) - .15; z += .42) {
-        f.peint("#8A6248", "sable", { e: 2, net: 1 }).boite(X(c.i) + c.w / 2, y - .02, z, c.w - .25, .07, .2);
-        for (let x = X(c.i) + .25; x < X(c.i + c.w) - .15; x += .27) {
-          if (c.k === 0) { f.peint(nuance(col, .9 + r() * .25), "brins", { net: 1, vent: .5 }); f.carte([x, y, z], [.3, 0, 1], .32, { h: .34 + r() * .1, bas: 1, o: [x, y - .4, z] }); f.carte([x, y, z], [1, 0, -.3], .32, { h: .34, bas: 1, o: [x, y - .4, z] }); }
-          else { f.peint(nuance(col, .85 + r() * .25), "frondaison", { net: 1 }).boule(x + (r() - .5) * .05, y + .09, z, .1, .08, .1, 6); }
+      const fleurs = ["tulipe", "lavande", "tournesol", "coquelicot", "marguerite"][Math.abs(seed + n) % 5];
+      const teintes = ["#E8404C", "#F8C830", "#F080B0", "#FAF6F0", "#9860C8", "#F87830"];
+      for (let z = Z(c.j) + .3, rang = 0; z < Z(c.j + c.d) - .15; z += .22, rang++) {
+        f.peint("#8A6248", "sable", { e: 2, net: 1 }).boite(X(c.i) + c.w / 2, y - .02, z, c.w - .25, .07, .17);
+        for (let x = X(c.i) + .22; x < X(c.i + c.w) - .15; x += c.k === 0 || B.neige ? .14 : fleurs === "tournesol" ? .26 : .17) {
+          const px = x + (r() - .5) * .08, pz = z + (r() - .5) * .08;
+          if (B.neige) f.peint(nuance(col, .85 + r() * .25), "frondaison", { net: 1 }).boule(px, y + .09, pz, .09, .07, .09, 6);
+          else if (c.k === 0) Aurore.ble(f, r, px, y, pz, .36 + r() * .1, { grain: nuance(col, 1.08), paille: col, penche: .18, epi: 1.6, barbes: false });
+          else Aurore.fleur(f, r, fleurs, px, y, pz, { s: fleurs === "tournesol" ? .85 : 1.4, ...(fleurs === "tulipe" ? { c: teintes[(Math.floor(rang / 3) + n) % 6] } : {}) });
         }
       }
       /* clôture */
@@ -201,7 +205,7 @@
         for (let k = 0; k < n; k++) f.peint("#A87C58", "bois", { e: 3 }).boite(ax + (bx - ax) * k / n, y, az + (bz - az) * k / n, .09, .36, .09);
         for (const h of [.13, .26]) f.peint("#C09468", "bois", { e: 3 }).boite((ax + bx) / 2, y + h, (az + bz) / 2, Math.abs(bx - ax) || .045, .045, Math.abs(bz - az) || .045);
       }
-    }
+    });
 
     /* ── mer : ponton et barques ── */
     if (B.mer) {
