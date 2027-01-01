@@ -241,7 +241,7 @@ window.ChibiPieces = (() => {
   /* haut de chaussette : réglages ajustés en boucle sur la vidéo (globalThis.REV les remplace pendant l'ajustement) */
   const REV = { tk: 1.0919, tface: 1.1128, tcote: 0.9166, tbord: 1.0057, bascule: 20.4893, y0: 0.9863, h1: 0.0078, h2: 0.0605, h3: 0.167, r0: 0.1575, r1: 0.2469, r2: 0.2929, r3: 0.2791, bord: 0.0332, dx: 0.0013, tilt: 0.0288, lift: 0.0419, ventre: -0.0197, devant: 1.0378, derriere: 0.8159, a0: -68.2641, a1: -45.3493, a2: 35.5483, a3: 70.6465, a4: 117.7215, a5: 142, a6: 168.2826, a7: 193.2766, l0: 0.034, l1: 0.03, f0y: 0.9669, f0r: 0.236, f0x: 0.0767, f1y: 0.8764, f1r: 0.3194, f1x: 0.1047, f2y: 0.8311, f2r: 0.3469, fph: 0.2651, finc: 0.0117, fch: 0.0242, ty: 0 };
   /* axe de la jambe : une droite de la hanche à la cheville, partagée par la peau et la chaussette */
-  const axe = y => .32 + (1.1 - y) * .23;
+  const axe = y => .29 + (1.1 - y) * .13;
   function chaussette(q, cfg, s, h, av) {
     const c = cfg.sock, k = cfg.cuff || nuance(c, 1.3), N = 8;
     /* un anneau : hauteur, rayon, décalage des facettes, inclinaison, déport vers l'extérieur,
@@ -428,7 +428,7 @@ window.ChibiPieces = (() => {
     for (const s of [-1, 1]) {
       /* [écart, avancée, pointe du pied, ouverture de hanche] */
       const [ecart = 0, avance = 0, pied = 0, ouvre = 0, pli = 0] = pose.jambes?.[s < 0 ? 0 : 1] || [], hanche = [s * .19, 1.8 + H, 0], avant0 = q.mat;
-      const hanches = M.chaine(M.t(...hanche), M.ry(s * ouvre), M.rz(s * (pose.assis || pose.bas > 0 || ecart < 0 ? ecart : ecart * .55)), M.rx(-avance), M.t(-hanche[0], -hanche[1], 0));
+      const hanches = M.chaine(M.t(...hanche), M.ry(s * ouvre), M.rz(s * (pose.assis || pose.bas > 0 || ecart < 0 ? ecart * .35 : ecart * .3)), M.rx(-avance), M.t(-hanche[0], -hanche[1], 0));
       const h = pose.levee === s ? .3 : 0, av = h ? .28 : 0;
       /* la jambe s'évase vers le bas : on écarte tout ce qui l'habille de son axe, sans toucher à la chaussure.
          Les vêtements déjà larges ne prennent qu'une partie de l'élargissement. */
@@ -1895,7 +1895,8 @@ window.ChibiPieces = (() => {
       const souffle = t ? Math.sin(t * (1.6 + tim * 1.9) + graine) : 0, ample = .022 - tim * .01, secousse = t && m < 1 ? Math.sin(m * Math.PI) * .05 * (1 - tim * .6) : 0;
       const rebond = souffle * ample * .7;
       const sol = M.chaine(M.s(taille, taille, taille), M.ry(P.tourne || 0), M.t(0, saut - assis, P.assis ? -.8 : 0));
-      const corps = M.chaine(sol, M.t(P.dx || 0, 1.1, 0), M.rz((P.penche || 0) * .5 + (t ? Math.sin(t * 1.3) * .014 * (1 - tim * .5) : 0)), M.s(1 + secousse * .5, 1 - secousse, 1 + secousse * .5), M.t(0, -1.1, 0));
+      /* le milieu du bassin reste verrouillé à la jonction des jambes : le buste penche autour de ce point, il ne glisse pas de côté */
+      const taillePivot = 1.8 + HC, corps = M.chaine(sol, M.t(0, taillePivot, 0), M.rz((P.penche || 0) * .4 + (t ? Math.sin(t * 1.3) * .014 * (1 - tim * .5) : 0)), M.s(1 + secousse * .5, 1 - secousse, 1 + secousse * .5), M.t(0, -taillePivot, 0));
       const buste0 = M.chaine(corps, M.t(0, 1.85 + HC, 0), M.rx(P.courbe || 0), M.t(0, -1.85 - HC, 0));
       /* les jambes ne s'écrasent pas : le corps ne fait que se balancer */
       const os = [sol];
@@ -1912,7 +1913,9 @@ window.ChibiPieces = (() => {
         /* la timide serre les bras, l'assurée les ouvre */
         const ecart = a[0] + (gros ? .28 : 0) + (["cape", "doudoune"].includes(cfg.top) ? .21 : 0) + (.45 - tim) * .16 + souffle * ample * 1.6;
         os[BRAS[k]] = M.chaine(buste0, M.t(s * .235 * carrure, EPAULE + HC + rebond, 0), M.rz(s * ecart), M.rx(-a[1]), M.s(carrure, 1, carrure));
-        os[AVANT[k]] = M.chaine(os[BRAS[k]], M.t(0, -L1, 0), M.rz(-s * a[3]), M.rx(-(gros && a[3] > 1.8 ? a[2] * .45 : a[2])));
+        /* bras bas et moufles : les coudes restent ouverts, sinon les deux mains se rejoignent sous le bassin */
+        const coude = cfg.hands === "moufles" && a[2] < .6 && a[3] > .45 ? .45 + (a[3] - .45) * .2 : a[3];
+        os[AVANT[k]] = M.chaine(os[BRAS[k]], M.t(0, -L1, 0), M.rz(-s * coude), M.rx(-(gros && a[3] > 1.8 ? a[2] * .45 : a[2])));
       });
       const e = gestes[i][0];
       let expr = (t && e) || cfg.expr || "blase";
