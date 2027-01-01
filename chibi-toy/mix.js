@@ -59,7 +59,8 @@ globalThis.ChibiMix = (() => {
       hair, hairCol: un(CHEVEUX), macaronR: .18 + r() * .04, macaronY: -.32 + r() * .2,
       top, topCol: haut.c[0], topAcc: haut === F.creme ? ami.c[0] : F.creme.c[0], jupeCol: r() < .4 ? haut.c[2] : haut.c[0],
       bottom: poids([["short", 40], ["jupe", 25], ["volants", 15], ["large", top === "robe" ? 0 : 20]]), botCol: top === "robe" ? haut.c[0] : bas.c[r() < .5 ? 0 : 1], beltCol: accent, shortRev: r() < .5 ? haut.c[2] : F.creme.c[0],
-      hands, handCol: hands === "nues" ? "" : mains.c[r() < .6 ? 0 : 1], pose: "a", back: { dino: "queue_dino", requin: "queue_requin", chauve: "ailes_chauve", licorne: "queue_licorne" }[hat] || "rien",
+      hands, handCol: hands === "nues" ? "" : mains.c[r() < .6 ? 0 : 1], pose: poids([["a", 30], ["repos", 20], ["fiere", 8], ["pudique", 10], ["marche", 8], ["shoot", 4], ["assise", 8], ["curieuse", 8], ["coucou", 4]]),
+      timidite: Math.round(r() * 100) / 100, taille: .94 + r() * .12, carrure: .9 + r() * .22, back: { dino: "queue_dino", requin: "queue_requin", chauve: "ailes_chauve", licorne: "queue_licorne" }[hat] || "rien",
       shoeMain: pieds.c[0], shoeSole: r() < .6 ? F.creme.c[0] : pieds.c[2], shoeBot: pieds.c[2], shoeSide: pieds.c[1], shoeTongue: pieds.c[r() < .7 ? 0 : 2],
       lacet: r() < .5 ? F.creme.c[2] : accent, sock: chaussettes.c[r() < .5 ? 0 : 1], cuff: r() < .6 ? chaussettes.c[2] : haut.c[0],
     };

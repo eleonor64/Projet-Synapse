@@ -152,10 +152,10 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="moteur.js?v=141"></script>
-<script src="blender/chaussure.js?v=141"></script>
-<script src="pieces.js?v=141"></script>
-<script src="mix.js?v=10"></script>
+<script src="moteur.js?v=144"></script>
+<script src="blender/chaussure.js?v=144"></script>
+<script src="pieces.js?v=144"></script>
+<script src="mix.js?v=11"></script>
 <script>
 (() => {
   const { PRESETS, OPTIONS, randomConfig } = ChibiPieces;
@@ -253,7 +253,7 @@
     });
     controls.appendChild(sPre);
 
-    const labels = { hat: "Chapeau chunky", hair: "Coiffure", expr: "Yeux", bouche: "Bouche", top: "Haut", bottom: "Bas", hands: "Mains / Moufles", back: "Accessoire dos", chaussure: "Chaussures", objet: "Objet en main", pose: "Pose" };
+    const labels = { hat: "Chapeau chunky", hair: "Coiffure", expr: "Yeux", bouche: "Bouche", top: "Haut", bottom: "Bas", hands: "Mains / Moufles", back: "Accessoire dos", chaussure: "Chaussures", objet: "Objet en main", pose: "Pose", timidite: "Caractère", taille: "Taille", carrure: "Carrure" };
     Object.entries(OPTIONS).forEach(([key, list]) => {
       const s = document.createElement("div"); s.className = "sec";
       s.innerHTML = `<h2>${labels[key]}</h2><div class='chips'></div>`;
