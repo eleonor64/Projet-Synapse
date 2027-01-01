@@ -155,12 +155,13 @@ window.ChibiMoteur = (() => {
   }
 
   /* ── Shaders ── */
-  const SQUELETTE = `uniform mat4 uOs[8];`;
+  /* aJ : la part de chaque sommet qui suit la jambe droite (os 7) ou gauche (os 8), pour les animations ; nulle sinon */
+  const SQUELETTE = `uniform mat4 uOs[10]; layout(location=5) in vec2 aJ; mat4 os(float k){ return uOs[int(k)] * (1. - aJ.x - aJ.y) + uOs[7] * aJ.x + uOs[8] * aJ.y; }`;
   const VS = `#version 300 es
   layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; layout(location=2) in vec2 aUv; layout(location=3) in float aOs; layout(location=4) in vec3 aNor;
   uniform mat4 uVP, uLum; ${SQUELETTE}
   out vec3 vPos, vObj, vCol, vNor; out vec2 vUv; out vec4 vLum;
-  void main(){ vec4 p = uOs[int(aOs)] * vec4(aPos, 1.); vPos = p.xyz; vObj = aPos + aOs * 3.1; vNor = mat3(uOs[int(aOs)]) * aNor; vCol = aCol; vUv = aUv; vLum = uLum * p; gl_Position = uVP * p; }`;
+  void main(){ mat4 A = os(aOs); vec4 p = A * vec4(aPos, 1.); vPos = p.xyz; vObj = aPos + aOs * 3.1; vNor = mat3(A) * aNor; vCol = aCol; vUv = aUv; vLum = uLum * p; gl_Position = uVP * p; }`;
   const OMBRE = `
   float ombre(vec4 l, float biais, float rayon){
     vec3 p = l.xyz / l.w * .5 + .5;
@@ -201,7 +202,7 @@ window.ChibiMoteur = (() => {
   const VS_OMBRE = `#version 300 es
   layout(location=0) in vec3 aPos; layout(location=3) in float aOs;
   uniform mat4 uLum; ${SQUELETTE}
-  void main(){ gl_Position = uLum * uOs[int(aOs)] * vec4(aPos, 1.); }`;
+  void main(){ gl_Position = uLum * os(aOs) * vec4(aPos, 1.); }`;
   const FS_OMBRE = `#version 300 es
   precision mediump float; void main(){}`;
   const VS_SOL = `#version 300 es
@@ -242,7 +243,7 @@ window.ChibiMoteur = (() => {
 
   function mount(canvas, opts = {}) {
     /* par défaut des chibis ; les animaux fournissent leur propre fabrique */
-    const fabrique = opts.fabrique || (c => ChibiPieces.figurine(c));
+    const fabrique = opts.fabrique || (c => c.animation && window.ChibiAnim ? ChibiAnim.figurine(c) : ChibiPieces.figurine(c));
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     if (!gl) return null;
     const P = programme(gl, VS, FS), PO = programme(gl, VS_OMBRE, FS_OMBRE), PS = programme(gl, VS_SOL, FS_SOL);
@@ -258,9 +259,9 @@ window.ChibiMoteur = (() => {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, carte, 0);
     gl.drawBuffers([gl.NONE]);
 
-    const vao = gl.createVertexArray(), tampons = [0, 1, 2, 3, 4].map(() => gl.createBuffer()), textures = new Map();
+    const vao = gl.createVertexArray(), tampons = [0, 1, 2, 3, 4, 5].map(() => gl.createBuffer()), textures = new Map();
     gl.bindVertexArray(vao);
-    tampons.forEach((b, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, [3, 3, 2, 1, 3][i], gl.FLOAT, false, 0, 0); });
+    tampons.forEach((b, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, [3, 3, 2, 1, 3, 2][i], gl.FLOAT, false, 0, 0); });
     const sol = gl.createVertexArray();
     gl.bindVertexArray(sol);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -276,7 +277,7 @@ window.ChibiMoteur = (() => {
       const S = fig.sculpture;
       n = S.pos.length / 3;
       gl.bindVertexArray(vao);
-      [S.pos, S.col, S.uv, S.os, S.nor].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, tampons[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); });
+      [S.pos, S.col, S.uv, S.os, S.nor, S.jambe || new Float32Array(n * 2)].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, tampons[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); });
       textures.forEach(t => gl.deleteTexture(t)); textures.clear();
     }
     function visage(expr) {
@@ -300,7 +301,7 @@ window.ChibiMoteur = (() => {
       const L = Math.round((canvas.clientWidth || 300) * dpr), H = Math.round((canvas.clientHeight || 340) * dpr);
       if (canvas.width !== L || canvas.height !== H) { canvas.width = L; canvas.height = H; }
       const etat = fig.anime(fige ? 0 : t);
-      const os = new Float32Array(128);
+      const os = new Float32Array(160);
       etat.os.forEach((m, i) => os.set(m, i * 16));
 
       gl.enable(gl.DEPTH_TEST);

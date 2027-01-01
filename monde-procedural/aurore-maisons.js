@@ -158,7 +158,7 @@
     for (let i = 0; i < 3; i++) m.peint(pick(r, TISSU), "toile").boite(.76, .03 + i * .055, -.05, .2, .05, .16);
     m.emprise = [2.1, 1.7];
   }
-  Aurore.meubles = { lit, chevet, canape, fauteuil, chaise, table, table_basse, bibliotheque, armoire, commode, cuisine, frigo, bureau, baignoire, lavabo, toilettes, cheminee_salon, plante, tapis, lampe, livres, fenetre_mur, cadre_mur, pose, BOIS, TISSU };
+  Aurore.meubles = { piece, cadre_mur, fenetre_mur, lit, chevet, canape, fauteuil, chaise, table, table_basse, bibliotheque, armoire, commode, cuisine, frigo, bureau, baignoire, lavabo, toilettes, cheminee_salon, plante, tapis, lampe, livres, fenetre_mur, cadre_mur, pose, BOIS, TISSU };
 
   ajoute("interieurs", "Intérieurs -aurore-", [["salon", "Salon au coin du feu", salon], ["chambre", "Chambre", chambre], ["cuisine_piece", "Cuisine et repas", salle_cuisine], ["bain", "Salle de bain", salle_de_bain]]);
 

@@ -47,5 +47,23 @@ window.Aurore = (() => {
     });
   }
 
-  return { TAU, pick, rng, nuance, ajoute, sol, paves, mer, anneau, barre, rouleau, mannequin };
+  /* une partie détachable : « place(t) » donne sa position à l'instant t (en secondes), « duree » la boucle.
+     Sans collecte, elle est simplement posée dans le modèle, comme à l'instant 0. */
+  function partie(m, nom, build, { place = () => ({}), duree = 0 } = {}) {
+    if (!m.parties) { const p = place(0); return p.s <= .002 ? m : m.dans(p, build); }   // cachée à l'instant 0 : on ne la dessine pas
+    const p = new DS.Mod(); p.sansCreux = m.sansCreux; build(p);
+    m.parties.push({ nom, m: p, base: m.m[m.m.length - 1], place, duree });
+    return m;
+  }
+  /* des clés [instant, { x, y, z, rx, ry, rz, s }] : on glisse de l'une à l'autre */
+  function cles(liste) {
+    const defaut = k => k[0] === "s" ? 1 : 0, noms = [...new Set(liste.flatMap(l => Object.keys(l[1])))];
+    return t => {
+      let i = 0; while (i < liste.length - 2 && t >= liste[i + 1][0]) i++;
+      const [a, A] = liste[i], [b, B] = liste[i + 1] || liste[i], k = Math.max(0, Math.min(1, (t - a) / (b - a || 1)));
+      return Object.fromEntries(noms.map(n => { const u = n in A ? A[n] : defaut(n), v = n in B ? B[n] : defaut(n); return [n, u + (v - u) * k]; }));
+    };
+  }
+
+  return { partie, cles, TAU, pick, rng, nuance, ajoute, sol, paves, mer, anneau, barre, rouleau, mannequin };
 })();

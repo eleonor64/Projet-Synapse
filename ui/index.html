@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interface -aurore-</title>
+<style>
+  body { margin: 0; padding: 20px; background: #F4F0E4; color: #2F5C48; font: 16px/1.5 ui-rounded, system-ui, sans-serif; }
+  main { max-width: 960px; margin: auto; display: grid; gap: 18px; }
+  figure { margin: 0; }
+  figcaption { display: flex; justify-content: space-between; padding: 4px 6px; }
+  img { display: block; width: 100%; border-radius: 16px; background: #FFFDF6; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Interface -aurore-</h1>
+</main>
+<script>
+  for (const [fichier, titre] of [["logo-aurore", "Logo"], ["ecrans/menu", "Menu principal"], ["ecrans/inventaire", "Sac"], ["ecrans/boutique", "Boutique"], ["ecrans/gachapon", "Gachapon"], ["ecrans/reglages", "Réglages"], ["ecrans/pause", "Pause"], ["planche", "Bannières, dialogues, boutons et icônes"]])
+    document.querySelector("main").insertAdjacentHTML("beforeend", `<figure><img src="${fichier}.svg" alt="${titre}"><figcaption><span>${titre}</span><a href="${fichier}.svg">ouvrir le SVG</a></figcaption></figure>`);
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="1217 843 68 72" width="68" height="72" role="img" aria-label="Boussole"><title>Boussole</title><style>
+.scintille{animation:scintille 2.2s ease-in-out infinite}
+.flotte{animation:flotte 3s ease-in-out infinite}
+.balance{animation:balance 3.2s ease-in-out infinite}
+.ondule{animation:ondule 3.6s ease-in-out infinite}
+.respire{animation:respire 3.4s ease-in-out infinite}
+.tourne{animation:tourne 12s linear infinite}
+.tourne-doux{animation:tourne-doux 2.8s ease-in-out infinite}
+.bat{animation:bat 1.8s ease-in-out infinite}
+.sonne{animation:sonne 3s ease-in-out infinite}
+.pivote{animation:pivote 3.2s ease-in-out infinite}
+.cherche{animation:cherche 4s ease-in-out infinite}
+.reflet{animation:reflet 4.2s ease-in-out infinite}
+.arrive{animation:arrive .7s cubic-bezier(.3,1.6,.5,1) both}
+.bouton{cursor:pointer;transition:transform .18s cubic-bezier(.3,1.8,.5,1),filter .18s}
+.bouton:hover{transform:scale(1.07);filter:brightness(1.06)}
+.bouton:active{transform:scale(.94)}
+@keyframes scintille{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(.45) rotate(35deg);opacity:.5}}
+@keyframes flotte{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-8px) rotate(7deg)}}
+@keyframes balance{0%,100%{transform:rotate(6deg)}50%{transform:rotate(-6deg)}}
+@keyframes ondule{0%,100%{transform:skewX(2.5deg) scaleY(1)}50%{transform:skewX(-2.5deg) scaleY(1.05)}}
+@keyframes respire{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@keyframes tourne-doux{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg) scale(1.08)}}
+@keyframes bat{0%,40%,100%{transform:scale(1)}10%{transform:scale(1.07)}20%{transform:scale(.99)}30%{transform:scale(1.05)}}
+@keyframes sonne{0%,55%,100%{transform:rotate(0)}62%{transform:rotate(7deg)}69%{transform:rotate(-6deg)}76%{transform:rotate(4deg)}84%{transform:rotate(-2deg)}}
+@keyframes pivote{0%,60%,100%{transform:scaleX(1)}72%{transform:scaleX(.12)}84%{transform:scaleX(1)}}
+@keyframes cherche{0%,100%{transform:rotate(-25deg)}40%{transform:rotate(30deg)}65%{transform:rotate(-8deg)}}
+@keyframes reflet{0%,62%{transform:translateX(0)}92%,100%{transform:translateX(var(--course))}}
+@keyframes arrive{from{transform:translateY(18px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><defs><linearGradient id="vert" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A5D9AE"/><stop offset="1" stop-color="#71B78A"/></linearGradient><linearGradient id="vert-doux" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C6E8C6"/><stop offset="1" stop-color="#93CBA2"/></linearGradient><linearGradient id="peche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBC59C"/><stop offset="1" stop-color="#F2976E"/></linearGradient><linearGradient id="or" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE3A6"/><stop offset="1" stop-color="#F2C570"/></linearGradient><linearGradient id="parchemin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FEF6DC"/><stop offset="1" stop-color="#FBE7B4"/></linearGradient><linearGradient id="papier" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBEC"/><stop offset="1" stop-color="#FCF0CC"/></linearGradient></defs><g class="arrive" style="transform-origin:1251.0px 879.0px;animation-delay:0.00s"><g class="bouton" style="transform-origin:1251px 877px"><rect x="1224" y="855" width="54" height="54" rx="12" fill="#3F7A5C" opacity=".25"/><rect x="1224" y="850" width="54" height="54" rx="12" fill="#F7D482" stroke="#3F7A5C" stroke-width="3.5"/><rect x="1230" y="856" width="42" height="42" rx="8" fill="url(#vert)" stroke="#3F7A5C" stroke-width="2"/><g class="respire" style="transform-origin:1251px 877px;animation-delay:0.90s"><circle cx="1251" cy="877" r="17" fill="#F7D482" stroke="#D9A548" stroke-width="3"/><circle cx="1251" cy="877" r="12" fill="#FFFDF4" stroke="#3F7A5C" stroke-width="2"/><g class="cherche" style="transform-origin:1251px 877px;animation-delay:0.00s"><g transform="rotate(38 1251 877)"><path d="M1251,865 L1256,877 L1246,877Z" fill="#F08C84" stroke="#3F7A5C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M1251,889 L1256,877 L1246,877Z" fill="#8FB8E0" stroke="#3F7A5C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /></g><circle cx="1251" cy="877" r="2.5" fill="#3F7A5C"/></g></g></g></g></svg>

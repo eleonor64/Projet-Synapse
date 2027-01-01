@@ -2285,7 +2285,7 @@ window.ChibiPieces = (() => {
       }
     }
     S.adoucir();
-    return { cfg, sculpture: S, anime, visage: e => peindre(e, cfg), pieds: appuis.flat(), assise: [bassin[0], bassin[2], P.assis ? 1 : 0] };
+    return { cfg, sculpture: S, anime, corps: HC, visage: e => peindre(e, cfg), pieds: appuis.flat(), assise: [bassin[0], bassin[2], P.assis ? 1 : 0] };
   }
 
   const PRESETS = [
