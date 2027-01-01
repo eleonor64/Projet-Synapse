@@ -44,23 +44,28 @@ window.Maisons = (() => {
     for (let i = 0; i < 4; i++) m.carte([x + (r() - .5) * s * .5, y + i * s * .42, z + i * .004], [n[0] + (r() - .5) * .3, .15, n[2] + (r() - .5) * .3], s * (1.05 - i * .14), { spin: r() * TAU, o: [x - n[0], y, z - n[2]] });
   };
 
-  /* fenêtre : cadre épais, carreaux, appui ; volets ouverts et jardinière au choix */
+  /* fenêtre : vitre en retrait dans un encadrement, linteau, appui ; volets ouverts et jardinière au choix.
+     Avec volets, elle occupe w/2 + .03 + .42 w de part et d'autre de son centre : à vérifier près d'une porte. */
   const fenetre = (m, st, x, y, z, ry, { w = .3, h = .34, bois, volet, fleur, rond } = {}) => m.dans({ x, y, z, ry }, q => {
-    q.peint(bois, "bois", { e: 2 }).boite(0, -h / 2 - .045, .005, w + .1, h + .09, .07);
-    q.peint("#FFD98A", "lueur").boite(0, -h / 2, .02, w, h, .04);
-    q.peint(bois, "bois").boite(0, -h / 2, .045, .028, h, .012).boite(0, -.014, .045, w, .028, .012);
-    q.peint(st.pierre, "pierre").boite(0, -h / 2 - .095, .05, w + .18, .06, .13);
-    if (rond) q.peint(bois, "bois").boite(0, h / 2 + .03, .02, w * .72, .08, .06);
-    if (volet) [-1, 1].forEach(s => q.dans({ x: s * (w / 2 + .05), z: .045, ry: s * -.28 }, v => {
-      v.peint(volet, "bois", { e: 2.4 }).boite(s * w * .26, -h / 2 - .02, .0, w * .48, h + .04, .035);
-      v.peint(nuance(volet, .68), "uni").boite(s * w * .26, -h * .22, .022, w * .48, .032, .012).boite(s * w * .26, h * .2, .022, w * .48, .032, .012);
+    const bas = -h / 2;
+    q.peint("#FFD98A", "lueur").boite(0, bas, .012, w, h, .02);
+    q.peint(bois, "bois", { e: 2 });
+    [-1, 1].forEach(s => q.boite(s * (w / 2 + .02), bas - .02, .035, .045, h + .04, .07));
+    q.boite(0, h / 2, .035, w + .085, .045, .07).boite(0, bas - .035, .035, w + .085, .035, .07);
+    q.boite(0, bas, .03, .022, h, .014).boite(0, h * .12, .03, w, .022, .014);
+    if (rond) q.boite(0, h / 2 + .045, .045, w * .7, .05, .07);
+    q.peint(st.pierre, "pierre").boite(0, bas - .085, .055, w + .12, .05, .12);
+    if (volet) [-1, 1].forEach(s => q.dans({ x: s * (w / 2 + .03), z: .06, ry: s * -.2 }, v => {
+      v.peint(volet, "bois", { e: 2.4 }).boite(s * w * .21, bas - .015, 0, w * .4, h + .03, .028);
+      v.peint(nuance(volet, .68), "uni");
+      [-.28, .24].forEach(k => v.boite(s * w * .21, h * k, .018, w * .4, .028, .01));
     }));
     if (fleur) {
-      q.peint("#8E5A3E", "bois").boite(0, -h / 2 - .2, .1, w + .12, .09, .11);
+      q.peint("#8E5A3E", "bois").boite(0, bas - .18, .1, w + .08, .085, .11);
       q.peint("#5C9660", "frondaison", { net: 1 });
-      for (let i = -2; i <= 2; i++) q.boule(i * w * .22, -h / 2 - .09, .1, .065, .05, .06, 5);
+      for (let i = -2; i <= 2; i++) q.boule(i * w * .22, bas - .08, .1, .06, .045, .055, 5);
       q.peint(fleur, "uni", { net: 1 });
-      for (let i = -2; i <= 2; i++) q.boule(i * w * .22 + .02, -h / 2 - .055 + (i & 1) * .02, .135, .034, .03, .034, 5);
+      for (let i = -2; i <= 2; i++) q.boule(i * w * .22 + .02, bas - .048 + (i & 1) * .018, .132, .03, .027, .03, 5);
     }
   });
 
@@ -138,7 +143,7 @@ window.Maisons = (() => {
     const mur = pick(r, st.mur), bois = pick(r, st.bois), col = pick(r, st.toit), volet = pick(r, st.volet), fl = pick(r, st.fleur);
     const haute = type === "haute", longue = type === "longue";
     const w = longue ? 2.15 : haute ? 1.35 : 1.6, d = longue ? 1.3 : haute ? 1.35 : 1.45;
-    const h1 = .82, h2 = type === "chaumiere" || longue ? 0 : haute ? 1.02 : .72, h = h1 + h2;
+    const h1 = longue ? 1 : .82, h2 = type === "chaumiere" || longue ? 0 : haute ? 1.02 : .72, h = h1 + h2;
     const rh = (longue ? d : w) / 2 * st.pente * (longue ? 1.15 : 1.08);
     const pierreRdc = style === "gothique" || (style === "alpin") || (h2 && r() < .45);
 
@@ -171,7 +176,7 @@ window.Maisons = (() => {
       colombages(m, bois, ow, y, hh, od / 2 + .005, Math.PI);
     }
 
-    if (longue) m.dans({ ry: Math.PI / 2 }, q => toit(q, st, r, { y: .14 + h, w: od, d: ow, h: rh, col, bois, pignon: mur, ovz: .16 }));
+    if (longue) m.dans({ ry: Math.PI / 2 }, q => toit(q, st, r, { y: .14 + h, w: od, d: ow, h: rh, col, bois, pignon: mur, ov: .16, ovz: .16 }));
     else toit(m, st, r, { y: .14 + h, w: ow, d: od, h: rh, col, bois, pignon: mur });
 
     /* porte et fenêtres sur les quatre faces */
@@ -184,7 +189,7 @@ window.Maisons = (() => {
       m.peint("#A87650", "bois").boite(w * .2, .14, d / 2 + .24, .68, .22, .26);
       for (let i = 0; i < 9; i++) m.peint(pick(r, ["#E0624A", "#F0B440", "#8FB84C", "#B86AA0"]), "uni").boule(w * .2 - .26 + (i % 5) * .13, .4 + (i > 4 ? .05 : 0), d / 2 + .2 + (i > 4 ? .08 : 0), .058, .052, .058, 6);
     } else if (!longue) {
-      [-1, 1].forEach(s => fenetre(m, st, s * w * .31, .64, d / 2, 0, { ...F, w: haute ? .2 : .25, h: .3, volet: haute ? null : volet, fleur: s > 0 ? fl : null }));
+      [-1, 1].forEach(s => fenetre(m, st, s * (haute ? .45 : .52), .64, d / 2, 0, { ...F, w: haute ? .2 : .22, h: .3, volet: haute ? null : volet, fleur: s > 0 ? fl : null }));
     } else {
       [.1, .34].forEach(k => fenetre(m, st, w * k, .64, d / 2, 0, { ...F, w: .24, h: .3, fleur: fl }));
     }
