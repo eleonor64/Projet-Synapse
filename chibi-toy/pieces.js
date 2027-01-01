@@ -84,7 +84,7 @@ window.ChibiPieces = (() => {
     q.grain = 1;
   }
   /* haut de chaussette : réglages ajustés en boucle sur la vidéo (globalThis.REV les remplace pendant l'ajustement) */
-  const REV = { tk: 1, tface: 1.07, tcote: 0.86, tbord: 0.97, bascule: 25, y0: 0.99, h1: -0.0204, h2: -0.01, h3: 0.167, r0: 0.18, r1: 0.232, r2: 0.294, r3: 0.277, bord: 0.036, dx: 0.032, tilt: 0.039, lift: 0.043, ventre: 0.009, devant: 0.86, derriere: 0.9, a0: -49.408, a1: -13.84, a2: -14, a3: 72, a4: 131.2, a5: 170, a6: 158.976, a7: 131.04, l0: 0.0874, l1: 0.045, f0y: 0.955, f0r: 0.245, f0x: 0.077, f1y: 0.7668, f1r: 0.352, f1x: 0.072, f2y: 0.795, f2r: 0.34, fph: 0.12, finc: 0.0147, fch: 0.034, ty: 0 };
+  const REV = { tk: 1.0919, tface: 1.1229, tcote: 0.9166, tbord: 1.0057, bascule: 28.0479, y0: 0.9863, h1: 0.0076, h2: 0.0605, h3: 0.167, r0: 0.1814, r1: 0.2469, r2: 0.2929, r3: 0.2791, bord: 0.0332, dx: 0.0013, tilt: 0.0288, lift: 0.0419, ventre: -0.0212, devant: 1.0378, derriere: 0.8159, a0: -68.2641, a1: -45.3493, a2: 35.4473, a3: 70.6465, a4: 117.7215, a5: 142, a6: 168.2826, a7: 194.5999, l0: 0.0817, l1: 0.0534, f0y: 0.9676, f0r: 0.236, f0x: 0.0767, f1y: 0.8764, f1r: 0.3194, f1x: 0.104, f2y: 0.8311, f2r: 0.3469, fph: 0.2651, finc: 0.0117, fch: 0.0242, ty: 0 };
   /* axe de la jambe : une droite de la hanche à la cheville, partagée par la peau et la chaussette */
   const axe = y => .335 + (1.1 - y) * .23;
   function chaussette(q, cfg, s, h, av) {
