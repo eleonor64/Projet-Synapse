@@ -87,29 +87,28 @@ window.ChibiPieces = (() => {
   const axe = y => .335 + (1.1 - y) * .23;
   function chaussette(q, cfg, s, h, av) {
     const c = cfg.sock, k = cfg.cuff || nuance(c, 1.3), N = 8;
+    /* un anneau : hauteur, rayon, décalage des facettes, inclinaison, déport vers l'extérieur,
+       affaissement du côté extérieur, froissé. Peu profond devant (la languette passe devant). */
     const hasard = (i, j) => (Math.imul(i * 31 + j * 17 + 3 + (s > 0 ? 11 : 0) + c.charCodeAt(2), 2654435761) >>> 24) / 255 - .5;
+    const anneau = ([y, r, ph = 0, inc = 0, dx = 0, chute = 0, froisse = 0], devant = .54, i = 0) => Array.from({ length: N }, (_, j) => {
+      const t = (j + .5 + ph) / N * TAU, av0 = Math.cos(t), dehors = s * Math.sin(t);
+      const rr = r * (1 + froisse * .13 * hasard(i, j)) * (1 + chute * .6 * Math.max(0, dehors));
+      return [s * (axe(y) + dx) + Math.sin(t) * rr, y + h + Math.sin(t + 1.3 * s) * inc - chute * Math.max(0, dehors + .25) + froisse * .034 * hasard(j, i + 5), av - .09 + av0 * rr * (av0 > 0 ? devant : .95)];
+    });
     /* chaque facette a sa teinte, comme peinte à la main */
     const peint = (i, j) => (Math.imul(i * 7 + j * 13 + 5 + (s > 0 ? 3 : 0), 2654435761) >>> 29) / 7;
     q.grain = .25;
-    /* le tissu tombe : des collerettes séparées qui se recouvrent comme des jupes. Chacune descend en
-       pente droite, est la plus large en bas (la lèvre), puis rentre d'un coup sous la suivante.
-       Anneaux : [y, rayon côté extérieur, côté intérieur, derrière]. Cotes relevées sur la vidéo. */
-    const collerettes = [
-      { cx: .46, inc: .024, ph: .1, chute: .055, r: [[.995, .22, .22, .22], [.932, .358, .285, .348], [.875, .372, .335, .365], [.865, .368, .331, .361], [.838, .25, .22, .245]] },
-      { cx: .47, inc: -.022, ph: -.12, chute: .038, r: [[.875, .25, .24, .245], [.76, .315, .295, .31], [.655, .365, .35, .355], [.645, .361, .346, .351], [.618, .25, .235, .245]] },
-      { cx: .485, inc: .018, ph: .08, chute: .022, r: [[.655, .25, .23, .245], [.55, .3, .305, .3], [.445, .342, .38, .335], [.435, .338, .376, .331], [.408, .235, .24, .23]] },
-      { cx: .495, inc: 0, ph: -.05, chute: 0, r: [[.445, .24, .24, .235], [.37, .285, .29, .28], [.29, .31, .335, .305], [.28, .306, .331, .301], [.255, .22, .22, .22]] }];
-    collerettes.forEach(({ cx, inc, ph, chute, r }, p) => {
-      q.peau(r.map(([y, E, I, A], k) => Array.from({ length: N }, (_, j) => {
-        const t = (j + .5 + ph) / N * TAU, co = Math.cos(t), si = Math.sin(t), d = s * si;
-        const levre = k === 2 || k === 3, f = levre ? 1 + .06 * hasard(p, j) : 1;
-        const rx = (d > 0 ? E : I * .95) * f, rz = co > 0 ? .54 * (E + I) / 2 : A;
-        return [s * cx + si * rx, y + h + Math.sin(t + 1.3 * s) * inc - (levre ? chute * Math.max(0, d) : 0), av - .09 + co * rz * f];
-      })), (i, j) => {
-        const a = (i + 1 + ph) / N * TAU;
-        return nuance(c, [1.14, 1.08, .88, .72][j] * [1.04, .96, .88, .81][p] * (s * Math.sin(a) < -.3 ? .82 : 1) * (.96 + .08 * peint(p * 4 + i, j)));
-      }, { bouts: [0, 0] });
-    });
+    /* trois plis qui tombent : un dessus en pente, une lèvre basse qui retombe (surtout dehors),
+       puis le tissu rentre d'un coup sous elle. Cotes relevées sur la vidéo. */
+    const plis = [[1.035, .225, 0, 0, .036],
+      [1.005, .245, .1, .012, .062, 0, 0], [.895, .352, .12, .016, .072, .024, 0], [.835, .34, .12, .016, .07, .028, 0],
+      [.792, .236, 0, 0, .05, .006],
+      [.748, .282, -.06, -.012, .04, .006, .5], [.655, .34, -.14, -.022, .03, .04, 1], [.604, .318, -.14, -.022, .026, .046, 1],
+      [.572, .236, 0, 0, .016, .008],
+      [.522, .29, .04, .006, .01, .004, .5], [.428, .352, .1, .016, .002, .032, 1], [.372, .334, .1, .016, -.002, .034, 1],
+      [.31, .25, 0, 0, -.002]];
+    const ton = [1, 1.2, 1.06, .86, 1, 1.2, 1.06, .86, 1, 1.2, 1.06, .86];
+    q.peau(plis.map((p, i) => anneau(p, .54, i)), (i, j) => nuance(c, ton[i] * (.94 + .12 * peint(i, j))), { bouts: [0, 0] });
     /* le revers : un bol penché, plus haut dehors, au bas rentré. Facettes inégales comme sur la vidéo :
        un grand pan devant puis un pan de côté. Angles comptés depuis la face, positifs vers l'autre jambe. */
     const coins = [-102, -56, 16, 62, 100, 142, 190, 238].map(a => -s * a * TAU / 360).sort((a, b) => a - b);
