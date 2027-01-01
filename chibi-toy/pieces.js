@@ -454,6 +454,7 @@ window.ChibiPieces = (() => {
       if (pantalon(cfg) || cfg.cuissardes || cfg.botte || cfg.bas || cfg.chaussettes || cfg.chaussure) habille(q, cfg, s, h, av);
       else chaussette(q, cfg, s, h, av);
       q.plie = p => M.point(hanches, plier(p));
+      (q.appuis ||= []).push(q.plie([s * axe(.22), .22 + h, av]));
       q.dans(M.chaine(M.t(s * (axe(.22) + .012), h, av), M.ry(s * (.11 + pied)), cfg.chaussure ? M.s(1.25 * (pose.pieds || 1), 1.14 * (pose.pieds || 1), 1.22 * (pose.pieds || 1)) : M.s(1.02 * (pose.pieds || 1), 1.01 * (pose.pieds || 1), 1.04 * (pose.pieds || 1))), b => (cfg.chaussure ? soulier : chaussure)(b, cfg, s));
       q.mat = avant0; q.plie = null;
     }
@@ -620,6 +621,11 @@ window.ChibiPieces = (() => {
     q.grain = 1;
 
     /* dans le dos */
+    if (["parasol", "filet", "baluchon"].includes(cfg.back)) {
+      const sangle = "#6A4430", u = { o: { uni: 1 } };
+      q.tube([[-.22, 2.56, .06, .05, .35], [-.06, 2.36, .27, .05, .35], [.15, 2.12, .29, .05, .35], [.34, 1.92, .22, .05, .35], [.42, 1.82, 0, .05, .35], [.3, 1.95, -.27, .05, .35], [0, 2.3, -.31, .05, .35], [-.22, 2.56, -.06, .05, .35]], 6, sangle, u);
+      q.boule(.02, 2.25, .31, .055, .06, .03, cfg.boutons || "#F0C050", { n: 7, m: 4 });
+    }
     if (cfg.back === "sac") {
       /* gros sac à dos : il déborde de chaque côté, bretelles visibles devant */
       const c = cfg.dosCol || cfg.hatMain || cfg.topAcc, a = cfg.dosAcc || cfg.hatAcc || cfg.beltCol || nuance(c, 1.3), u = { o: { uni: 1 } };
@@ -728,7 +734,7 @@ window.ChibiPieces = (() => {
       q.tube([[C[0], C[1], C[2] + .05, .036], [.14, 2.4, -.46, .036], [-.06, 1.85, -.3, .038]], 7, "#8A5A3C", u);
     } else if (cfg.back === "planche") {
       /* vraie planche plate : nez relevés, grip sombre, quatre grosses roues qui dépassent */
-      const c = cfg.dosCol || cfg.hatMain, a = cfg.dosAcc || cfg.hatAcc, u = { o: { uni: 1 } }, A = [-.52, 1.14, -.52], B = [.98, 3.2, -.86];
+      const c = cfg.dosCol || cfg.hatMain, a = cfg.dosAcc || cfg.hatAcc, u = { o: { uni: 1 } }, A = [-.62, 1.0, -.6], B = [.72, 2.62, -.8];
       const d = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...d), w = [d[1] / L, -d[0] / L];
       q.grain = .1;
       const R = [[0, .1, .14], [.07, .23, .03], [.14, .26, 0], [.5, .24, 0], [.86, .26, 0], [.93, .23, .03], [1, .1, .14]];
@@ -883,7 +889,7 @@ window.ChibiPieces = (() => {
     }
     q.grain = 1;
   }
-  function bras(S, cfg) {
+  function bras(S, cfg, pose) {
     const manche = cfg.veste || cfg.mancheCol || cfg.topCol;
     [-1, 1].forEach((s, k) => {
       const large = cfg.top === "hoodie" || cfg.top === "manteau" || !!cfg.manches || !!cfg.veste;
@@ -914,7 +920,12 @@ window.ChibiPieces = (() => {
         q.grain = 1;
         main(q, cfg, s);
         /* l'objet reste d'aplomb quand le bras est au repos, et suit ses gestes */
-        if (cfg.objet && s === 1) q.dans(M.chaine(M.t(0, -L2 - .13, .04), M.rz(-s * (cfg.objet === "baton" || cfg.objet === "fleur" ? .86 : .36)), M.rx(.18)), w => objet(w, cfg));
+        if (cfg.objet && s === 1) {
+          /* on défait la rotation de l'épaule et du coude ; assis, les grands objets sont couchés */
+          const long = ["parapluie", "baton", "fleur"].includes(cfg.objet), penche = cfg.objet === "baton" || cfg.objet === "fleur" ? -.5 : 0;
+          const [e, av2, pli, dedans] = pose.d, aplomb = cfg.objet === "telephone" ? M.chaine(M.rz(-s * .36), M.rx(.18)) : M.chaine(M.rx(pli), M.rz(s * dedans), M.rx(av2), M.rz(-s * e), M.rz(pose.assis && long ? -s * 1.45 : penche * s));
+          q.dans(M.chaine(M.t(0, -L2 - .13, .04), aplomb), w => objet(w, cfg));
+        }
       });
     });
   }
@@ -1751,29 +1762,29 @@ window.ChibiPieces = (() => {
     coucou:    { g: [.3, .05, .2, 0], d: [2, .1, .1, -.5], penche: -.1, dx: .04, jambes: [[.08, .02, .1], [-.02, 0, 0]], tete: [.1, -.03, .14], gestes: [[null], [null, null, [2, .15, .5, .3]], [null], [null, null, [2, .15, .5, .3]]] },
     timide:    { g: [.1, .3, .3, 1], d: [.3, .9, 1.2, 2.2], penche: .03, courbe: .06, jambes: [[-.035, .02, -.55], [-.035, -.02, -.55]], tete: [-.16, .24, -.12], gestes: [[null], ["clos"], [null]] },
     dynamique: { g: [1.35, .35, .5, -.3], d: [.7, -.4, .8, 0], penche: .1, levee: -1 },
-    joyeux:    { g: [2.45, .2, .1, 0], d: [2.45, .2, .1, 0], saut: .28, jambes: [[.1, 0, .2], [.04, -.15, .2, 0, 1.6]], tete: [0, -.08, .08], gestes: [["joyeux"]] },
+    joyeux:    { g: [2.0, .6, .3, -.35], d: [2.0, .6, .3, -.35], saut: .28, jambes: [[.1, 0, .2], [.04, -.15, .2, 0, 1.6]], tete: [0, -.08, .08], gestes: [["joyeux"]] },
     course:    { g: [.35, -1.0, 1.5, 0], d: [.35, 1.0, 1.6, 0], penche: .03, courbe: .3, bas: .1, tourne: .75, pieds: .85, jambes: [[.02, .9, 0, 0, .9], [.02, -.7, .3, 0, 1.85]], tete: [-.55, -.24, 0], gestes: [["joyeux"], [null]] },
     hanche:    { g: [.9, -.1, .2, 1.6], d: [.14, .05, .2, 0], penche: -.17, dx: .16, jambes: [[-.02, 0, 0], [.24, .08, .45]], tete: [.12, -.02, .2], gestes: [[null], ["clos"], [null]] },
     /* jambes : [écart, avancée, pointe, ouverture] pour la gauche puis la droite */
     repos:     { g: [.3, .05, .2, 0], d: [.5, -.08, .35, .1], penche: -.07, dx: .05, jambes: [[.15, .12, .25], [-.02, 0, 0]], tete: [.1, 0, .06] },
     fiere:     { g: [.6, -.2, .3, 1.1], d: [.6, -.2, .3, 1.1], penche: 0, courbe: -.14, jambes: [[.34, 0, .25], [.34, 0, .25]], tete: [0, -.18, 0] },
     pudique:   { g: [.4, 0, .4, .3], d: [.6, .7, 2.4, 1.1], penche: -.1, dx: .06, jambes: [[.04, 0, -.2], [-.04, .1, -.45]], tete: [-.3, .1, -.2], gestes: [[null], ["clos"], [null]] },
-    marche:    { g: [.22, -.62, .2, 0], d: [.22, .62, .35, 0], penche: .02, bas: -.08, tourne: .4, jambes: [[.02, .52, 0], [.02, -.43, 0, 0, .25]], tete: [-.2, 0, 0] },
+    marche:    { g: [.22, -.62, .2, 0], d: [.22, .62, .35, 0], penche: .02,  tourne: .4, jambes: [[.02, .52, 0], [.02, -.43, 0, 0, .25]], tete: [-.2, 0, 0] },
     shoot:     { g: [1.1, .2, .4, -.2], d: [.9, -.4, .5, 0], penche: -.1, jambes: [[.04, 0, .1], [.08, .85, .1]], gestes: [["joyeux"], [null]] },
-    assise:    { g: [.5, .35, .5, .2], d: [.5, .35, .5, .2], penche: .03, assis: 1, jambes: [[0, 1.5, .1, .24], [0, 1.5, .1, .24]], tete: [0, .04, .07] },
-    accroupie: { g: [.7, .4, .8, -.2], d: [.7, .4, .8, -.2], penche: .02, bas: .66, courbe: .4, pieds: .8, jambes: [[.04, 1.5, .3, .78, 2.35], [.04, 1.5, .3, .78, 2.35]], tete: [.04, -.32, .08], gestes: [[null], ["clos"], [null]] },
-    songeuse:  { g: [1.0, .2, .6, 0], d: [.6, .6, 2.3, -.3], penche: -.02, courbe: .22, assis: 1, hanche: .7, pieds: .8, jambes: [[0, 1.52, .2, -1.25, .15], [0, 1.72, .2, .95, .35]], tete: [.1, -.06, .2], gestes: [[null], ["mi_clos"], [null]] },
-    detendue:  { g: [.5, -.8, 0, .1], d: [.5, -.8, 0, .1], penche: -.03, courbe: -.42, assis: 1, hanche: .72, pieds: .82, jambes: [[-.06, 1.5, .1, -.55, .1], [-.02, 1.72, .1, -.75, .45]], tete: [-.16, .22, -.14] },
+    assise:    { g: [.5, .35, .5, .2], d: [.5, .35, .5, .2], penche: .03, assis: 1, hanche: .52, pieds: .82, jambes: [[0, 1.73, .1, .28], [0, 1.73, .1, .28]], tete: [0, .04, .07] },
+    accroupie: { g: [.7, .4, .8, -.2], d: [.7, .4, .8, -.2], penche: .02, bas: .72, courbe: .4, pieds: .8, jambes: [[.04, 1.5, .3, .78, 2.35], [.04, 1.5, .3, .78, 2.35]], tete: [.04, -.32, .08], gestes: [[null], ["clos"], [null]] },
+    songeuse:  { g: [1.0, .2, .6, 0], d: [.6, .6, 2.3, -.3], penche: -.02, courbe: .22, assis: 1, hanche: .55, pieds: .8, jambes: [[0, 1.74, .2, -1.05, .15], [0, 1.93, .2, .75, .35]], tete: [.1, -.06, .2], gestes: [[null], ["mi_clos"], [null]] },
+    detendue:  { g: [1.05, -.7, .1, .1], d: [1.05, -.7, .1, .1], penche: -.03, courbe: -.42, assis: 1, hanche: .55, pieds: .82, jambes: [[-.06, 1.72, .1, -.55, .1], [-.02, 1.92, .1, -.75, .45]], tete: [-.16, .22, -.14] },
     offrande:  { g: [.3, .8, .7, .3], d: [.3, .8, .7, .3], penche: 0, tourne: .35, jambes: [[.03, .06, .2], [-.01, -.04, 0]], tete: [-.2, .02, .1], gestes: [[null], ["clos"], [null]] },
     tete_mains: { g: [1.6, .1, 0, -1.4], d: [1.6, .1, 0, -1.4], penche: -.06, jambes: [[.1, 0, .15], [-.02, .08, -.1]], tete: [.1, -.05, .12], gestes: [[null], ["clos"]] },
     penchee:   { g: [.9, -.1, .2, 1.6], d: [.9, -.1, .2, 1.6], penche: .04, courbe: .42, jambes: [[.17, 0, .15], [.17, 0, .15]], tete: [.05, -.38, .14], gestes: [[null], ["clin"]] },
-    croises:   { g: [-.2, .4, 0, 1.1], d: [-.2, .6, 0, 1.3], penche: -.05, jambes: [[.14, .05, .35], [.02, 0, .15]], tete: [.14, -.08, .08], gestes: [[null], ["clos"]] },
+    croises:   { g: [-.15, .72, 0, 1.2], d: [-.15, .92, 0, 1.38], penche: -.05, jambes: [[.14, .05, .35], [.02, 0, .15]], tete: [.14, -.08, .08], gestes: [[null], ["clos"]] },
     coup:      { g: [1.35, .1, .2, 0], d: [.9, -.35, .5, 0], penche: -.09, jambes: [[-.01, 0, 0], [.1, .95, .2, .1]], tete: [-.08, -.05, -.08], gestes: [["joyeux"], [null]] },
     flamant:   { g: [.2, -.4, .2, 0], d: [1.3, .2, .2, 0], penche: .02, tourne: .35, jambes: [[-.01, 0, 0], [0, 1.45, .2, 0, 1.9]], tete: [-.2, 0, .14], gestes: [[null], ["clos"]] },
     sage:      { g: [.4, -.6, 0, 1.1], d: [.4, -.6, 0, 1.1], penche: -.02, jambes: [[-.04, 0, -.11], [-.04, 0, -.11]], tete: [0, .02, .09], gestes: [[null], ["clos"], [null]] },
     telephone: { g: [.9, -.1, .2, 1.6], d: [.9, .6, 2.4, 1.1], penche: -.05, jambes: [[.06, .05, .2], [-.01, 0, 0]], tete: [-.1, 0, -.13], gestes: [[null], ["clos"], [null]] },
     sac:       { g: [.2, .3, .3, .8], d: [.2, .3, .3, .8], penche: .02, jambes: [[-.02, 0, -.3], [-.02, .1, -.3]], tete: [-.08, .08, .1], gestes: [[null], ["clos"], [null]] },
-    victoire:  { g: [2.3, .2, .15, .2], d: [2.3, .2, .15, .2], penche: -.07, dx: .03, jambes: [[.16, .05, .2], [.02, -.05, 0]], tete: [.05, -.06, .1], gestes: [[null], ["joyeux"], [null]] },
+    victoire:  { g: [1.9, .6, .35, -.35], d: [1.9, .6, .35, -.35], penche: -.07, dx: .03, jambes: [[.16, .05, .2], [.02, -.05, 0]], tete: [.05, -.06, .1], gestes: [[null], ["joyeux"], [null]] },
     curieuse:  { g: [.4, -.6, 0, 1.1], d: [.4, -.6, 0, 1.1], penche: .02, courbe: .58, tourne: .45, jambes: [[.02, 0, 0], [.02, -.08, .25, 0, 1.25]], tete: [-.3, -.34, .36], gestes: [[null], ["clos"], [null]] }
   };
 
@@ -1799,9 +1810,11 @@ window.ChibiPieces = (() => {
     S.detail = .62;   /* budget : 3 à 4000 triangles par figurine, 1000 au plus pour les cheveux */
     S.peauCol = cfg.skin;
     const HC = cfg.corps ?? H;
-    S.surOs(CORPS, q => { if (nu) { mannequin(q, cfg, HC); return; } q.etoffe = .008; jambes(q, cfg, P, HC); q.etoffe = 0; });
+    const assis = P.assis ? 1.8 + HC - (P.hanche ?? .6) : P.bas > 0 ? P.bas + HC : P.bas || 0;
+    let piedsPoses = [];
+    S.surOs(CORPS, q => { if (nu) { mannequin(q, cfg, HC); return; } q.etoffe = .008; jambes(q, cfg, P, HC); piedsPoses = q.appuis || []; q.appuis = null; q.etoffe = 0; });
     if (!nu) S.surOs(TORSE, q => { q.etoffe = .008; q.dans(M.chaine(M.t(0, HC, 0), M.s(cfg.top === "hoodie" ? .76 : .85, 1, .92)), b => { buste(b, cfg, P); if (cfg.cou || cfg.veste || cfg.noeuds) cou(b, cfg); }); q.etoffe = 0; });
-    bras(S, cfg);
+    bras(S, cfg, P);
     S.surOs(TETE, q => {
       if (nu) { crane(q, cfg); return; }
       q.visage = { x0: -.56, x1: .56, y0: Y_TETE - .56, y1: Y_TETE + .56, z: .24 };
@@ -1811,7 +1824,9 @@ window.ChibiPieces = (() => {
       /* le chapeau d'abord : les cheveux ont besoin de connaître son bord */
       q.bordure = null;
       if (cfg.hat && cfg.hat !== "rien") { const d = q.detail; q.detail = .5; chapeau(q, cfg); q.detail = d; }
-      q.plie = sousChapeau(q, cfg);
+      /* assise, les longues mèches s'arrêtent sur le sol au lieu de passer dessous */
+      const coiffe = sousChapeau(q, cfg), plancher = p => p[1] < assis + .03 ? [p[0], assis + .03, p[2]] : p;
+      q.plie = assis > 0 ? p => plancher(coiffe ? coiffe(p) : p) : coiffe;
       cheveux(q, cfg);
       q.plie = null;
       if (cfg.lunettes) {
@@ -1837,7 +1852,7 @@ window.ChibiPieces = (() => {
     const tim = cfg.timidite ?? .2 + (graine % 7) * .1, taille = cfg.taille || 1, carrure = (cfg.carrure || 1) * (cfg.genre === "homme" ? 1.1 : 1);
     const gestes = P.gestes || [[null], [null, mele(P.g, [.4, .05, .3, 0], .22), mele(P.d, [.4, .05, .3, 0], .22)], ["clos"]];
     const cote = (k, i) => { const x = gestes[i]; return (k ? x[2] : x[1]) || (k ? P.d : P.g); };
-    const assis = P.assis ? 1.8 + HC - (P.hanche ?? .6) : P.bas > 0 ? P.bas + HC : P.bas || 0, ouverts = !["xd", "xd_open", "clos", "joyeux", "surpris", "larmes", "spirale"].includes(cfg.expr);
+    const ouverts = !["xd", "xd_open", "clos", "joyeux", "surpris", "larmes", "spirale"].includes(cfg.expr);
 
     function anime(t) {
       const duree = 1.9 + tim * 1.5, u = t ? Math.max(0, t + graine % 7) : 0, pas = Math.floor(u / duree), i = pas % gestes.length, avant = (pas + gestes.length - 1) % gestes.length;
@@ -1864,7 +1879,7 @@ window.ChibiPieces = (() => {
         /* la timide serre les bras, l'assurée les ouvre */
         const ecart = a[0] + (gros ? .28 : 0) + (.45 - tim) * .16 + souffle * ample * 1.6;
         os[BRAS[k]] = M.chaine(buste0, M.t(s * .235 * carrure, EPAULE + HC + rebond, 0), M.rz(s * ecart), M.rx(-a[1]), M.s(carrure, 1, carrure));
-        os[AVANT[k]] = M.chaine(os[BRAS[k]], M.t(0, -L1, 0), M.rz(-s * a[3]), M.rx(-a[2]));
+        os[AVANT[k]] = M.chaine(os[BRAS[k]], M.t(0, -L1, 0), M.rz(-s * a[3]), M.rx(-(gros && a[3] > 1.8 ? a[2] * .45 : a[2])));
       });
       const e = gestes[i][0];
       let expr = (t && e) || cfg.expr || "blase";
@@ -1873,7 +1888,10 @@ window.ChibiPieces = (() => {
       return { os, saut: saut / .3, expr };
     }
 
-    return { cfg, sculpture: S, anime, visage: e => peindre(e, cfg), pieds: .45 };
+    const pose0 = M.chaine(M.s(taille, taille, taille), M.ry(P.tourne || 0), M.t(0, -assis, P.assis ? -.8 : 0));
+    const appuis = (piedsPoses.length ? piedsPoses : [[-.4, 0, 0], [.4, 0, 0]]).map(p => { const r = M.point(pose0, p); return [r[0], r[2]]; });
+    const bassin = M.point(pose0, [0, 1.8 + HC, 0]);
+    return { cfg, sculpture: S, anime, visage: e => peindre(e, cfg), pieds: appuis.flat(), assise: [bassin[0], bassin[2], P.assis ? 1 : 0] };
   }
 
   const PRESETS = [

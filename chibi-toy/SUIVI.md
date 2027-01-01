@@ -75,3 +75,7 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Modèles homme (`genre`), t-shirt, bermuda, cargo, baggy ; 13 coupes de plus dont vanilles, locks, boucles méditerranéennes, crête, wolf cut, afro, nattes collées et quatre coupes à grosses masses (l’utilisateur demande d’y revenir souvent). Certaines coupes bouclées dépassent les 1000 triangles (jusqu’à 1068).
 - Pose de base : jambes et bras moins écartés.
 - En cours : audit des bugs graphiques demandé par l’utilisateur.
+- Règle de l’utilisateur : aucun cheveu ne dépasse d’un chapeau (`sousChapeau` dans pieces.js).
+- Jambes élargies vers le bas à sa demande.
+- Audit des bugs graphiques : corrigés (cheveux et chapeaux, nuques, short et jupe assis, bassin au sol, sacs sanglés, planche, objets d’aplomb, ombres sous les pieds, bras levés et croisés).
+- À faire ensuite : un second modèle plus adulte, d’après les proportions ado/adulte des modèles récents de Genshin.

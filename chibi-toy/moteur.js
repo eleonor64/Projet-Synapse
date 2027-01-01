@@ -211,12 +211,12 @@ window.ChibiMoteur = (() => {
   void main(){ vPos = aPos; vLum = uLum * vec4(aPos, 1.); gl_Position = uVP * vec4(aPos, 1.); }`;
   const FS_SOL = `#version 300 es
   precision highp float; precision highp sampler2DShadow;
-  in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec3 uPieds; out vec4 c;
+  in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec4 uPieds; uniform vec3 uAssise; uniform float uSaut; out vec4 c;
   ${OMBRE}
   void main(){
     float portee = (1. - ombre(vLum, .002, .0009)) * .5 * smoothstep(2.2, 1.3, length(vPos.xz));
-    float a = length((vPos.xz - vec2(-uPieds.x, uPieds.z)) / vec2(.6, .66)), b = length((vPos.xz - vec2(uPieds.x, uPieds.z)) / vec2(.6, .66));
-    float contact = max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)) * .3 * (1. - uPieds.y);
+    float a = length((vPos.xz - uPieds.xy) / vec2(.6, .66)), b = length((vPos.xz - uPieds.zw) / vec2(.6, .66)), d = length((vPos.xz - uAssise.xy) / vec2(.8, .7));
+    float contact = max(max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)), smoothstep(1.15, .55, d) * uAssise.z) * .3 * (1. - uSaut);
     float al = max(portee, contact);
     c = vec4(vec3(.56, .53, .76) * al, al);
   }`;
@@ -323,7 +323,7 @@ window.ChibiMoteur = (() => {
       gl.uniformMatrix4fv(PS.u("uVP"), false, vp);
       gl.uniformMatrix4fv(PS.u("uLum"), false, LUM);
       gl.uniform1i(PS.u("uCarte"), 1);
-      gl.uniform3f(PS.u("uPieds"), fig.pieds, etat.saut, .15);
+      gl.uniform4fv(PS.u("uPieds"), fig.pieds); gl.uniform3fv(PS.u("uAssise"), fig.assise); gl.uniform1f(PS.u("uSaut"), etat.saut);
       gl.depthMask(false);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(sol);
