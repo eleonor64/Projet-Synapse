@@ -241,11 +241,46 @@ def oups():
     return s + jauge(440, 540, 400, .38, "#A3C8C2", 30) + texte("38 %", 640, 616, 28)
 
 
+# ── le supermarché : la commande, la caisse et le terminal de paiement ──
+def sm_marche():
+    s = fond_bureau("#E4F0E4", "#FBEFDB") + fenetre("Le Marché - commandes du magasin", 40, 20, 1200, 612, "#93BFA6")
+    for i, (mot, on) in enumerate((("Produits", True), ("Licences", False), ("Mobilier", False), ("Gestion", False), ("Magasin", False))):
+        s += bouton_doux(66, 106 + i * 66, 180, mot, "#E9A99C" if on else "#C2D8C0", 50, 22)
+    for n, (nom, prix, col) in enumerate((("Céréales", "3,20", "#F2D29C"), ("Pain de mie", "1,60", "#E4B47C"), ("Pâtes", "1,10", "#A0B6D2"), ("Café", "4,80", "#B89A88"), ("Huile", "2,90", "#E8D27A"), ("Sucre", "1,40", "#F2BFD0"))):
+        x, y = 268 + (n % 3) * 218, 104 + (n // 3) * 256
+        s += boite(x, y, 202, 242, 22, "#FFFBF4") + boite(x + 66, y + 22, 70, 100, 12, col) + boite(x + 78, y + 50, 46, 40, 8, "#FFFBF4", 2) + texte(nom, x + 101, y + 156, 23, ENCRE, 182)
+        s += piece(x + 62, y + 184) + texte(prix, x + 120, y + 193, 27) + bouton_doux(x + 38, y + 204, 126, "AJOUTER", "#B4D0AC", 30, 17)
+    s += boite(928, 104, 288, 498, 22, "#FFF8E8") + texte("Panier", 1072, 146, 30)
+    for i, (nom, prix) in enumerate((("Céréales x8", "25,60"), ("Pâtes x12", "13,20"), ("Lait x6", "7,80"))):
+        y = 168 + i * 66
+        s += boite(946, y, 252, 56, 16, "#FFFBF4", 2) + gauche(nom, 962, y + 36, 21, ENCRE, 150) + droite(prix, 1182, y + 36, 23)
+    s += trait("M950,388 H1194", T, 3) + gauche("Total", 956, 436, 28) + droite("46,60", 1190, 438, 36) + gauche("Livré sur le trottoir", 956, 488, 20, TRAIT) + bouton_doux(956, 520, 232, "COMMANDER", "#E9A99C", 58, 26)
+    return s
+
+
+def sm_caisse():
+    s = '<rect width="1280" height="720" fill="#E4F0E4"/>' + boite(20, 20, 1240, 90, 28, "#93BFA6") + texte("CAISSE 1", 150, 82, 44, "#FFFBF4", None, T, 6) + texte("Merci de votre visite", 1000, 80, 30, "#FFFBF4", None, T, 5)
+    s += boite(20, 130, 800, 570, 28, "#FFFBF4")
+    for i, (nom, prix) in enumerate((("Lait", "1,60"), ("Céréales", "3,90"), ("Pomme x4", "2,20"), ("Lessive", "6,40"), ("Chocolat", "1,80"))):
+        y = 154 + i * 96
+        s += boite(44, y, 752, 82, 20, "#FFF8E8" if i % 2 else "#F6EFE6", 2) + gauche(nom, 72, y + 56, 40) + droite(prix, 768, y + 58, 44)
+    s += boite(840, 130, 420, 300, 28, "#FFF8E8") + texte("TOTAL", 1050, 206, 40) + texte("15,90", 1050, 350, 130)
+    return s + bouton_doux(840, 460, 420, "CARTE", "#A0B6D2", 110, 48) + bouton_doux(840, 590, 420, "ESPÈCES", "#B4D0AC", 110, 48)
+
+
+def sm_tpe():
+    s = '<rect width="1280" height="720" fill="#6E6A82"/>' + boite(240, 30, 800, 190, 30, "#E4F0E4", 6) + texte("15,90", 640, 172, 130)
+    for i, k in enumerate(("1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "OK")):
+        x, y = 240 + (i % 3) * 272, 250 + (i // 3) * 116
+        s += boite(x, y, 256, 100, 26, "#E9A99C" if k == "C" else "#B4D0AC" if k == "OK" else "#FFFBF4", 5) + texte(k, x + 128, y + 72, 58)
+    return s
+
+
 # l'ordre compte : le moteur 3D range les écrans dans une mosaïque à cette place
 ECRANS_PC = [("bureau", bureau, "Bureau"), ("gerance", gerance, "Gérance des postes"), ("colibri", colibri, "Boutique Colibri"), ("banque", banque, "Banque"),
              ("ludotheque", jeux_boutique, "Ludothèque"), ("courrier", courrier, "Courrier"), ("session", session, "Poste client"), ("minage", minage, "Minage caché"),
              ("jeu_nuages", jeu_nuages, "Royaume des Nuages"), ("jeu_course", jeu_course, "Podium Turbo"), ("jeu_duel", jeu_duel, "Duel de coussins"), ("jeu_batisseurs", jeu_batisseurs, "Bâtisseurs"),
-             ("oups", oups, "Poste en panne")]
+             ("oups", oups, "Poste en panne"), ("sm_marche", sm_marche, "Supermarché : commandes"), ("sm_caisse", sm_caisse, "Supermarché : caisse"), ("sm_tpe", sm_tpe, "Supermarché : terminal de paiement")]
 
 if __name__ == "__main__":
     os.makedirs(PC, exist_ok=True)

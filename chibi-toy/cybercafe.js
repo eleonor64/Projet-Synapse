@@ -12,7 +12,7 @@ window.ChibiCafe = (() => {
   const GAIS = [C.rose, C.jaune, C.menthe, C.bleu, C.lilas, C.orange];
 
   const alea = g => { let a = (g * 2654435761) >>> 0 || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; };
-  const pose = p => M.chaine(M.t(p.x || 0, p.y || 0, p.z || 0), M.ry(p.ry || 0), M.rx(p.rx || 0), M.rz(p.rz || 0), M.s(Math.max(.001, (p.s ?? 1) * (p.sx ?? 1)), Math.max(.001, (p.s ?? 1) * (p.sy ?? 1)), Math.max(.001, (p.s ?? 1) * (p.sz ?? 1))));
+  const pose = p => p.m || M.chaine(M.t(p.x || 0, p.y || 0, p.z || 0), M.ry(p.ry || 0), M.rx(p.rx || 0), M.rz(p.rz || 0), M.s(Math.max(.001, (p.s ?? 1) * (p.sx ?? 1)), Math.max(.001, (p.s ?? 1) * (p.sy ?? 1)), Math.max(.001, (p.s ?? 1) * (p.sz ?? 1))));
   /* des clés [instant, { … }] : on glisse de l'une à l'autre */
   function cles(liste) {
     const defaut = k => k[0] === "s" ? 1 : 0, noms = [...new Set(liste.flatMap(l => Object.keys(l[1])))];
@@ -75,7 +75,7 @@ window.ChibiCafe = (() => {
     };
     return q;
   }
-  const POLICE = Object.fromEntries("A:010101111101101 B:110101110101110 C:011100100100011 D:110101101101110 E:111100110100111 F:111100110100100 G:011100101101011 H:101101111101101 I:111010010010111 L:100100100100111 M:101111111101101 N:110101101101101 O:010101101101010 P:110101110100100 R:110101110101101 S:011100010001110 T:111010010010010 U:101101101101111 V:101101101101010 Y:101101010010010 Z:111001010100111 0:010101101101010 1:010110010010111 2:110001010100111 $:011110010011110 !:010010010000010".split(" ").map(s => s.split(":")));
+  const POLICE = Object.fromEntries("A:010101111101101 B:110101110101110 C:011100100100011 D:110101101101110 E:111100110100111 F:111100110100100 G:011100101101011 H:101101111101101 I:111010010010111 L:100100100100111 M:101111111101101 N:110101101101101 O:010101101101010 P:110101110100100 R:110101110101101 S:011100010001110 T:111010010010010 U:101101101101111 V:101101101101010 Y:101101010010010 Z:111001010100111 0:010101101101010 1:010110010010111 2:110001010100111 3:111001111001111 4:101101111001001 5:111100111001111 6:111100111101111 7:111001001001001 8:111101111101111 9:111101111001111 $:011110010011110 !:010010010000010".split(" ").map(s => s.split(":")));
 
   /* ═══════════ le catalogue ═══════════ */
   const CATALOG = {};
@@ -125,7 +125,7 @@ window.ChibiCafe = (() => {
   const n_ = nom => Math.max(0, ECRANS.indexOf(nom)) % 4;
   /* Les images affichées sur les moniteurs (dessinées dans ui/ecrans_pc.py, rangées dans cybercafe-ecrans.js),
      en mosaïque 4 × 4. Une image remplit la dalle en gardant ses proportions, quitte à être rognée. */
-  const ECRANS = ["bureau", "gerance", "colibri", "banque", "ludotheque", "courrier", "session", "minage", "jeu_nuages", "jeu_course", "jeu_duel", "jeu_batisseurs", "oups"];
+  const ECRANS = ["bureau", "gerance", "colibri", "banque", "ludotheque", "courrier", "session", "minage", "jeu_nuages", "jeu_course", "jeu_duel", "jeu_batisseurs", "oups", "sm_marche", "sm_caisse", "sm_tpe"];
   const cadre = (l, h, f = 16 / 9) => { const k = l / h / f, du = k < 1 ? k : 1, dv = k > 1 ? 1 / k : 1; return [(1 - du) / 2, (1 - dv) / 2, du, dv]; };
   const dalle = (q, l, h, z = 0, nom = "bureau", part = [0, 1]) => {
     if (!q.plat) {
@@ -648,6 +648,25 @@ window.ChibiCafe = (() => {
     ["arriere_salle", "Arrière-salle cachée", arriereSalle], ["appartement", "Appartement", appartement], ["facade", "Façade sur la rue", facade], ["porte_entree", "Porte d'entrée", porteEntree], ["fenetre", "Fenêtre", fenetre], ["fenetre_sale", "Fenêtre sale et fêlée", q => fenetre(q, true)], ["enseigne", "Enseigne néon", enseigne],
   ]);
 
+  /* ═══════════ l'aménagement des bâtiments jouables ═══════════
+     La coque est bâtie par le générateur (monde-procedural/aurore-commerces.js), dans le style des maisons ; ici, on ne pose que ce
+     qui se trouve dedans. Un meuble = un nœud à son nom, avec le suffixe « -col » qui crée sa collision à l'import dans Godot. */
+  const meubles = q => { let n = 0; return (id, x, z, ry = 0, s = 1, y = 0) => q.a(x, y, z, () => q.partie(`${id}_${++n}-col`, () => OBJETS[id](q)), { ry, s }); };
+  OBJETS.amenagement_cybercafe = q => {
+    const m = meubles(q);
+    /* l'arrière-salle cachée, au fond à droite */
+    m("rig_minage", 8.4, -7.9); m("rig_minage", 10.6, -7.9); m("coffre", 11.0, -5.2, -PI / 2); m("disjoncteur", 11.6, -3.2, -PI / 2, 1, 1.8); m("graveur_pirate", 9.4, -3.0, PI, 1, .02);
+    /* les postes, deux rangées et le coin débutant */
+    for (const x of [-9.8, -6.6, -3.4, -.2]) m("poste_gamer", x, -7.4);
+    for (const x of [-9.8, -6.6, -3.4, -.2]) m("poste_standard", x, -3.0);
+    for (const x of [-9.8, -6.6, -3.4]) m("poste_debutant", x, 1.4);
+    m("coin_console", 4.0, -5.4, 0, .95); m("station_vr", 3.4, .6); m("borne_combat", 10.8, .2, -PI / 2); m("borne_course", 10.7, 2.9, -PI / 2); m("borne_danse", 10.7, 5.8, -PI / 2);
+    /* l'accueil, le coin snacks, l'attente */
+    m("comptoir", -7.6, 5.4); m("caisse", -7.0, 5.4, PI, 1, 1.3); m("distributeur_snacks", -11.0, 2.8, PI / 2); m("frigo_boissons", -11.0, 4.6, PI / 2); m("machine_cafe", -10.9, 6.4, PI / 2);
+    m("canape", 4.4, 5.6, -PI * .8); m("plante", -10.6, 7.8); m("plante", 10.7, 7.8);
+    for (const x of [-7.4, -1.6, 4.2]) q.a(x, 2.5, -8.7, () => OBJETS.affiche(q), { s: 1.5 });
+  };
+
   /* ═══════════ bâtir, afficher, exporter ═══════════ */
   /* la mosaïque des écrans, prête avant le premier affichage : attendre « pret » */
   const images = window.CafeEcrans || {};
@@ -681,7 +700,8 @@ window.ChibiCafe = (() => {
     const vue = M.chaine(M.t(0, .01, 0), M.s(k, k, k), M.t(-(min[0] + max[0]) / 2, -Math.min(0, min[1]) + (penche ? (max[2] - min[2]) * .36 : 0), -cz), M.t(0, cy, cz), M.rx(penche), M.ry(tourne), M.t(0, -cy, -cz));
     return {
       cfg, sculpture: q.S, visage: () => vide, pieds: [99, 99, 99, 99], assise: [0, 0, 0], doux: true, visee: (Math.max(max[1], 0) - Math.min(min[1], 0)) * k / 2, infos: { tris: q.S.os.length / 3, parties: q.parties.length - 1, anime: q.parties.some(p => p.place) },
-      anime: t => ({ os: q.parties.map(p => M.mul(vue, monde(p, q.duree ? t % q.duree : 0))), saut: 0, expr: "blase" })
+      /* les collisions invisibles de Godot (« -colonly ») ne se dessinent pas */
+      anime: t => ({ os: q.parties.map(p => p.nom.endsWith("-colonly") ? M.s(0, 0, 0) : M.mul(vue, monde(p, q.duree ? t % q.duree : 0))), saut: 0, expr: "blase" })
     };
   }
 
@@ -790,5 +810,7 @@ window.ChibiCafe = (() => {
     return new Blob([...parts, ...index, entete(22, [[4, 0x06054B50], [2, 0], [2, 0], [2, fichiers.length], [2, fichiers.length], [4, taille], [4, pos], [2, 0]])], { type: "application/zip" });
   }
 
-  return { CATALOG, batir, figurine, glb, zip, OS_MAX, ECRANS, pret };
+  /* l'établi et ses petites pièces, pour les autres jeux (le supermarché) : leurs objets rejoignent OBJETS avec leur propre préfixe */
+  const atelier = { meubles, C, GAIS, cles, pose, OBJETS, dalle, pieds4, succulente, mug, coeur, coussin, guirlande, tapisRond };
+  return { CATALOG, batir, figurine, glb, zip, OS_MAX, ECRANS, pret, atelier };
 })();
