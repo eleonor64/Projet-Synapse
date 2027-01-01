@@ -325,6 +325,8 @@ window.ChibiPieces = (() => {
       gaine([[1.43, .19], [1.33, .19]], cfg.cuff || nuance(c, 1.25));
       gaine(petit ? [[.98, .14], [.9, .14]] : [[.98, .188, .02], [.9, .2, .03]], nuance(c, .68));
       if (!petit) q.boite(x(.94) + s * .03, .94 + h, av + .2, .09, .085, .03, cfg.shoeTongue, { uni: 1 }).boite(x(.94) + s * .03, .94 + h, av + .218, .04, .038, .012, nuance(c, .6), { uni: 1 });
+    } else if (["bottine", "neige", "boucles"].includes(cfg.chaussure) && !cfg.bas) {
+      /* tige montante : une chaussette courte serait entièrement dedans et ne ferait que la transpercer */
     } else if (cfg.chaussettes === "tombantes" || (cfg.chaussettes === "depareillees" && s > 0)) {
       /* chaussette qui tombe : des plis irréguliers et deux liserés en haut */
       const c = cfg.sock, k = cfg.cuff || cfg.topAcc;
@@ -436,12 +438,20 @@ window.ChibiPieces = (() => {
       const PROFIL = [[1.9, 1.08], [1.5, 1.32], [1.05, 1.52], [.65, 1.72], [.4, 1.55], [.22, 1.18]];
       const gras = y => { let k = 0; while (k < PROFIL.length - 2 && y < PROFIL[k + 1][0]) k++; const [y0, f0] = PROFIL[k], [y1, f1] = PROFIL[k + 1]; return 1 + (f0 + (f1 - f0) * Math.max(0, Math.min(1, (y0 - y) / (y0 - y1))) - 1) * part; };
       const elargi = p => { const f = gras(p[1] - h), cx = s * axe(p[1] - h), cz = av * Math.max(0, Math.min(1, (1.94 - p[1]) / .9)); return [cx + (p[0] - cx) * f, p[1], cz + (p[2] - cz) * f]; };
-      let plier = p => p;
+      /* plier : le genou, pour la jambe et tout ce qui l'habille (tibia entier). pied : la chaussure d'un seul bloc, au bout du tibia. */
+      let plier = p => p, tibia = p => p, pose_pied = p => p;
       if (pli || Math.abs(avance) > .5) {
         const tourne = ([x, y, z], a, y0, z0) => { const c = Math.cos(a), n = Math.sin(a); return [x, y0 + (y - y0) * c - (z - z0) * n, z0 + (y - y0) * n + (z - z0) * c]; };
-        const genou = p => tourne(p, pli * Math.max(0, Math.min(1, (1.2 - p[1]) / .18)), 1.11, 0);
-        const cheville = genou([0, .45, 0]), redresse = avance - pli - Math.max(-.5, Math.min(.5, avance - pli));
-        plier = p => { const r = genou(p); return p[1] < .5 ? tourne(r, redresse * Math.min(1, (.5 - p[1]) / .1), cheville[1], cheville[2]) : r; };
+        const genou = p => tourne(p, pli * Math.max(0, Math.min(1, (1.2 - p[1]) / .14)), 1.11, 0);
+        const cheville = tourne([0, .4, 0], pli, 1.11, 0);
+        /* la semelle cherche à rester à plat, mais une cheville ne plie pas plus que ça */
+        const plat = avance - pli - Math.max(-.5, Math.min(.5, avance - pli)), flexion = Math.max(-.3, Math.min(.3, plat));
+        /* sous la cheville, la jambe et la tige des bottes tournent avec le pied */
+        plier = p => p[1] < .5 ? tourne(genou(p), flexion * Math.min(1, (.5 - p[1]) / .1), cheville[1], cheville[2]) : genou(p);
+        /* genou très plié : la chaussette glisse un peu vers le pied, sinon son revers bâille à côté de la jambe */
+        const glisse = 1 - Math.min(.5, Math.abs(pli) * .4);
+        tibia = p => tourne(p[1] > .75 ? [p[0], .75 + (p[1] - .75) * glisse, p[2]] : p, pli, 1.11, 0);
+        pose_pied = p => tourne(tourne(p, pli, 1.11, 0), flexion, cheville[1], cheville[2]);
       }
       q.plie = p => M.point(hanches, plier(elargi(p)));
       if (cfg.bottom !== "evase") q.tube([[s * .22, 1.8 + H, 0, .115 * C], [s * (axe(1.5) + (globalThis.REV || REV).l1), 1.5, av * .55, .103 * C], [s * (axe(1.05) + (globalThis.REV || REV).l0), 1.05 + h, av, .092 * C], ...(cfg.chaussure ? [[s * axe(.22), .22 + h, av, .08 * C]] : [])], 10, cfg.skin, { o: { lisse: 1 } });
@@ -453,9 +463,14 @@ window.ChibiPieces = (() => {
         q.tube([[s * (.265 * large + dx), o + .1, av * .1, .215 + r], [s * (.295 * large + dx), o - .04, av * .14, .22 + r]], 10, cfg.shortRev || nuance(b, 1.2));
         q.plie = court;
       }
-      if (pantalon(cfg) || cfg.cuissardes || cfg.botte || cfg.bas || cfg.chaussettes || cfg.chaussure) habille(q, cfg, s, h, av);
-      else { const large = q.plie; q.plie = p => M.point(hanches, plier(p)); chaussette(q, cfg, s, h, av); q.plie = large; }
-      q.plie = p => M.point(hanches, plier(p));
+      /* une chaussette tient au tibia d'un bloc, revers compris ; ce qui monte au-dessus du genou plie avec lui */
+      const long = pantalon(cfg) || cfg.cuissardes || cfg.botte || cfg.bas, large = q.plie;
+      if (cfg.chaussettes || cfg.chaussure || long) {
+        if (!long) q.plie = p => M.point(hanches, tibia(elargi(p)));
+        habille(q, cfg, s, h, av);
+      } else { q.plie = p => M.point(hanches, tibia(p)); chaussette(q, cfg, s, h, av); }
+      q.plie = large;
+      q.plie = p => M.point(hanches, pose_pied(p));
       (q.appuis ||= []).push(q.plie([s * axe(.22), .22 + h, av]));
       q.dans(M.chaine(M.t(s * (axe(.22) + .012), h, av), M.ry(s * (.11 + pied)), cfg.chaussure ? M.s(1.25 * (pose.pieds || 1), 1.14 * (pose.pieds || 1), 1.22 * (pose.pieds || 1)) : M.s(1.02 * (pose.pieds || 1), 1.01 * (pose.pieds || 1), 1.04 * (pose.pieds || 1))), b => (cfg.chaussure ? soulier : chaussure)(b, cfg, s));
       q.mat = avant0; q.plie = null;
