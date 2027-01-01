@@ -509,6 +509,18 @@ window.ChibiMascottes = (() => {
     const dedans = p => [centre[0] + (p[0] - centre[0]) * .62, centre[1] + (p[1] - centre[1]) * .62, pied[2] + .105];
     P.forEach((p, i) => { const m = [...centre, pied[2] + .11], u = dedans(p), v = dedans(P[(i + 1) % 5]); s > 0 ? q.tri(m, v, u, int) : q.tri(m, u, v, int); });
   }
+  /* un point de la courbe lisse (Catmull-Rom) qui passe par les points [x, y, z, rayon], k de 0 à 1 */
+  function courbe(P, k) {
+    const u = Math.min(.9999, Math.max(0, k)) * (P.length - 1), i = Math.floor(u), t = u - i;
+    const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
+    return b.map((v, n) => .5 * (2 * v + (c[n] - a[n]) * t + (2 * a[n] - 5 * v + 4 * c[n] - d[n]) * t * t + (3 * v - a[n] - 3 * c[n] + d[n]) * t * t * t));
+  }
+  /* une queue d'un seul tenant ; teinte(j) donne la couleur du j-ième anneau (rayures, bout clair) ; rend le dernier point */
+  function queue(q, P, teinte) {
+    const N = 16, S = Array.from({ length: N + 1 }, (_, i) => courbe(P, i / N));
+    q.tube(S, 11, (i, j) => teinte(j), L);
+    return S[N];
+  }
   /* les yeux de peluche : grands, sombres, une lueur de couleur en bas et deux reflets */
   function yeux(P, HY, iris, x = .46, a = .19, b = .235) {
     for (const s of [-1, 1]) {
@@ -534,9 +546,8 @@ window.ChibiMascottes = (() => {
         });
         bras(S, c, c, { coussin: nuance(a, 1.5) });
         S.surOs(QUEUE, q => {
-          q.tube([[0, .82, -.46, .12], [.62, .5, -.86, .12], [1.18, .8, -.8, .12], [1.34, 1.24, -.66, .12]], 9, c, L);
-          for (const [x, y, z] of [[.86, .62, -.86], [1.2, .84, -.8]]) rond(q, x, y, z, .15, .11, .15, a, 9);
-          etoile(q, 1.42, 1.56, -.62, .42, a, 5);
+          const bout = queue(q, [[0, .84, -.4, .13], [.5, .56, -.86, .15], [1.08, .74, -.92, .15], [1.36, 1.2, -.78, .13], [1.38, 1.62, -.66, .1]], j => j % 5 > 2 ? a : c);
+          etoile(q, bout[0], bout[1] + .22, bout[2], .36, a, 5);
         });
         S.surOs(TETE, q => {
           grosseTete(q, HY, c);
@@ -569,11 +580,7 @@ window.ChibiMascottes = (() => {
           q.tube([[1.08, .7, .34, .035], [1.18, 1.7, .42, .035]], 5, creme);
           for (const [x, y, z, r] of [[1.22, 2.02, .42, .3], [1.0, 1.9, .44, .2], [1.46, 1.9, .42, .21], [1.1, 2.26, .42, .21], [1.38, 2.24, .4, .2]]) rond(q, x, y, z, r, r, r * .85, nuance(a, 1.55), 10);
         } });
-        S.surOs(QUEUE, q => {
-          const P = [[0, .84, -.46], [-.66, .5, -.88], [-1.24, .8, -.82], [-1.32, 1.42, -.68]];
-          q.tube(P.map(p => [...p, .15]), 9, c, L); for (const [x, y, z] of [P[1], P[2]]) rond(q, x, y, z, .18, .12, .18, a, 9);
-          rond(q, -1.32, 1.5, -.68, .2, .22, .2, creme, 10);
-        });
+        S.surOs(QUEUE, q => { queue(q, [[0, .84, -.46, .13], [-.54, .5, -.92, .17], [-1.14, .7, -1.0, .18], [-1.42, 1.22, -.86, .18], [-1.34, 1.72, -.72, .2], [-1.12, 1.9, -.66, .1]], j => j > 13 ? creme : j % 5 > 2 ? a : c); });
         S.surOs(TETE, q => {
           grosseTete(q, HY, c);
           for (const s of [-1, 1]) {
@@ -608,11 +615,7 @@ window.ChibiMascottes = (() => {
           for (let i = 0; i < n; i++) { const m = [.5, 4.3, -.12], u = bord(i), v = bord(i + 1); q.tri(m, u, v, i % 2 ? f : nuance(f, 1.14)).tri(m, v, u, nuance(f, .82)); }
           q.tube([[-.7, 3.84, -.1, .03], [.5, 4.33, -.12, .035], [1.7, 3.84, -.14, .02]], 4, nuance(f, 1.3));
         } });
-        S.surOs(QUEUE, q => {
-          q.tube([[0, .8, -.6, .22], [-.62, .5, -.92, .28], [-1.16, .78, -.8, .3], [-1.32, 1.28, -.62, .27]], 11, c, L);
-          for (const [x, y, z] of [[-.74, .54, -.92], [-1.18, .8, -.8]]) rond(q, x, y, z, .3, .13, .3, a, 10);
-          rond(q, -1.33, 1.34, -.62, .28, .24, .28, a, 11);
-        });
+        S.surOs(QUEUE, q => { queue(q, [[0, .82, -.52, .2], [-.52, .5, -.94, .3], [-1.14, .62, -.98, .35], [-1.48, 1.14, -.84, .34], [-1.46, 1.68, -.7, .26], [-1.3, 1.92, -.64, .08]], j => j > 13 ? a : j % 5 > 2 ? a : c); });
         S.surOs(TETE, q => {
           grosseTete(q, HY, c);
           for (const s of [-1, 1]) {
@@ -644,8 +647,10 @@ window.ChibiMascottes = (() => {
         });
         bras(S, c, c, { coussin: h, r: .22 });
         S.surOs(QUEUE, q => {
-          q.tube([[0, .7, -.5, .26], [.5, .36, -1.0, .22], [1.02, .34, -1.04, .14], [1.34, .62, -.92, .03]], 9, c, L);
-          for (const [x, y, z, r] of [[.34, .66, -.94, .13], [.76, .56, -1.06, .11], [1.1, .52, -1.02, .09]]) rond(q, x, y, z, r, r, r, a, 8);
+          const P = [[0, .88, -.42, .36], [.24, .5, -.94, .28], [.74, .26, -1.16, .2], [1.26, .24, -1.02, .12], [1.62, .46, -.76, .03]];
+          queue(q, P, () => c);
+          /* la crête suit le dos de la queue */
+          for (const k of [.22, .42, .62, .8]) { const [x, y, z, r] = courbe(P, k); q.tube([[x, y + r * .7, z, r * .5, .5], [x, y + r * 1.55, z - .03, .006]], 5, a); }
         });
         S.surOs(TETE, q => {
           grosseTete(q, HY, c);
@@ -682,7 +687,7 @@ window.ChibiMascottes = (() => {
           /* la prise : un petit poisson */
           rond(q, 2.1, 1.64, .3, .14, .24, .1, "#6CC4D8", 10); q.tube([[2.1, 1.46, .3, .02, .4], [2.1, 1.3, .3, .14, .3]], 5, "#4CA0B8"); rond(q, 2.08, 1.74, .39, .035, .035, .02, ENCRE, 6);
         } });
-        S.surOs(QUEUE, q => { q.tube([[0, .82, -.5, .14], [-.62, .56, -.98, .34], [-1.24, .8, -.98, .36]], 11, c, L); q.tube([[-1.22, .79, -.98, .36], [-1.52, 1.1, -.9, .22], [-1.66, 1.5, -.82, .01]], 11, h, L); });
+        S.surOs(QUEUE, q => { queue(q, [[0, .84, -.46, .12], [-.52, .58, -.94, .24], [-1.08, .68, -1.04, .38], [-1.48, 1.08, -.96, .4], [-1.6, 1.56, -.84, .27], [-1.52, 1.98, -.74, .02]], j => j > 11 ? h : c); });
         S.surOs(TETE, q => {
           grosseTete(q, HY, c);
           for (const s of [-1, 1]) {
@@ -713,7 +718,7 @@ window.ChibiMascottes = (() => {
           rond(q, .22, 1.36, .66, .13, .14, .11, "#F8C848", 10); rond(q, .22, 1.24, .75, .03, .03, .02, ENCRE, 6);
         });
         bras(S, f, c, { r: .2 });
-        S.surOs(QUEUE, q => q.tube([[0, .9, -.66, .18, .6], [0, 1.14, -.98, .01]], 7, c));
+        S.surOs(QUEUE, q => { queue(q, [[0, .9, -.6, .14], [0, .92, -.86, .2], [0, 1.1, -1.04, .17], [0, 1.34, -1.06, .03]], () => c); });
         S.surOs(TETE, q => {
           grosseTete(q, HY, c);
           for (const s of [-1, 1]) {

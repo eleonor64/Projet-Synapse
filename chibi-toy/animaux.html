@@ -41,7 +41,7 @@
 </main>
 <script src="moteur.js?v=202"></script>
 <script src="animaux.js?v=9"></script>
-<script src="mascottes.js?v=13"></script>
+<script src="mascottes.js?v=14"></script>
 <script>
   const A = ChibiAnimaux, B = ChibiMascottes, $ = id => document.getElementById(id), fabrique = c => c.type ? B.figurine(c) : A.figurine(c);
   let mascottes = new URLSearchParams(location.search).has("mascottes"), page = Number(new URLSearchParams(location.search).get("graine")) || 0, vues = [], grand = null, fiche = null;
