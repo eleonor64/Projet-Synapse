@@ -20,7 +20,7 @@ window.Variations = (() => {
     fleuri: [[""]]
   };
   const saisonDe = (id, cat, r) => {
-    if (cat !== "arbres" && cat !== "buissons") return null;
+    if ((cat !== "arbres" && cat !== "buissons") || id.startsWith("aurore_")) return null;
     const famille = id === "arbre_cerisier" ? "cerisier"
       : /sapin|pin_|olivier|palmier|lavande|haie/.test(id) ? "persistant" : "feuillu";
     return choix(r, SAISONS[famille]);
@@ -91,7 +91,7 @@ window.Variations = (() => {
   /* construit l'objet dans m ; renvoie en deux mots ce que la graine a choisi */
   function construit(m, item, cat, seed) {
     const r = DS.hasard((seed | 0) * 977 + item.id.length * 131 + item.id.charCodeAt(item.id.length - 1));
-    const libre = !m._sansMotte, notes = [];
+    const libre = !m._sansMotte, notes = [], id = item.id;
     const [l0, l1, h0, h1] = PROPORTIONS[cat] || PROPORTIONS.diorama;
     const sx = entre(r, l0, l1), sy = entre(r, h0, h1);
     const saison = libre ? saisonDe(item.id, cat, r) : null;
@@ -156,7 +156,7 @@ window.Variations = (() => {
             p._sansMotte = true; item.fn(p, seed + 5); p._sansMotte = false;
           });
         }
-        if (libre && cat !== "diorama" && cat !== "mobilier") details(q, r, cat, saison);
+        if (libre && cat !== "diorama" && cat !== "mobilier" && !(id.startsWith("aurore_") && cat !== "arbres" && cat !== "pierres")) details(q, r, cat, saison);
       });
     } finally {
       if (bloc) Roches.bloc = bloc;
