@@ -63,6 +63,8 @@ window.ChibiMascottes = (() => {
           jambes(q, c, c); for (const s of [-1, 1]) rond(q, s * .35, .16, .47, .17, .11, .06, a);
           buste(q, c);
           for (let i = 0; i < 11; i++) { const t = i / 11 * TAU, x = Math.sin(t) * .42, z = Math.cos(t) * .38; q.tube([[x, 1.68, z, .13, .4], [x * 1.45, 1.44, z * 1.5, .01]], 5, f); }
+          q.boite(-.28, .94, .53, .26, .24, .05, nuance(c, 1.22), { uni: 1 }); for (const [x, y] of [[-.4, 1.04], [-.16, 1.04], [-.4, .84], [-.16, .84]]) rond(q, x, y, .565, .022, .022, .02, f, 6);
+          q.tube([[0, 1.5, -.47, .016], [0, .72, -.44, .016]], 4, f); for (const y of [1.32, 1.12, .92]) q.tube([[-.08, y + .02, -.55, .014], [.08, y - .02, -.55, .014]], 4, f);
           rond(q, 0, 1.32, .58, .13, .12, .07, a); for (const s of [-1, 1]) rond(q, s * .08, 1.38, .58, .095, .095, .07, a);
         });
         bras(S, c, c, { coussin: a });
@@ -86,33 +88,55 @@ window.ChibiMascottes = (() => {
         P.joues(.72, y - .3); P.disque(0, HY - .52, .05, .065, ENCRE);
       }) },
 
-    etoile: { nom: "Bonnet étoilé", teintes: [["#F1E8DA", "#3B3550", "#8C86A8"], ["#F7E3E8", "#6A3452", "#C98AA6"], ["#E4EEF4", "#27486A", "#7FA4C4"]],
+    etoile: { nom: "Bonnet étoilé", teintes: [["#F1E8DA", "#403A5C", "#9A92BC"], ["#F7E3E8", "#6A3452", "#D092AE"], ["#E4EEF4", "#27486A", "#86AACA"]],
       bati(S, [c, f, r]) {
         const F = [1.14, .98, .98], HY = 2.4;
         S.surOs(CORPS, q => {
           jambes(q, c, c); for (const s of [-1, 1]) rond(q, s * .35, .16, .47, .13, .09, .05, f);
           buste(q, c);
-          q.tour([[1.84, .42, .38], [1.68, .6, .53], [1.52, .5, .45]], 14, f, L);
-          for (let i = 0; i < 6; i++) q.tube([[.3 + i * .045, 1.6 - i * .15, .5 + i * .035, .16, .35], [.345 + i * .045, 1.45 - i * .15, .535 + i * .035, .16, .35]], 8, i % 2 ? r : f);
+          /* ventre recousu */
+          q.tube([[0, 1.3, .545, .018], [0, .84, .585, .018]], 4, f);
+          for (const y of [1.2, 1.06, .92]) q.tube([[-.08, y + .02, .57, .016], [.08, y - .02, .57, .016]], 4, f);
+          /* écharpe : deux tours et deux pans rayés */
+          q.tour([[1.9, .42, .38], [1.76, .62, .55], [1.64, .56, .5]], 16, f, L);
+          q.tour([[1.72, .6, .53], [1.58, .66, .57], [1.46, .5, .45]], 16, r, L);
+          for (let i = 0; i < 6; i++) { const h = k => [.3 + k * .05, 1.56 - k * .15, .54 + k * .035]; q.tube([[...h(i), .17, .35], [...h(i + 1), .17, .35]], 8, i % 2 ? r : f); }
+          for (let i = 0; i < 6; i++) q.tube([[.24, 1.6 - i * .16, -.54 - i * .03, .16, .35], [.24, 1.44 - i * .16, -.57 - i * .03, .16, .35]], 8, i % 2 ? r : f);
         });
-        bras(S, f, c, { r: .22 });
-        for (const [os, s] of [[BRAS_G, -1], [BRAS_D, 1]]) S.surOs(os, q => { for (const k of [.3, .72]) rond(q, s * (.46 + .52 * k), 1.48 - .46 * k, .1 * k, .19, .08, .19, r); });
-        S.surOs(QUEUE, q => q.tube([[0, .86, -.48, .12], [.4, .7, -.86, .1], [.66, .96, -.9, .03]], 8, c, L));
+        /* grandes manches rayées, les petites pattes dépassent à peine */
+        for (const [os, s] of [[BRAS_G, -1], [BRAS_D, 1]]) S.surOs(os, q => {
+          const a = [s * .42, 1.52, 0, .17], b = [s * 1.04, .98, .1, .29], m = k => a.map((v, i) => v + (b[i] - v) * k);
+          for (let i = 0; i < 5; i++) q.tube([m(i / 5), m((i + 1) / 5)], 10, i % 2 ? r : f, L);
+          rond(q, s * 1.11, .9, .12, .18, .18, .18, c, 10);
+        });
+        S.surOs(QUEUE, q => { q.tube([[0, .86, -.48, .12], [.4, .7, -.86, .1], [.66, .96, -.9, .06]], 8, c, L); rond(q, .68, 1.0, -.9, .12, .12, .12, f); });
         S.surOs(TETE, q => {
           cadre(q, HY, F, () => tete(q, HY, F, c));
-          const n = 20, R = [[1.06, .5], [.86, .76], [.62, .93], [.38, 1.05]];
-          q.peau(R.map(([k, e]) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return [Math.sin(t) * e * F[0], HY + k * F[1], Math.cos(t) * e * F[2]]; })), f, { bouts: [0, 0], o: { lisse: 1 } });
-          q.tour([[HY + .46, 1.22, 1.06], [HY + .32, 1.2, 1.04]], n, r, L);
-          q.tube([[0, HY + .98, -.05, .62], [-.2, HY + 1.45, -.15, .4], [-.62, HY + 1.75, -.2, .22], [-1.15, HY + 1.62, -.1, .08]], 12, f, L);
-          rond(q, -1.2, HY + 1.56, -.08, .19, .19, .19, r, 12);
-          etoile(q, .42, HY + .78, .94, .2, CREME); etoile(q, -.5, HY + .62, .99, .11, CREME); etoile(q, -.18, HY + 1.38, .24, .13, CREME);
+          /* un tricot : il enveloppe le crâne ; son bord descend en courbe du front vers la nuque */
+          const n = 28, B = [[0, .5], [32, .47], [55, .3], [78, -.04], [105, -.34], [140, -.5], [180, -.54]];
+          const bord = t => { const d = Math.abs(((t * 180 / Math.PI + 540) % 360) - 180), k = B.findIndex(([x]) => x >= d) || 1, [x0, y0] = B[k - 1], [x1, y1] = B[k]; return y0 + (y1 - y0) * (d - x0) / (x1 - x0); };
+          /* le point du crâne à la hauteur k, gonflé de g */
+          const sur = (t, k, g) => { const p = PROFIL.findIndex(([y]) => y <= k) || 1, [y0, r0] = PROFIL[p - 1], [y1, r1] = PROFIL[p], e = r0 + (r1 - r0) * (y0 - k) / (y0 - y1); return [Math.sin(t) * e * (F[0] + g), HY + k * (F[1] + g), Math.cos(t) * e * (F[2] + g)]; };
+          const rang = (kf, g) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return sur(t, kf(bord(t)), g); });
+          q.peau([1, .8, .55, .28, 0].map(u => rang(b => b + (1 - b) * u, .09)), f, { bouts: [1, 0], o: { lisse: 1 } });
+          /* le revers côtelé, épais et souple */
+          const revers = [rang(b => b + .24, .1), rang(b => b + .2, .17), rang(b => b + .03, .18), rang(b => b - .03, .09)];
+          q.peau(revers, (i) => i % 2 ? r : nuance(r, .86), { bouts: [0, 0], o: { lisse: 1 } });
+          /* deux oreilles dans le bonnet, des anneaux à la gauche */
+          for (const s of [-1, 1]) q.tube([[s * .6, HY + .78, 0, .34, .6], [s * .86, HY + 1.2, -.02, .2, .55], [s * .98, HY + 1.4, -.02, .04, .5]], 10, f, L);
+          for (const [x, y] of [[-1.02, 1.16], [-1.06, .98]]) q.tube(Array.from({ length: 11 }, (_, i) => { const t = i / 10 * TAU; return [x + Math.cos(t) * .11, HY + y + Math.sin(t) * .11, .14, .025]; }), 5, CREME);
+          /* la longue pointe qui retombe */
+          q.tube([[.1, HY + .9, -.3, .5], [.5, HY + 1.18, -.62, .34], [1.12, HY + .9, -.82, .22], [1.44, HY + .26, -.74, .13], [1.5, HY - .2, -.62, .07]], 12, f, L);
+          rond(q, 1.51, HY - .34, -.6, .19, .19, .19, r, 12);
+          etoile(q, .46, HY + .74, .95, .2, CREME); etoile(q, -.56, HY + .66, .9, .12, CREME);
+          for (const [x, y, z, t] of [[-.5, .45, -1.02, .24], [.42, -.12, -1.1, .15], [-.2, -.42, -1.05, .1]]) etoile(q, x, HY + y, z, t, CREME);
         });
       },
       peint: ([c, f], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
-        const y = HY - .14; clos(P, -.48, y, .18); P.oeil(.48, y, .17, .2); P.joues(.74, y - .26);
+        const y = HY - .14; clos(P, -.46, y, .19); P.oeil(.46, y, .18, .21); P.joues(.72, y - .27);
         P.disque(0, HY - .48, .17, .13, "#7A2C48"); P.disque(0, HY - .55, .1, .06, "#F07C96");
         P.g.fillStyle = "#FFF"; for (const x of [-.09, .09]) { P.g.beginPath(); P.g.moveTo(P.X(x - .045), P.Y(HY - .38)); P.g.lineTo(P.X(x + .045), P.Y(HY - .38)); P.g.lineTo(P.X(x), P.Y(HY - .46)); P.g.fill(); }
-        P.trait(6, f, [-.75, y + .26], [-.5, y + .36], [-.26, y + .24]);
+        P.trait(6, f, [-.7, y + .25], [-.46, y + .33], [-.24, y + .22]);
       }) },
 
     astro: { nom: "Astro-chat", teintes: [["#9FE0D4", "#B79CF0", "#E8F4FA"], ["#F6B8D4", "#8FC8F4", "#FFF0F6"], ["#C8D2F8", "#F4C860", "#F2F0FF"]],
@@ -121,7 +145,8 @@ window.ChibiMascottes = (() => {
         S.surOs(CORPS, q => {
           jambes(q, c, c);
           q.tour([[1.72, .34, .3], [1.3, .56, .48], [.82, .7, .6]], 14, h, { bouts: [1, 0], o: { lisse: 1 } }); buste(q, c, .92);
-          etoile(q, 0, 1.2, .62, .19, a);
+          etoile(q, 0, 1.2, .62, .19, a); etoile(q, 0, 1.22, -.6, .15, a);
+          for (const y of [.86]) q.tube(Array.from({ length: 19 }, (_, i) => { const t = i / 18 * TAU; return [Math.sin(t) * .69, y, Math.cos(t) * .59, .04]; }), 5, a, L);
           /* le petit compagnon et sa laisse */
           q.tube([[-1.12, .92, .16, .014], [-1.5, .55, .55, .014], [-1.88, .56, .38, .014]], 4, a);
           rond(q, -1.9, .42, .3, .36, .27, .3, h, 12);
@@ -196,6 +221,7 @@ window.ChibiMascottes = (() => {
           q.peau([...P].reverse().slice(0, 3).map(l => l.map(p => [p[0] * .97, p[1], p[2] * .97])), nuance(c, .7), { bouts: [0, 0] });
           for (const s of [-1, 1]) q.plaque([[0, 3.72, .06], [s * .52, 4.02, .02], [s * .56, 3.6, .1]], a);
           rond(q, 0, 3.72, .1, .13, .12, .1, a);
+          q.boite(.66, 1.92, .92, .34, .3, .05, b, { uni: 1 }); for (const [x, y] of [[.53, 2.04], [.79, 2.04], [.53, 1.8], [.79, 1.8]]) rond(q, x, y, .955, .03, .03, .02, c, 6);
         });
         S.surOs(BRAS_G, q => rond(q, -1.24, 1.9, .3, .2, .17, .18, c)); S.surOs(BRAS_D, q => rond(q, 1.24, 1.9, .3, .2, .17, .18, c));
       },
@@ -219,6 +245,8 @@ window.ChibiMascottes = (() => {
           q.boite(0, HY + .12, .73, 2.06, 1.56, .1, nuance(c, .72), { uni: 1 });
           poser(q, .9, HY - .54, HY + .78, .5, () => q.quad([-.9, HY - .54, .8], [.9, HY - .54, .8], [.9, HY + .78, .8], [-.9, HY + .78, .8], "#BDE8C0", { uni: 1 }));
           for (const [x, col] of [[.3, a], [.6, CREME], [.9, h]]) rond(q, x, HY - .86, .76, .09, .09, .06, col);
+          for (let i = 0; i < 3; i++) q.boite(-.86 + i * .16, HY - .86, .75, .07, .18, .03, nuance(c, .68), { uni: 1 });
+          for (const s of [-1, 1]) for (let i = 0; i < 4; i++) q.boite(s * 1.26, HY + .36 - i * .2, .2, .08, .07, .56, nuance(c, .68), { uni: 1 });
           for (const s of [-1, 1]) { q.tube([[s * .2, HY + 1.05, 0, .03], [s * .62, HY + 1.66, -.05, .025]], 5, nuance(c, .6)); rond(q, s * .64, HY + 1.7, -.05, .11, .11, .11, a); }
         });
       },
@@ -238,6 +266,8 @@ window.ChibiMascottes = (() => {
           poser(q, 1.4, .8, 3.2, .5, () => q.tour([[3.86, .06, .06], [3.76, .46, .44], [3.46, .68, .65], [3.1, .72, .69], [2.72, .86, .82], [2.3, 1.2, 1.12], [1.8, 1.36, 1.27], [1.34, 1.2, 1.12], [1.02, .8, .76], [.9, .08, .08]], 20, c, { bouts: [1, 1], o: { lisse: 1 } }));
           q.tube([[0, 3.8, 0, .09], [.04, 4.1, -.02, .075], [.16, 4.32, -.04, .06]], 7, bois, L);
           q.tube([[.06, 4.02, 0, .03, .3], [.42, 4.28, .02, .26, .2], [.82, 4.34, .02, .18, .2], [1.04, 4.28, .02, .008]], 8, "#6FB048", L);
+          q.tube([[-.04, 4.06, 0, .02, .3], [-.32, 4.22, .02, .15, .2], [-.6, 4.18, .02, .008]], 8, "#8CC860", L);
+          rond(q, -.5, 2.34, .99, .1, .17, .03, nuance(c, 1.25), 8);
           /* le ver coiffé d'un petit bonnet à hélice */
           q.tube([[-1.02, 2.3, .2, .17], [-1.46, 2.48, .3, .17], [-1.56, 2.86, .34, .165], [-1.54, 3.16, .38, .16]], 10, ver, L);
           rond(q, -1.54, 3.18, .38, .19, .18, .19, ver, 12);
@@ -285,32 +315,45 @@ window.ChibiMascottes = (() => {
         P.bouche(HY - .52, .8); P.joues(.72, HY - .42);
       }) },
 
-    epine: { nom: "Petite épine", teintes: [["#2E2A44", "#E8E4F8", "#7C6CF0"], ["#3C2436", "#FFE4EC", "#F0608C"], ["#17404A", "#DFFAF0", "#48D4C0"]],
+    epine: { nom: "Petite épine", teintes: [["#4A4278", "#F4F0FF", "#9C86FF"], ["#6A3452", "#FFF0F4", "#FF7AA4"], ["#24606A", "#F0FFF8", "#5CE4C8"]],
       assis: 1,
       bati(S, [c, h, a]) {
-        const F = [1.06, .9, .94], HY = 2.04;
+        const F = [1.18, .98, 1.02], HY = 2.1, ventre = nuance(c, 1.32);
         S.surOs(CORPS, q => {
-          q.tour([[1.3, .24, .22], [1.04, .36, .32], [.62, .42, .36], [.34, .36, .32]], 12, c, { bouts: [1, 1], o: { lisse: 1 } });
+          q.tour([[1.34, .26, .24], [1.06, .42, .37], [.64, .52, .45], [.34, .44, .4]], 14, c, { bouts: [1, 1], o: { lisse: 1 } });
+          rond(q, 0, .76, .26, .34, .42, .24, ventre, 12);
+          etoile(q, 0, .94, .54, .17, a, 4);
           /* assis : les jambes partent vers l'avant, les semelles face à nous */
-          for (const s of [-1, 1]) { q.tube([[s * .24, .36, .1, .15], [s * .5, .24, .66, .13], [s * .68, .22, 1.06, .12]], 8, c, L); rond(q, s * .72, .34, 1.18, .19, .3, .19, c, 12); rond(q, s * .72, .34, 1.355, .1, .17, .04, a); }
-        });
-        for (const [os, s] of [[BRAS_G, -1], [BRAS_D, 1]]) S.surOs(os, q => { q.tube([[s * .32, 1.14, 0, .11], [s * .7, .74, .08, .1], [s * .94, .24, .2, .1]], 8, c, L); rond(q, s * .98, .16, .24, .17, .13, .2, c); });
-        S.surOs(QUEUE, q => { q.tube([[0, .4, -.34, .07], [.7, .2, -.7, .06], [1.24, .62, -.6, .04]], 6, c, L); etoile(q, 1.3, .76, -.58, .22, a, 4); });
-        S.surOs(TETE, q => {
-          cadre(q, HY, F, () => tete(q, HY, F, c));
-          for (const [deg, long, r] of [[-108, .9, .3], [-72, 1.1, .34], [-34, 1.02, .34], [30, 1.16, .34], [70, .96, .32], [104, .8, .28]]) {
-            const t = deg * Math.PI / 180, d = [Math.sin(t), Math.cos(t)], b = [d[0] * F[0] * .78, HY + d[1] * F[1] * .78];
-            q.tube([[b[0], b[1], -.08, r, .6], [b[0] + d[0] * long, b[1] + d[1] * long, -.14, .006]], 7, c);
+          for (const s of [-1, 1]) {
+            q.tube([[s * .28, .4, .12, .2], [s * .52, .32, .5, .18], [s * .68, .34, .78, .2]], 10, c, L);
+            rond(q, s * .72, .42, .9, .27, .36, .24, c, 12); rond(q, s * .72, .36, 1.12, .15, .17, .05, a);
+            for (const k of [-1, 0, 1]) rond(q, s * .72 + k * .14, .62 - Math.abs(k) * .05, 1.08, .06, .065, .04, a, 8);
           }
+          for (const [y, z] of [[1.06, -.4], [.72, -.48]]) q.tube([[0, y, z + .1, .16, .5], [0, y + .14, z - .3, .006]], 6, a);
+        });
+        for (const [os, s] of [[BRAS_G, -1], [BRAS_D, 1]]) S.surOs(os, q => { q.tube([[s * .36, 1.18, 0, .14], [s * .76, .8, .1, .13], [s * .98, .34, .24, .15]], 10, c, L); rond(q, s * 1.02, .22, .28, .23, .2, .26, c, 12); rond(q, s * 1.03, .2, .52, .11, .1, .05, a); });
+        S.surOs(QUEUE, q => { q.tube([[0, .42, -.36, .11], [.7, .22, -.72, .09], [1.24, .6, -.62, .055]], 8, c, L); etoile(q, 1.32, .8, -.6, .3, a, 4); });
+        S.surOs(TETE, q => {
+          cadre(q, HY, F, () => tete(q, HY, F, c, 22));
+          /* des pics à deux tons : le bout prend la couleur vive */
+          const pic = (b, p, r) => { const m = b.map((v, i) => v + (p[i] - v) * .62); q.tube([[...b, r, .65], [...m, r * .4, .65]], 8, c); q.tube([[...m, r * .4, .65], [...p, .006]], 8, a); };
+          for (const [deg, long, r] of [[-104, .86, .32], [-68, 1.02, .38], [-30, .98, .38], [26, 1.08, .38], [66, .94, .36], [102, .78, .3]]) {
+            const t = deg * Math.PI / 180, d = [Math.sin(t), Math.cos(t)], b = [d[0] * F[0] * .76, HY + d[1] * F[1] * .76, -.08];
+            pic(b, [b[0] + d[0] * long, b[1] + d[1] * long, -.14], r);
+          }
+          for (const [y, long, r] of [[.72, .66, .3], [.18, .74, .32], [-.38, .52, .26]]) { const z = -F[2] * Math.sqrt(1 - y * y) * .8, b = [0, HY + y * F[1], z]; pic(b, [0, b[1] + y * long * .6 + .12, z - long], r); }
         });
       },
       peint: ([c, h, a], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
         for (const s of [-1, 1]) {
-          const x = s * .44, y = HY - .16;
-          P.disque(x, y, .27, .23, h); P.disque(x - s * .03, y - .02, .16, .18, a); P.disque(x - s * .03, y - .03, .08, .1, "#120C20"); P.disque(x - .09, y + .06, .05, .05, "#FFF");
-          P.g.globalCompositeOperation = "destination-out"; P.g.beginPath(); P.g.moveTo(P.X(x - .34), P.Y(y + .3)); P.g.lineTo(P.X(x + .34), P.Y(y + .3)); P.g.lineTo(P.X(x + .34), P.Y(y + .08 + s * .09)); P.g.lineTo(P.X(x - .34), P.Y(y + .08 - s * .09)); P.g.fill(); P.g.globalCompositeOperation = "source-over";
+          const x = s * .48, y = HY - .14;
+          P.disque(x, y, .32, .29, h); P.disque(x - s * .03, y - .03, .21, .23, a); P.disque(x - s * .03, y - .04, .1, .13, "#160E2A"); P.disque(x - .1, y + .07, .075, .075, "#FFF"); P.disque(x + .07, y - .13, .032, .032, "#FFF");
+          P.g.globalCompositeOperation = "destination-out"; P.g.beginPath(); P.g.moveTo(P.X(x - .4), P.Y(y + .36)); P.g.lineTo(P.X(x + .4), P.Y(y + .36)); P.g.lineTo(P.X(x + .4), P.Y(y + .17 + s * .06)); P.g.lineTo(P.X(x - .4), P.Y(y + .17 - s * .06)); P.g.fill(); P.g.globalCompositeOperation = "source-over";
+          P.trait(11, h, [x - .3, y + .17 - s * .045], [x + .3, y + .17 + s * .045]);
+          P.disque(s * .78, y - .36, .15, .075, a);
         }
-        P.trait(8, h, [-.09, HY - .58], [0, HY - .53], [.09, HY - .58]);
+        P.trait(10, h, [-.13, HY - .6], [0, HY - .5], [.13, HY - .6]);
+        P.g.fillStyle = h; P.g.beginPath(); P.g.moveTo(P.X(.02), P.Y(HY - .555)); P.g.lineTo(P.X(.11), P.Y(HY - .58)); P.g.lineTo(P.X(.065), P.Y(HY - .68)); P.g.fill();
       }) },
   };
   const LISTE = Object.entries(MODELES).map(([type, m]) => ({ type, nom: m.nom, teintes: m.teintes }));
