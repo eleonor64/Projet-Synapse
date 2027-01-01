@@ -23,6 +23,9 @@ window.ChibiAnim = (() => {
     joue: { nom: "Joue assis", duree: 1.6, f: u => { const s = Math.sin(u * TAU * 4), l = Math.sin(u * TAU); return { haut: -1.36, torse: [.08, 0, 0], tete: [.05 + l * .03, l * .14, 0], bras: [[.12, .9 + s * .05, .7 + s * .12], [.12, .9 - s * .05, .7 - s * .12]], jambes: [[1.28, 0], [1.28, 0]] }; } },
     balaie: { nom: "Balaie", duree: 1.4, f: u => { const s = Math.sin(u * TAU); return { torse: [.2, s * .3, 0], tete: [.12, -s * .12, 0], bras: [[-.08, .65 + s * .25, .45], [-.16, .75 - s * .2, .6]], jambes: [[-.06, 0], [.1, 0]] }; } },
     porte: { nom: "Porte un colis", duree: 1, f: u => { const s = Math.sin(u * TAU), c = Math.abs(Math.cos(u * TAU)); return { haut: c * .05 - .03, torse: [-.08, s * .05, 0], tete: [0, -s * .04, 0], bras: [[.02, 1.15, .35], [.02, 1.15, .35]], jambes: [[-s * .36, Math.max(0, Math.cos(u * TAU)) * .09], [s * .36, Math.max(0, -Math.cos(u * TAU)) * .09]] }; } },
+    /* les gestes du facteur */
+    pedale: { nom: "Pédale", duree: .9, f: u => { const s = Math.sin(u * TAU), c = Math.cos(u * TAU); return { haut: -.46 + Math.abs(c) * .03, torse: [.2, s * .04, 0], tete: [-.2, 0, s * .02], bras: [[.14, 1.15, .12], [.14, 1.15, .12]], jambes: [[.98 + s * .24, Math.max(0, c) * .08], [.98 - s * .24, Math.max(0, -c) * .08]] }; } },
+    depose: { nom: "Dépose le colis", duree: 2, f: u => { const k = entre(u, .05, .45) - entre(u, .6, .95); return { haut: -k * .34, torse: [k * .72, 0, 0], tete: [-k * .4, 0, 0], bras: [[.04, 1.15 - k * .3, .3], [.04, 1.15 - k * .3, .3]] }; } },
     frappe: { nom: "Coup de batte", duree: 1.3, f: u => { const arme = entre(u, 0, .35) - entre(u, .42, .52), coup = entre(u, .42, .52) - entre(u, .72, 1); return { torse: [coup * .18, arme * -.55 + coup * .6, 0], tete: [coup * .06, arme * .3 - coup * .25, 0], bras: [[.35 + arme * .9, arme * 1.9 + coup * 1.25, .9 - coup * .7 + arme * .4], [.2, coup * .5, .4]], jambes: [[coup * .22, 0], [-coup * .18, 0]] }; } },
     colere: { nom: "S'énerve", duree: 1, f: u => { const s = Math.sin(u * TAU * 3), c = Math.abs(s); return { haut: c * .06, torse: [.1, 0, s * .03], tete: [.08, s * .18, 0], bras: [[.5, .55 + s * .25, 1.9], [.5, .55 - s * .25, 1.9]] }; } },
   };
@@ -66,12 +69,13 @@ window.ChibiAnim = (() => {
     fig.sculpture.jambe = poids(fig);
     const decor = cfg.role && window.ChibiRoles ? ChibiRoles.equipe(fig, cfg) : false;
     if (cfg.role) fig.doux = true;
-    const posee = t => { const { D } = mouvement(base, fig.corps, nom, t, cfg.objet), os = []; for (const [, k] of OS) os[k] = M.mul(D[k], base[k === JAMBE_D || k === JAMBE_G ? RACINE : k]); if (decor) os[9] = M.id(); return os; };
+    const posee = (t, n = nom) => { const { D } = mouvement(base, fig.corps, n, t, cfg.objet), os = []; for (const [, k] of OS) os[k] = M.mul(D[k], base[k === JAMBE_D || k === JAMBE_G ? RACINE : k]); if (decor) os[9] = M.id(); return os; };
     fig.anime = t => {
       const v = t % LISTE[nom].duree / LISTE[nom].duree;
       const expr = nom === "joie" && v > .2 && v < .85 ? "joyeux" : nom === "colere" ? "fache" : (t + 1.3) % 3.6 < .13 ? "cligne" : cfg.expr || "blase";
       return { os: posee(t), saut: nom === "joie" && v > .22 && v < .72 ? Math.sin((v - .22) / .5 * Math.PI) : 0, expr };
     };
+    fig.posee = posee;   // pour les scènes qui enchaînent plusieurs gestes
     return fig;
   }
 
