@@ -425,11 +425,25 @@ window.ChibiPieces = (() => {
     }
     q.grain = 1;
   }
+  /* Assise, chaque jambe est ajustée à la hanche pour que sa chaussure touche le sol, quels que soient la chaussure
+     et le gabarit : on la monte, on mesure le point le plus bas, on la refait un peu plus haut ou plus bas. */
   function jambes(q, cfg, pose, H) {
-    const C = cfg.carrure || 1;
+    const sol = 1.8 + H - (pose.hanche ?? .6), tables = [q.pos, q.col, q.uv, q.os, q.nor];
     for (const s of [-1, 1]) {
+      const tailles = tables.map(t => t.length), appuis = (q.appuis ||= []).length;
+      for (let essai = 0, corr = 0; ; essai++) {
+        const ecartSol = jambe(q, cfg, pose, H, s, corr) - sol;
+        if (!pose.assis || essai === 4 || Math.abs(ecartSol) < .012) break;
+        corr -= ecartSol / 1.6;
+        tables.forEach((t, i) => t.length = tailles[i]); q.appuis.length = appuis;
+      }
+    }
+  }
+  /* monte une jambe et rend la hauteur du dessous de sa chaussure */
+  function jambe(q, cfg, pose, H, s, corr) {
+    const C = cfg.carrure || 1;
       /* [écart, avancée, pointe du pied, ouverture de hanche] */
-      const [ecart = 0, avance = 0, pied = 0, ouvre = 0, pli = 0] = pose.jambes?.[s < 0 ? 0 : 1] || [], hanche = [s * .22, 1.8 + H, 0], avant0 = q.mat;
+      const [ecart = 0, depart = 0, pied = 0, ouvre = 0, pli = 0] = pose.jambes?.[s < 0 ? 0 : 1] || [], avance = depart + corr, hanche = [s * .22, 1.8 + H, 0], avant0 = q.mat;
       const hanches = M.chaine(M.t(...hanche), M.ry(s * ouvre), M.rz(s * (pose.assis || pose.bas > 0 || ecart < 0 ? ecart * .35 : ecart * .3)), M.rx(-avance), M.t(-hanche[0], -hanche[1], 0));
       const h = pose.levee === s ? .3 : 0, av = h ? .28 : 0;
       /* la jambe s'évase vers le bas : on écarte tout ce qui l'habille de son axe, sans toucher à la chaussure.
@@ -472,9 +486,12 @@ window.ChibiPieces = (() => {
       q.plie = large;
       q.plie = p => M.point(hanches, pose_pied(p));
       (q.appuis ||= []).push(q.plie([s * axe(.22), .22 + h, av]));
+      const avantPied = q.pos.length;
       q.dans(M.chaine(M.t(s * (axe(.22) + .012), h, av), M.ry(s * (.11 + pied)), cfg.chaussure ? M.s(1.25 * (pose.pieds || 1), 1.14 * (pose.pieds || 1), 1.22 * (pose.pieds || 1)) : M.s(1.02 * (pose.pieds || 1), 1.01 * (pose.pieds || 1), 1.04 * (pose.pieds || 1))), b => (cfg.chaussure ? soulier : chaussure)(b, cfg, s));
       q.mat = avant0; q.plie = null;
-    }
+      let bas = Infinity;
+      for (let i = avantPied + 1; i < q.pos.length; i += 3) bas = Math.min(bas, q.pos[i]);
+      return bas;
   }
 
   /* ═══ Mannequin : un tronc lisse, sans détail, aux vraies épaules ═══
@@ -1942,6 +1959,14 @@ window.ChibiPieces = (() => {
     const pose0 = M.chaine(M.s(taille, taille, taille), M.ry(P.tourne || 0), M.t(0, -assis, P.assis ? -.8 : 0));
     const appuis = (piedsPoses.length ? piedsPoses : [[-.4, 0, 0], [.4, 0, 0]]).map(p => { const r = M.point(pose0, p); return [r[0], r[2]]; });
     const bassin = M.point(pose0, [0, 1.8 + HC, 0]);
+    if (P.assis) {   /* la tête penche : on relève, dans son repère, ce qui passerait encore sous le sol */
+      const m = anime(0).os[TETE];
+      for (let i = 0; i < S.os.length; i++) {
+        if (S.os[i] !== TETE) continue;
+        const y = m[1] * S.pos[i * 3] + m[5] * S.pos[i * 3 + 1] + m[9] * S.pos[i * 3 + 2] + m[13];
+        if (y < .01) { const k = (.01 - y) / (m[1] * m[1] + m[5] * m[5] + m[9] * m[9]); S.pos[i * 3] += k * m[1]; S.pos[i * 3 + 1] += k * m[5]; S.pos[i * 3 + 2] += k * m[9]; }
+      }
+    }
     return { cfg, sculpture: S, anime, visage: e => peindre(e, cfg), pieds: appuis.flat(), assise: [bassin[0], bassin[2], P.assis ? 1 : 0] };
   }
 
