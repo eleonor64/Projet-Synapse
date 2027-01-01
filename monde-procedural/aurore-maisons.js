@@ -245,10 +245,21 @@
     if (!m._sansMotte) paves(m, grand ? 2.25 : 1.85, 1.65);
     m.peint(nuance(st.pierre, .84), "blocs", { e: 2 }).boite(0, -.2, 0, w + .12, .34, d + .12);
     m.plancher = .72;
-    m.peint(mur, st.tex || "crepi", { e: 1.15 }).boite(0, .14, 0, w, h, d);
+    m.peint(mur, { coiffeur: "crepi", vetements: "planches", meubles: "moellons" }[metier], { e: 1.15 }).boite(0, .14, 0, w, h, d);
     m.plancher = 0;
     m.peint(bois, "bois", { e: 2 }); [-1, 1].forEach(a => [-1, 1].forEach(b => m.boite(a * w / 2, .14, b * z, .1, h, .1))); m.boite(0, .14 + h - .06, 0, w + .08, .09, d + .08).boite(0, 1.1, 0, w + .05, .08, d + .05);
-    Maisons.toit(m, st, r, { y: .14 + h, w, d, h: grand ? .78 : .66, col: toit, bois, pignon: mur, ov: .22 });
+    /* pas de toit à deux pentes : une terrasse, une corniche, et un fronton qui porte l'enseigne — on reconnaît un commerce de loin */
+    const H = .14 + h, clair = "#F8F0E0";
+    m.peint(clair, "crepi", { e: 2 }).boite(0, H, 0, w + .14, .07, d + .14);
+    m.peint(toit, "uni").boite(0, H + .07, 0, w + .24, .08, d + .24);
+    m.peint(nuance(toit, .66), "uni").boite(0, H + .15, 0, w - .06, .015, d - .06);
+    m.peint(toit, "uni"); [-1, 1].forEach(a => { m.boite(a * w / 2, H + .15, 0, .1, .14, d); m.peint(clair, "uni").boite(a * w / 2, H + .29, 0, .14, .04, d + .04); m.peint(toit, "uni"); }); m.boite(0, H + .15, -z, w, .14, .1);
+    /* le devant : des tuiles en écaille sur une petite pente */
+    for (let i = 0; i < 2; i++) { const n = Math.round((w + .3) / .18), l = (w + .3) / n; for (let j = 0; j < n; j++) m.peint(nuance(toit, .9 + r() * .22), "uni", { net: 1 }).dans({ x: -(w + .3) / 2 + (j + .5) * l + (i ? l / 2 : 0), y: H + .14 - i * .085, z: z + .08 + i * .075, rx: .85 }, q => { if (i && j === n - 1) return; q.boite(0, -.012, -.04, l - .014, .024, .09).tour([[l / 2 - .007, -.012], [l / 2 - .007, .012]], 10); }); }
+    const R = grand ? .6 : .5, arc = (R_, y0) => Array.from({ length: 13 }, (_, i) => [Math.cos(i / 12 * Math.PI) * R_, y0 + Math.sin(i / 12 * Math.PI) * R_ * .92]);
+    m.peint(toit, "uni").plaque(arc(R + .07, H + .18), z - .2, z - .06);
+    m.peint(mur, "crepi", { e: 1.6 }).plaque(arc(R - .02, H + .2), z - .075, z - .045);
+    m.peint("#F8D878", "lueur"); for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI; m.boule(Math.cos(a) * (R + .02), H + .19 + Math.sin(a) * (R + .02) * .92, z - .035, .03, .03, .03, 7); }
     /* la porte d'un côté, la vitrine éclairée de l'autre */
     const px = -w / 2 + .38, vx = .3, vw = w - .95;
     Maisons.porte(m, st, px, .08, z, { bois, volet: c });
@@ -262,7 +273,8 @@
     /* l'enseigne : un grand panneau rond au-dessus de l'auvent, et son double en potence */
     const embleme = metier === "coiffeur" ? ciseaux : metier === "vetements" ? tshirt : picto_chaise;
     const panneau = (q, k) => { q.peint(bois, "bois", { e: 2 }).dans({ rx: Math.PI / 2 }, v => v.tour([[.22 * k, -.025], [.22 * k, .025]], 16)); q.peint("#F8F0E0", "uni").dans({ z: .03, rx: Math.PI / 2 }, v => v.tour([[.18 * k, -.008], [.18 * k, .008]], 16)); q.dans({ z: .055, s: k * .95 }, v => embleme(v, metier === "coiffeur" ? "#55505C" : c)); };
-    m.dans({ x: 0, y: 1.52, z: z + .06 }, q => panneau(q, 1.15));
+    m.dans({ x: 0, y: H + .18 + R * .43, z: z - .02 }, q => panneau(q, grand ? 2 : 1.65));
+    Maisons.fenetre(m, st, 0, 1.52, z, 0, { w: .2, h: .28, bois, fleur: pick(r, st.fleur) });
     barre(m.peint("#55505C", "metal"), [w / 2, 1.5, z], [w / 2, 1.5, z + .42], .016);
     m.dans({ x: w / 2, y: 1.26, z: z + .3, ry: Math.PI / 2 }, q => panneau(q, .85));
 
