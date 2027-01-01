@@ -87,10 +87,12 @@ globalThis.ChibiMix = (() => {
       cfg.genre = "homme";
       cfg.hair = poids([["court", 12], ["pics", 8], ["rideau", 9], ["bouclettes", 8], ["chignon", 6], ["vanilles", 8], ["locks", 10], ["mediterraneen", 8], ["iroquois", 5], ["wolf", 10], ["afro", 8], ["nattes_collees", 6], ["mulet", 5], ["rase", 5], ["carre", 3], ["ebouriffe", 3]]);
       if (["robe", "crop"].includes(cfg.top)) { cfg.top = poids([["tshirt", 65], ["hoodie", 35]]); delete cfg.sansManches; }
-      if (["jupe", "volants", "longue", "evase"].includes(cfg.bottom)) cfg.bottom = poids([["short", 20], ["bermuda", 40], ["cargo", 25], ["large", 15]]);
+      if (["jupe", "volants", "longue", "evase"].includes(cfg.bottom)) cfg.bottom = poids([["short", 20], ["bermuda", 30], ["cargo", 20], ["large", 12], ["baggy", 30]]);
       delete cfg.boucle; delete cfg.cuissardes;
       if (cfg.chaussure === "babies") cfg.chaussure = "bottine";
     }
+    if (["large", "cargo"].includes(cfg.bottom) && r() < .4) cfg.bottom = "baggy";
+    else if (cfg.bottom === "short" && cfg.genre !== "homme" && !cfg.cuissardes && !cfg.botte && !cfg.bas && r() < .12) cfg.bottom = "baggy";
     if (r() < .4) cfg.bouche = un(["trait", "petite", "sourire", "rire", "chat", "langue", "moue", "o", "vague", "croc"]);
     const pantalon = cfg.bottom === "large" || cfg.bottom === "evase";
     /* jambes : chaussette en accordéon le plus souvent, sinon bottes ou bas (le pantalon large couvre tout) */
