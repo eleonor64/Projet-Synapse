@@ -79,4 +79,3 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Jambes élargies vers le bas à sa demande.
 - Audit des bugs graphiques : corrigés (cheveux et chapeaux, nuques, short et jupe assis, bassin au sol, sacs sanglés, planche, objets d’aplomb, ombres sous les pieds, bras levés et croisés).
 - À faire ensuite : un second modèle plus adulte, d’après les proportions ado/adulte des modèles récents de Genshin.
-- Second modèle « adulte » (option Âge) : mêmes pièces, jambes ×1,45 au-dessus de la chaussure, torse et bras allongés, tête à environ 76 %, chaussures plus petites. La recherche sur Genshin n’a donné aucune mesure fiable : les valeurs sont un choix, à ajuster selon le retour de l’utilisateur.
