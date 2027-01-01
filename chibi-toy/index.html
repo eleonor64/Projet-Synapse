@@ -155,6 +155,7 @@
 <script src="moteur.js?v=89"></script>
 <script src="blender/chaussure.js?v=89"></script>
 <script src="pieces.js?v=89"></script>
+<script src="mix.js?v=1"></script>
 <script>
 (() => {
   const { PRESETS, OPTIONS, randomConfig } = ChibiPieces;
@@ -231,6 +232,16 @@
   function renderControls() {
     controls.innerHTML = "";
 
+    /* la graine : la retaper redonne exactement la même figurine */
+    const sG = document.createElement("div"); sG.className = "sec";
+    sG.innerHTML = "<h2>Graine</h2><div class='chips'><input id='graine' size='10' aria-label='Graine'><button class='chip'>Tirer</button></div>";
+    const champ = sG.querySelector("input");
+    champ.value = cur.graine || "";
+    const tirer = () => { cur = ChibiMix.tirage(champ.value.trim() || ChibiMix.nouvelleGraine()); studioApp.setConfig(cur); renderControls(); };
+    sG.querySelector("button").onclick = tirer;
+    champ.onkeydown = e => { if (e.key === "Enter") tirer(); };
+    controls.appendChild(sG);
+
     const sPre = document.createElement("div"); sPre.className = "sec";
     sPre.innerHTML = `<h2>Presets (${PRESETS.length} figurines)</h2><div class='chips'></div>`;
     PRESETS.forEach(p => {
@@ -275,7 +286,7 @@
 
   btnGal.onclick = () => setMode("gal");
   btnStu.onclick = () => openStudio();
-  btnRnd.onclick = () => { cur = randomConfig(); openStudio(); };
+  btnRnd.onclick = () => { cur = ChibiMix.tirage(ChibiMix.nouvelleGraine()); openStudio(); toast(cur.nom); };
   btnCrt.onclick = () => { crt = !crt; localStorage.setItem("synapse-crt", crt ? "1" : "0"); applyCrt(); };
   btnSpin.onclick = () => {
     spinning = !spinning;
@@ -315,7 +326,8 @@
   });
 
   applyCrt();
-  if (params.get("view") === "studio") openStudio();
+  if (params.has("graine")) cur = ChibiMix.tirage(params.get("graine"));
+  if (params.get("view") === "studio" || params.has("graine")) openStudio();
 })();
 </script>
 </body>

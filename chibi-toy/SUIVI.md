@@ -28,3 +28,8 @@ Ordre donné par l’utilisateur : (1) les 6 de la vidéo à 97/100 ; (2) les 6 
 
 - Juge strict, tour 0 : 47,5/100 (lapin 48, chat 51, béret 44, ours 50, pompon 48, champi 44).
 - Tour 1 : ses 12 corrections appliquées (chaussettes, lacets, talon, yeux, frange, matière, chapeaux, moufles, tresses).
+
+## Demande ajoutée
+Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scratchpad/bpylib) et un mix à graine cohérent.
+- Graine : fait (chibi-toy/mix.js, bouton Aléatoire, champ Graine, ?graine=123).
+- Reste : nouveaux vêtements.
