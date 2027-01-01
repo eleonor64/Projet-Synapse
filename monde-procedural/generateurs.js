@@ -1124,7 +1124,8 @@ window.MondeGenerateurs = (() => {
     m._sansMotte = !!opts.sansMotte;
     if (opts.parties) m.parties = [];   // pièces séparées : animées dans le studio, nœuds dans l'export .glb
     const cat = Object.keys(CATALOG).find(k => CATALOG[k].items.includes(item));
-    if (window.Variations && cat) m.variante = Variations.construit(m, item, cat, seed);
+    if (item.fn.reglages) item.fn(m, seed, opts.reglages);   // modules réglables : pas de variation, les raccords restent justes
+    else if (window.Variations && cat) m.variante = Variations.construit(m, item, cat, seed);
     else item.fn(m, seed);
     m.fini();
     (m.parties || []).forEach(p => p.m.fini());

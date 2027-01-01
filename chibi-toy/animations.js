@@ -19,6 +19,12 @@ window.ChibiAnim = (() => {
       return { haut: saut * .55 - plie * .1 - choc * .09, torse: [(plie + choc) * .16, 0, 0], tete: [-saut * .2 + plie * .1, 0, 0], bras: [[1.85 * bras, .45 * bras, .45 * bras], [1.85 * bras, .45 * bras, .45 * bras]], jambes: [[saut * .18, saut * .14], [-saut * .18, saut * .14]] }; } },
     danse: { nom: "Danse", duree: 2, f: u => { const s = Math.sin(u * TAU * 2), d = Math.sin(u * TAU); return { haut: Math.abs(Math.cos(u * TAU * 2)) * .1 - .05, penche: d * .09, torse: [0, d * .35, -d * .08], tete: [0, -d * .2, s * .14], bras: [[.9 + s * .8, .4, .7], [.9 - s * .8, .4, .7]], jambes: [[0, Math.max(0, s) * .16], [0, Math.max(0, -s) * .16]] }; } },
     oui: { nom: "Dit oui", duree: 1.6, f: u => { const k = entre(u, .05, .15) - entre(u, .7, .85); return { tete: [Math.abs(Math.sin(u * TAU * 2.5)) * .28 * k, 0, 0], torse: [.03 * k, 0, 0] }; } },
+    /* les gestes du cybercafé */
+    joue: { nom: "Joue assis", duree: 1.6, f: u => { const s = Math.sin(u * TAU * 4), l = Math.sin(u * TAU); return { haut: -1.36, torse: [.08, 0, 0], tete: [.05 + l * .03, l * .14, 0], bras: [[.12, .9 + s * .05, .7 + s * .12], [.12, .9 - s * .05, .7 - s * .12]], jambes: [[1.28, 0], [1.28, 0]] }; } },
+    balaie: { nom: "Balaie", duree: 1.4, f: u => { const s = Math.sin(u * TAU); return { torse: [.2, s * .3, 0], tete: [.12, -s * .12, 0], bras: [[-.08, .65 + s * .25, .45], [-.16, .75 - s * .2, .6]], jambes: [[-.06, 0], [.1, 0]] }; } },
+    porte: { nom: "Porte un colis", duree: 1, f: u => { const s = Math.sin(u * TAU), c = Math.abs(Math.cos(u * TAU)); return { haut: c * .05 - .03, torse: [-.08, s * .05, 0], tete: [0, -s * .04, 0], bras: [[.02, 1.15, .35], [.02, 1.15, .35]], jambes: [[-s * .36, Math.max(0, Math.cos(u * TAU)) * .09], [s * .36, Math.max(0, -Math.cos(u * TAU)) * .09]] }; } },
+    frappe: { nom: "Coup de batte", duree: 1.3, f: u => { const arme = entre(u, 0, .35) - entre(u, .42, .52), coup = entre(u, .42, .52) - entre(u, .72, 1); return { torse: [coup * .18, arme * -.55 + coup * .6, 0], tete: [coup * .06, arme * .3 - coup * .25, 0], bras: [[.35 + arme * .9, arme * 1.9 + coup * 1.25, .9 - coup * .7 + arme * .4], [.2, coup * .5, .4]], jambes: [[coup * .22, 0], [-coup * .18, 0]] }; } },
+    colere: { nom: "S'énerve", duree: 1, f: u => { const s = Math.sin(u * TAU * 3), c = Math.abs(s); return { haut: c * .06, torse: [.1, 0, s * .03], tete: [.08, s * .18, 0], bras: [[.5, .55 + s * .25, 1.9], [.5, .55 - s * .25, 1.9]] }; } },
   };
 
   /* la part de chaque sommet des jambes qui suit la jambe droite ou gauche : douce à la hanche et à l'entrejambe */
@@ -58,10 +64,12 @@ window.ChibiAnim = (() => {
   function figurine(cfg) {
     const fig = ChibiPieces.figurine({ ...cfg, pose: "a" }), repos = fig.anime(0), base = repos.os, nom = cfg.animation;
     fig.sculpture.jambe = poids(fig);
-    const posee = t => { const { D } = mouvement(base, fig.corps, nom, t, cfg.objet), os = []; for (const [, k] of OS) os[k] = M.mul(D[k], base[k === JAMBE_D || k === JAMBE_G ? RACINE : k]); return os; };
+    const decor = cfg.role && window.ChibiRoles ? ChibiRoles.equipe(fig, cfg) : false;
+    if (cfg.role) fig.doux = true;
+    const posee = t => { const { D } = mouvement(base, fig.corps, nom, t, cfg.objet), os = []; for (const [, k] of OS) os[k] = M.mul(D[k], base[k === JAMBE_D || k === JAMBE_G ? RACINE : k]); if (decor) os[9] = M.id(); return os; };
     fig.anime = t => {
       const v = t % LISTE[nom].duree / LISTE[nom].duree;
-      const expr = nom === "joie" && v > .2 && v < .85 ? "joyeux" : (t + 1.3) % 3.6 < .13 ? "cligne" : cfg.expr || "blase";
+      const expr = nom === "joie" && v > .2 && v < .85 ? "joyeux" : nom === "colere" ? "fache" : (t + 1.3) % 3.6 < .13 ? "cligne" : cfg.expr || "blase";
       return { os: posee(t), saut: nom === "joie" && v > .22 && v < .72 ? Math.sin((v - .22) / .5 * Math.PI) : 0, expr };
     };
     return fig;
@@ -106,7 +114,7 @@ window.ChibiAnim = (() => {
     for (let i = 0; i < n; i++) {
       const k = S.os[i], m = base[k], p = M.point(m, S.pos.slice(i * 3, i * 3 + 3)), q = [0, 1, 2].map(j => m[j] * S.nor[i * 3] + m[4 + j] * S.nor[i * 3 + 1] + m[8 + j] * S.nor[i * 3 + 2]), l = Math.hypot(...q) || 1;
       const visage = S.uv[i * 2] >= 0; (visage ? face : corps).push(i);
-      pos.set(p, i * 3); nor.set(q.map(v => v / l), i * 3); col.set(visage ? [1, 1, 1] : S.col.slice(i * 3, i * 3 + 3).map(lin), i * 3); if (visage) uv.set([S.uv[i * 2], S.uv[i * 2 + 1]], i * 2);
+      pos.set(p, i * 3); nor.set(Math.hypot(...q) > 1e-6 ? q.map(v => v / l) : [0, 1, 0], i * 3); col.set(visage ? [1, 1, 1] : S.col.slice(i * 3, i * 3 + 3).map(lin), i * 3); if (visage) uv.set([S.uv[i * 2], S.uv[i * 2 + 1]], i * 2);
       const a = S.jambe[i * 2], b = S.jambe[i * 2 + 1];
       if (a + b > 0) { jo.set([indice[k], indice[JAMBE_D], indice[JAMBE_G], 0], i * 4); po.set([Math.max(0, 1 - a - b), a, b, 0], i * 4); }
       else { jo.set([indice[k], 0, 0, 0], i * 4); po.set([1, 0, 0, 0], i * 4); }

@@ -31,11 +31,11 @@
   };
   const carrelage = { sol_: "carreau", solC: "#D8D0C8" };
   ajoute("vides", "Pièces vides (Godot) -aurore-", [
-    ["vide_salon", "Salon vide et ses meubles", vide([...CATALOGUE.salon, ...CATALOGUE.decor], 2.6, 2.2, {}, 5)],
-    ["vide_chambre", "Chambre vide et ses meubles", vide([...CATALOGUE.chambre, ...CATALOGUE.decor], 2.4, 2, {}, 4)],
-    ["vide_cuisine", "Cuisine vide et ses meubles", vide(CATALOGUE.cuisine, 2.4, 2, carrelage, 3)],
-    ["vide_bain", "Salle de bain vide et ses meubles", vide(CATALOGUE.bain, 1.9, 1.5, { sol_: "mosaique", solC: "#C8E0E4" }, 2)],
-    ["vide_grande", "Grande pièce vide et tous les meubles", vide(TOUT, 4.6, 3.4, {}, 6)],
-    ["vide_petite", "Petite pièce vide et tous les meubles", vide(TOUT, 1.9, 1.6, {}, 6)],
+    ["vide_salon", "Salon vide et ses meubles", vide([...CATALOGUE.salon, ...CATALOGUE.decor], 5, 4.2, {}, 5)],
+    ["vide_chambre", "Chambre vide et ses meubles", vide([...CATALOGUE.chambre, ...CATALOGUE.decor], 4.6, 3.8, {}, 4)],
+    ["vide_cuisine", "Cuisine vide et ses meubles", vide(CATALOGUE.cuisine, 4.6, 3.8, carrelage, 3)],
+    ["vide_bain", "Salle de bain vide et ses meubles", vide(CATALOGUE.bain, 3.6, 3, { sol_: "mosaique", solC: "#C8E0E4" }, 2)],
+    ["vide_grande", "Grande pièce vide et tous les meubles", vide(TOUT, 8, 6.4, {}, 6)],
+    ["vide_petite", "Petite pièce vide et tous les meubles", vide(TOUT, 4, 3.4, {}, 6)],
   ]);
 })();

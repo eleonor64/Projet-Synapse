@@ -99,7 +99,7 @@
 
   /* ── les intérieurs : une pièce ouverte, deux murs ── */
   const pose = (m, f, x, z, ry, r, ...a) => m.dans({ x, z, ry }, q => f(q, r, ...a));
-  function piece(m, r, { w = 2.2, d = 1.8, sol_ = "bois", solC } = {}) {
+  function piece(m, r, { w = 4.4, d = 3.6, sol_ = "bois", solC } = {}) {
     const mur = pick(r, ["#F0E4CC", "#E4C8C0", "#C8D8D0", "#D4D0E4", "#F4D8A8", "#E8E0D4"]), h = 1.4;
     m.peint("#7C6470", "pierre").boite(-.05, -.2, -.05, w + .2, .14, d + .2);
     m.peint(solC || pick(r, ["#C89C6C", "#B08058", "#D8B88C"]), sol_, { e: 2.2 }).boite(0, -.08, 0, w, .08, d);
@@ -120,43 +120,53 @@
   });
   const cadre_mur = (m, r, x, y, z, ry, w = .22, h = .17) => m.dans({ x, y, z, ry }, q => { q.peint(pick(r, BOIS), "bois").boite(0, 0, .012, w, h, .02); q.peint("#BCDCF0", "uni").boite(0, .02, .025, w - .05, h - .04, .006); q.peint("#6CA878", "uni").boite(0, .02, .03, w - .05, h * .28, .004); q.peint("#F8D050", "uni").boule(w * .18, h * .66, .032, .025, .025, .004, 8); });
 
+  /* Des pièces deux fois plus larges qu'il ne faudrait : les meubles longent les murs, le milieu reste libre
+     pour s'y promener. Elles n'ont pas à tenir dans les maisons vues du dehors. */
   function salon(m, seed) {
-    const r = DS.hasard(seed), P = piece(m, r), z = -P.d / 2, x = -P.w / 2;
-    tapis(m, r, .05, .05, 1.15, .85);
-    pose(m, canape, -.12, z + .3, 0, r); pose(m, table_basse, -.08, .1, 0, r); pose(m, fauteuil, .74, .16, -1.1, r);
-    pose(m, cheminee_salon, x + .15, .05, Math.PI / 2, r); pose(m, bibliotheque, .76, z + .15, 0, r);
-    fenetre_mur(m, r, -.14, .68, z, 0); cadre_mur(m, r, x, .84, -.6, Math.PI / 2, .26, .2);
-    lampe(m, r, x + .22, 0, z + .24, .95); plante(m, r, .92, 0, .62, 1.3);
-    m.emprise = [2.4, 2];
+    const r = DS.hasard(seed), P = piece(m, r, { w: 5, d: 4.2 }), z = -P.d / 2, x = -P.w / 2;
+    tapis(m, r, -.5, -.35, 2.2, 1.6);
+    pose(m, canape, -.55, -.9, 0, r); pose(m, table_basse, -.5, -.3, 0, r); pose(m, fauteuil, .55, -.35, -1.2, r); pose(m, fauteuil, -1.55, -.35, 1.2, r);
+    pose(m, cheminee_salon, x + .15, -.4, Math.PI / 2, r); pose(m, bibliotheque, 1.15, z + .15, 0, r); pose(m, bibliotheque, 1.75, z + .15, 0, r); pose(m, commode, x + .18, .9, Math.PI / 2, r);
+    /* un coin repas, à l'écart du passage */
+    const bois = pick(r, BOIS); pose(m, table, 1.55, .85, 0, r, .62, .44, bois); [-1, 1].forEach(s => pose(m, chaise, 1.55 + s * .48, .85, -s * Math.PI / 2, r, bois));
+    fenetre_mur(m, r, -.55, .68, z, 0); fenetre_mur(m, r, x, .68, -1.35, Math.PI / 2); cadre_mur(m, r, x, .9, .35, Math.PI / 2, .26, .2); cadre_mur(m, r, .35, .88, z, 0, .3, .2);
+    lampe(m, r, x + .25, 0, z + .28, .95); plante(m, r, 2.2, 0, z + .3, 1.4); plante(m, r, x + .22, 0, 1.75, 1.3); plante(m, r, 2.2, 0, 1.75, .9);
+    m.emprise = [5.2, 4.4];
   }
   function chambre(m, seed) {
-    const r = DS.hasard(seed), P = piece(m, r), z = -P.d / 2, x = -P.w / 2, bois = pick(r, BOIS), c = pick(r, TISSU);
-    tapis(m, r, .02, .2, 1.1, .8);
-    pose(m, lit, -.22, z + .54, 0, r, c, bois); pose(m, chevet, -.74, z + .18, 0, r, bois); pose(m, armoire, .66, z + .2, 0, r, bois);
-    pose(m, bureau, x + .22, .34, Math.PI / 2, r, bois); pose(m, chaise, x + .54, .34, -Math.PI / 2, r, bois); pose(m, commode, .86, .08, -Math.PI / 2, r, bois);
-    fenetre_mur(m, r, x, .68, -.2, Math.PI / 2); cadre_mur(m, r, -.22, .82, z, 0, .3, .2); cadre_mur(m, r, .16, .94, z, 0, .16, .16);
-    for (let i = 0; i < 4; i++) m.peint(pick(r, TISSU), "uni").boule(.28 + r() * .35, .055, .45 + r() * .25, .055, .055, .055, 8);
-    plante(m, r, x + .16, 0, .74, 1.1);
-    m.emprise = [2.4, 2];
+    const r = DS.hasard(seed), P = piece(m, r, { w: 4.6, d: 3.8 }), z = -P.d / 2, x = -P.w / 2, bois = pick(r, BOIS), c = pick(r, TISSU);
+    tapis(m, r, -.7, -.35, 1.7, 1.25);
+    pose(m, lit, -.75, z + .54, 0, r, c, bois); pose(m, chevet, -1.32, z + .18, 0, r, bois); pose(m, chevet, -.18, z + .18, 0, r, bois);
+    pose(m, armoire, .85, z + .2, 0, r, bois); pose(m, commode, 1.55, z + .18, 0, r, bois);
+    pose(m, bureau, x + .22, .6, Math.PI / 2, r, bois); pose(m, chaise, x + .56, .6, -Math.PI / 2, r, bois); pose(m, bibliotheque, x + .16, -.55, Math.PI / 2, r);
+    /* le coin lecture */
+    tapis(m, r, 1.35, .75, 1.1, .85); pose(m, fauteuil, 1.6, .7, -1.9, r); lampe(m, r, 2.05, 0, .35, .95);
+    fenetre_mur(m, r, x, .68, -1.15, Math.PI / 2); fenetre_mur(m, r, 0.25, .68, z, 0); cadre_mur(m, r, -.75, .92, z, 0, .36, .22); cadre_mur(m, r, x, .9, .05, Math.PI / 2, .22, .18);
+    for (let i = 0; i < 4; i++) m.peint(pick(r, TISSU), "uni").boule(.7 + r() * .35, .055, 1.25 + r() * .25, .055, .055, .055, 8);
+    plante(m, r, x + .22, 0, 1.55, 1.3); plante(m, r, 2.05, 0, z + .25, 1.1);
+    m.emprise = [4.8, 4];
   }
   function salle_cuisine(m, seed) {
-    const r = DS.hasard(seed), P = piece(m, r, { sol_: "carreau", solC: pick(r, ["#E8D8C0", "#C8D4DC", "#E4B8A4"]) }), z = -P.d / 2, x = -P.w / 2;
-    pose(m, cuisine, -.22, z + .22, 0, r); pose(m, frigo, .76, z + .2, 0, r);
+    const r = DS.hasard(seed), P = piece(m, r, { w: 4.6, d: 3.8, sol_: "carreau", solC: pick(r, ["#E8D8C0", "#C8D4DC", "#E4B8A4"]) }), z = -P.d / 2, x = -P.w / 2;
+    pose(m, cuisine, -1.4, z + .22, 0, r); pose(m, cuisine, -.45, z + .22, 0, r); pose(m, frigo, .35, z + .2, 0, r); pose(m, cuisine, x + .22, -.85, Math.PI / 2, r);
     const bois = pick(r, BOIS);
-    tapis(m, r, .12, .26, .9, .62); pose(m, table, .12, .24, 0, r, .62, .44, bois);
-    [-1, 1].forEach(s => pose(m, chaise, .12 + s * .46, .24, -s * Math.PI / 2, r, bois)); pose(m, chaise, .12, .62, Math.PI, r, bois);
-    fenetre_mur(m, r, x, .68, -.05, Math.PI / 2); cadre_mur(m, r, .72, 1.1, z, 0);
-    m.peint("#8A6A5C", "bois").boite(x + .09, .56, .6, .16, .03, .42); for (let i = 0; i < 3; i++) plante(m, r, x + .09, .59, .46 + i * .14, .42);
-    m.emprise = [2.4, 2];
+    tapis(m, r, .5, .45, 1.7, 1.2); pose(m, table, .5, .45, 0, r, 1.0, .56, bois);
+    [-1, 1].forEach(s => { pose(m, chaise, .5 + s * .68, .45, -s * Math.PI / 2, r, bois); pose(m, chaise, .5 + s * .24, -.02, 0, r, bois); pose(m, chaise, .5 + s * .24, .93, Math.PI, r, bois); });
+    pose(m, commode, 1.5, z + .18, 0, r, bois);
+    fenetre_mur(m, r, x, .68, .15, Math.PI / 2); fenetre_mur(m, r, 1.05, .68, z, 0); cadre_mur(m, r, x, .95, 1.1, Math.PI / 2);
+    m.peint("#8A6A5C", "bois").boite(x + .09, .56, 1.1, .16, .03, .42); for (let i = 0; i < 3; i++) plante(m, r, x + .09, .59, .96 + i * .14, .42);
+    plante(m, r, 2.05, 0, z + .25, 1.3); plante(m, r, x + .22, 0, 1.6, 1.1);
+    m.emprise = [4.8, 4];
   }
   function salle_de_bain(m, seed) {
-    const r = DS.hasard(seed), P = piece(m, r, { w: 1.9, d: 1.5, sol_: "mosaique", solC: pick(r, ["#C8E0E4", "#E8D4D8", "#D8E4CC"]) }), z = -P.d / 2, x = -P.w / 2;
-    pose(m, baignoire, -.34, z + .3, 0, r); pose(m, lavabo, .56, z + .16, 0, r); pose(m, toilettes, x + .24, .26, Math.PI / 2, r);
-    tapis(m, r, -.2, .1, .6, .34);
-    fenetre_mur(m, r, -.34, .74, z, 0); plante(m, r, .78, 0, .52, 1.2);
-    m.peint("#C8CCD8", "metal"); barre(m, [x + .03, .62, -.34], [x + .03, .62, -.02], .012); m.peint(pick(r, TISSU), "toile", { e: 3 }).boite(x + .055, .34, -.18, .03, .29, .22);
-    for (let i = 0; i < 3; i++) m.peint(pick(r, TISSU), "toile").boite(.76, .03 + i * .055, -.05, .2, .05, .16);
-    m.emprise = [2.1, 1.7];
+    const r = DS.hasard(seed), P = piece(m, r, { w: 3.6, d: 3, sol_: "mosaique", solC: pick(r, ["#C8E0E4", "#E8D4D8", "#D8E4CC"]) }), z = -P.d / 2, x = -P.w / 2;
+    pose(m, baignoire, -1.05, z + .32, 0, r); pose(m, lavabo, .35, z + .16, 0, r); pose(m, lavabo, .95, z + .16, 0, r); pose(m, toilettes, x + .24, .55, Math.PI / 2, r);
+    tapis(m, r, -.9, -.55, .9, .5); tapis(m, r, .65, -.8, .8, .4);
+    pose(m, commode, 1.6, .15, -Math.PI / 2, r, pick(r, BOIS));
+    fenetre_mur(m, r, -1.05, .74, z, 0); fenetre_mur(m, r, x, .74, -.35, Math.PI / 2); plante(m, r, 1.55, 0, 1.15, 1.4); plante(m, r, x + .22, 0, 1.2, 1);
+    m.peint("#C8CCD8", "metal"); barre(m, [x + .03, .62, .9], [x + .03, .62, 1.22], .012); m.peint(pick(r, TISSU), "toile", { e: 3 }).boite(x + .055, .34, 1.06, .03, .29, .22);
+    for (let i = 0; i < 3; i++) m.peint(pick(r, TISSU), "toile").boite(1.55, .03 + i * .055, -.75, .2, .05, .16);
+    m.emprise = [3.8, 3.2];
   }
   Aurore.meubles = { piece, cadre_mur, fenetre_mur, lit, chevet, canape, fauteuil, chaise, table, table_basse, bibliotheque, armoire, commode, cuisine, frigo, bureau, baignoire, lavabo, toilettes, cheminee_salon, plante, tapis, lampe, livres, fenetre_mur, cadre_mur, pose, BOIS, TISSU };
 
@@ -164,8 +174,8 @@
 
   /* ── nouvelles maisons ── */
   Object.assign(Maisons.STYLES, {
-    nordique: { mur: ["#A8443C", "#3C6478", "#D89C3C", "#54705C"], toit: ["#4C4854", "#5C5058"], bois: ["#F0E8DC"], volet: ["#F0E8DC", "#2C3C4C"], pierre: "#B9B7BA", pente: .95, colombage: 0, mousse: .1, fleur: ["#FAF9F6", "#F5DF4D"] },
-    pastel: { mur: ["#F4C4CC", "#C4E0D4", "#F8E4A8", "#CCD0F0", "#F4D4B8"], toit: ["#8C6C98", "#6C88A8", "#C87C84", "#6C9C8C"], bois: ["#F8F0E4", "#9C7468"], volet: ["#8CB4C8", "#E89CAC", "#9CC08C"], pierre: "#D8CCD0", pente: .9, colombage: 0, mousse: 0, fleur: ["#F27BA8", "#B98AE0", "#F5DF4D"] }
+    nordique: { tex: "planches", tuile: "pointe", mur: ["#A8443C", "#3C6478", "#D89C3C", "#54705C"], toit: ["#4C4854", "#5C5058"], bois: ["#F0E8DC"], volet: ["#F0E8DC", "#2C3C4C"], pierre: "#B9B7BA", pente: .95, colombage: 0, mousse: .1, fleur: ["#FAF9F6", "#F5DF4D"] },
+    pastel: { tex: "crepi", tuile: "ronde", mur: ["#F4C4CC", "#C4E0D4", "#F8E4A8", "#CCD0F0", "#F4D4B8"], toit: ["#8C6C98", "#6C88A8", "#C87C84", "#6C9C8C"], bois: ["#F8F0E4", "#9C7468"], volet: ["#8CB4C8", "#E89CAC", "#9CC08C"], pierre: "#D8CCD0", pente: .9, colombage: 0, mousse: 0, fleur: ["#F27BA8", "#B98AE0", "#F5DF4D"] }
   });
   const STYLES = ["bocage", "nordique", "pastel", "med", "sakura", "gothique"];
   const base = (m, r, rx = 1.9, rz = 1.6) => sol(m, rx, rz);
@@ -235,10 +245,21 @@
     if (!m._sansMotte) paves(m, grand ? 2.25 : 1.85, 1.65);
     m.peint(nuance(st.pierre, .84), "blocs", { e: 2 }).boite(0, -.2, 0, w + .12, .34, d + .12);
     m.plancher = .72;
-    m.peint(mur, "papier").boite(0, .14, 0, w, h, d);
+    m.peint(mur, { coiffeur: "crepi", vetements: "planches", meubles: "moellons" }[metier], { e: 1.15 }).boite(0, .14, 0, w, h, d);
     m.plancher = 0;
     m.peint(bois, "bois", { e: 2 }); [-1, 1].forEach(a => [-1, 1].forEach(b => m.boite(a * w / 2, .14, b * z, .1, h, .1))); m.boite(0, .14 + h - .06, 0, w + .08, .09, d + .08).boite(0, 1.1, 0, w + .05, .08, d + .05);
-    Maisons.toit(m, st, r, { y: .14 + h, w, d, h: grand ? .78 : .66, col: toit, bois, pignon: mur, ov: .22 });
+    /* pas de toit à deux pentes : une terrasse, une corniche, et un fronton qui porte l'enseigne — on reconnaît un commerce de loin */
+    const H = .14 + h, clair = "#F8F0E0";
+    m.peint(clair, "crepi", { e: 2 }).boite(0, H, 0, w + .14, .07, d + .14);
+    m.peint(toit, "uni").boite(0, H + .07, 0, w + .24, .08, d + .24);
+    m.peint(nuance(toit, .66), "uni").boite(0, H + .15, 0, w - .06, .015, d - .06);
+    m.peint(toit, "uni"); [-1, 1].forEach(a => { m.boite(a * w / 2, H + .15, 0, .1, .14, d); m.peint(clair, "uni").boite(a * w / 2, H + .29, 0, .14, .04, d + .04); m.peint(toit, "uni"); }); m.boite(0, H + .15, -z, w, .14, .1);
+    /* le devant : des tuiles en écaille sur une petite pente */
+    for (let i = 0; i < 2; i++) { const n = Math.round((w + .3) / .18), l = (w + .3) / n; for (let j = 0; j < n; j++) m.peint(nuance(toit, .9 + r() * .22), "uni", { net: 1 }).dans({ x: -(w + .3) / 2 + (j + .5) * l + (i ? l / 2 : 0), y: H + .14 - i * .085, z: z + .08 + i * .075, rx: .85 }, q => { if (i && j === n - 1) return; q.boite(0, -.012, -.04, l - .014, .024, .09).tour([[l / 2 - .007, -.012], [l / 2 - .007, .012]], 10); }); }
+    const R = grand ? .6 : .5, arc = (R_, y0) => Array.from({ length: 13 }, (_, i) => [Math.cos(i / 12 * Math.PI) * R_, y0 + Math.sin(i / 12 * Math.PI) * R_ * .92]);
+    m.peint(toit, "uni").plaque(arc(R + .07, H + .18), z - .2, z - .06);
+    m.peint(mur, "crepi", { e: 1.6 }).plaque(arc(R - .02, H + .2), z - .075, z - .045);
+    m.peint("#F8D878", "lueur"); for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI; m.boule(Math.cos(a) * (R + .02), H + .19 + Math.sin(a) * (R + .02) * .92, z - .035, .03, .03, .03, 7); }
     /* la porte d'un côté, la vitrine éclairée de l'autre */
     const px = -w / 2 + .38, vx = .3, vw = w - .95;
     Maisons.porte(m, st, px, .08, z, { bois, volet: c });
@@ -252,7 +273,8 @@
     /* l'enseigne : un grand panneau rond au-dessus de l'auvent, et son double en potence */
     const embleme = metier === "coiffeur" ? ciseaux : metier === "vetements" ? tshirt : picto_chaise;
     const panneau = (q, k) => { q.peint(bois, "bois", { e: 2 }).dans({ rx: Math.PI / 2 }, v => v.tour([[.22 * k, -.025], [.22 * k, .025]], 16)); q.peint("#F8F0E0", "uni").dans({ z: .03, rx: Math.PI / 2 }, v => v.tour([[.18 * k, -.008], [.18 * k, .008]], 16)); q.dans({ z: .055, s: k * .95 }, v => embleme(v, metier === "coiffeur" ? "#55505C" : c)); };
-    m.dans({ x: 0, y: 1.52, z: z + .06 }, q => panneau(q, 1.15));
+    m.dans({ x: 0, y: H + .18 + R * .43, z: z - .02 }, q => panneau(q, grand ? 2 : 1.65));
+    Maisons.fenetre(m, st, 0, 1.52, z, 0, { w: .2, h: .28, bois, fleur: pick(r, st.fleur) });
     barre(m.peint("#55505C", "metal"), [w / 2, 1.5, z], [w / 2, 1.5, z + .42], .016);
     m.dans({ x: w / 2, y: 1.26, z: z + .3, ry: Math.PI / 2 }, q => panneau(q, .85));
 

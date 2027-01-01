@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interfaces -aurore cybercafe-</title>
+<style>
+  body { margin: 0; padding: 20px; background: #FBF1E8; color: #7A5866; font: 16px/1.5 ui-rounded, system-ui, sans-serif; }
+  main { max-width: 960px; margin: auto; display: grid; gap: 18px; }
+  figure { margin: 0; }
+  figcaption { display: flex; justify-content: space-between; padding: 4px 6px; }
+  img { display: block; width: 100%; border-radius: 16px; background: #CDB9C0; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Interfaces -aurore cybercafe-</h1>
+  <p><a href="../../chibi-toy/cybercafe.html">Objets</a> · <a href="../../chibi-toy/cybercafe-personnages.html">Personnages</a></p>
+</main>
+<script>
+  for (const [fichier, titre] of [["titre", "Écran titre"], ["hud", "En jeu"], ["boutique_colibri", "Boutique Colibri"], ["gestion_finances", "Finances"], ["gestion_commandes", "Commandes"], ["gestion_jeux", "Licences de jeux"], ["gestion_avis", "Avis des clients"], ["gestion_personnel", "Recrutement"], ["bilan_jour", "Bilan du jour"], ["alerte_police", "Descente de police"], ["alerte_panne", "Coupure de courant"], ["alerte_voleur", "Vol"]])
+    document.querySelector("main").insertAdjacentHTML("beforeend", `<figure><img src="${fichier}.svg" alt="${titre}"><figcaption><span>${titre}</span><a href="${fichier}.svg">ouvrir le SVG</a></figcaption></figure>`);
+</script>
+</body>
+</html>
