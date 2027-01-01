@@ -64,3 +64,4 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - 6 tenues ajoutées (Dino Menthe, Méduse Lune, Requin Marée, Escargot Miel, Mouton Nuage, Cactus Fleur), aussi dans le studio et le mix. Test des ombres noires : cactus, requin, escargot se lisent de face ; dino surtout de profil (queue). Pas encore notées par le juge.
 - Escargot et Cactus refusés par l’utilisateur : supprimés.
 - 4 tenues ajoutées : Chauve Minuit, Cerf Noisette, Licorne Dragée, Koala Brume (aussi studio et mix). Pas encore notées par le juge.
+- 5 tenues inspirées (sans copie) des références envoyées : Facteur Comète, Lanterne Prune, Skate Sorbet, Averse Corail, Herboriste Sauge. Nouvelles pièces réutilisables : manteau long, jupe à volants, pantalon large, bottes, bas rayés, manches ballon/cloche, cheveux raides, casquette, bob, grand nœud, sacoche ; toutes dans le studio et le mix. Les images de référence restent hors du dépôt (travail d’autres artistes).

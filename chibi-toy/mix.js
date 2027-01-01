@@ -22,6 +22,7 @@ globalThis.ChibiMix = (() => {
     lapin: ["bleu", "menthe", "rose", "lilas"], chat: ["rose", "gris", "orange", "creme"], beret: ["orange", "jaune", "rouge", "marine", "brun"],
     ours: ["vert", "brun", "rose", "bleu"], pompon: ["creme", "rouge", "menthe"], champignon: ["lilas", "rouge", "orange"],
     grenouille: ["vert", "menthe"], fraise: ["rouge", "rose"], marin: ["creme"], panda: ["creme"], chauve: ["lilas", "gris"], cerf: ["orange", "creme"], licorne: ["creme", "rose", "lilas"], koala: ["gris", "bleu"],
+    casquette: ["marine", "brun", "rouge", "gris"], seau: ["rouge", "jaune", "menthe", "bleu"], ruban: ["menthe", "rouge", "prune", "rose"],
     dino: ["vert", "menthe", "orange"], meduse: ["lilas", "rose"], requin: ["bleu", "gris"], mouton: ["creme"],
   };
   const PEAUX = ["#EBB698", "#E8B294", "#EAC0A2", "#EDBA9C", "#D89C80", "#C99272", "#BC8264", "#AD7A60", "#9E6248"];
@@ -48,21 +49,28 @@ globalThis.ChibiMix = (() => {
     const mains = poids([[haut, 55], [theme, 30], [ami, 15]]);
     const chaussettes = poids([[pieds, 35], [haut, 40], [neutre, 25]]);
     const accent = ami.c[0];
-    const top = poids([["hoodie", 45], ["robe", 30], ["crop", 25]]);
+    const top = poids([["hoodie", 35], ["robe", 25], ["crop", 20], ["manteau", 20]]);
     const hands = poids([["moufles", 55], ["gants", 20], ["nues", 25]]);
-    const hair = un(["couettes", "carre", "tresses", "macarons", "long"]);   /* la queue haute traverse les bonnets */
+    const hair = un(["couettes", "carre", "tresses", "macarons", "long", "raide"]);   /* la queue haute traverse les bonnets */
     const cfg = {
       nom: "Graine " + graine, graine: String(graine), skin: un(PEAUX), expr: poids([["blase", 55], ["kawaii", 15], ["clos", 10], ["xd", 10], ["surpris", 10]]), eyeCol: un(YEUX),
       corps: .05 + r() * .35, ourlet: 1.5 + r() * .07,
       hat, hatMain: nomTheme === "creme" ? theme.c[0] : theme.c[r() < .75 ? 0 : 1], hatAcc: hat === "marin" ? F.marine.c[0] : hat === "fraise" ? F.vert.c[1] : theme.c[2], hatBot: theme.c[1], hatHaut: theme.c[2],
       hair, hairCol: un(CHEVEUX), macaronR: .18 + r() * .04, macaronY: -.32 + r() * .2,
       top, topCol: haut.c[0], topAcc: haut === F.creme ? ami.c[0] : F.creme.c[0], jupeCol: r() < .4 ? haut.c[2] : haut.c[0],
-      bottom: r() < .6 ? "short" : "jupe", botCol: top === "robe" ? haut.c[0] : bas.c[r() < .5 ? 0 : 1], beltCol: accent, shortRev: r() < .5 ? haut.c[2] : F.creme.c[0],
+      bottom: poids([["short", 40], ["jupe", 25], ["volants", 15], ["large", top === "robe" ? 0 : 20]]), botCol: top === "robe" ? haut.c[0] : bas.c[r() < .5 ? 0 : 1], beltCol: accent, shortRev: r() < .5 ? haut.c[2] : F.creme.c[0],
       hands, handCol: hands === "nues" ? "" : mains.c[r() < .6 ? 0 : 1], pose: "a", back: { dino: "queue_dino", requin: "queue_requin", chauve: "ailes_chauve", licorne: "queue_licorne" }[hat] || "rien",
       shoeMain: pieds.c[0], shoeSole: r() < .6 ? F.creme.c[0] : pieds.c[2], shoeBot: pieds.c[2], shoeSide: pieds.c[1], shoeTongue: pieds.c[r() < .7 ? 0 : 2],
       lacet: r() < .5 ? F.creme.c[2] : accent, sock: chaussettes.c[r() < .5 ? 0 : 1], cuff: r() < .6 ? chaussettes.c[2] : haut.c[0],
     };
     if (hands === "nues") cfg.handCol = cfg.skin;
+    /* jambes : chaussette en accordéon le plus souvent, sinon bottes ou bas (le pantalon large couvre tout) */
+    if (cfg.bottom !== "large") {
+      const jambe = poids([["chaussette", 70], ["botte", 15], ["bas", 15]]);
+      if (jambe === "botte") cfg.botte = pieds.c[1];
+      else if (jambe === "bas") { cfg.bas = chaussettes.c[1]; if (r() < .5) cfg.basRaye = F.creme.c[0]; }
+    }
+    if (top !== "hoodie" && r() < .3) cfg.manches = r() < .5 ? "ballon" : "cloche";
     if (top === "crop") cfg.sansManches = r() < .7;
     if (hat === "fraise") cfg.pepins = "#F8DE8A";
     if (hat === "marin") cfg.marin = true;
