@@ -64,7 +64,7 @@ globalThis.ChibiMix = (() => {
       lacet: r() < .5 ? F.creme.c[2] : accent, sock: chaussettes.c[r() < .5 ? 0 : 1], cuff: r() < .6 ? chaussettes.c[2] : haut.c[0],
     };
     if (hands === "nues") cfg.handCol = cfg.skin;
-    if (r() < .4) cfg.bouche = un(["trait", "petite", "sourire", "rire", "chat", "langue", "moue", "o", "vague", "dents", "croc"]);
+    if (r() < .4) cfg.bouche = un(["trait", "petite", "sourire", "rire", "chat", "langue", "moue", "o", "vague", "croc"]);
     /* jambes : chaussette en accordéon le plus souvent, sinon bottes ou bas (le pantalon large couvre tout) */
     if (cfg.bottom !== "large") {
       const jambe = poids([["chaussette", 70], ["botte", 15], ["bas", 15]]);
