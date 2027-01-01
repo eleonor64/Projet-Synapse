@@ -472,12 +472,14 @@ window.ChibiPieces = (() => {
     beret: { sx: 1.012, sy: 1.004, rz: -0.016, rx: 0.103, ry: -0.12, tx: 0.021, ty: 0.081 },
     ours: { sx: 1.039, sy: 1.22, rz: 0.092, ry: -0.078 },
     pompon: { sx: 1.036, sy: 1.124, rz: 0.126, ry: 0.03, tx: 0.1, ty: -0.021 },
-    champignon: { sx: 0.993, sy: 1.07, rz: -0.08, rx: -0.016, ry: -0.244, tx: 0.032, ty: -0.07 },
+    champignon: { sx: 0.993, sy: 1.07, rz: -0.08, rx: -0.13, ry: -0.244, tx: 0.032, ty: -0.07 },
   };
   function chapeau(q, cfg) {
     const P = (globalThis.CHAP || CHAPEAUX)[cfg.hat] || {}, avant = q.mat, pivot = Y_TETE + .55;
     q.mat = M.chaine(avant, M.t(P.tx || 0, pivot + (P.ty || 0), 0), M.rz(P.rz || 0), M.ry(P.ry || 0), M.rx(P.rx || 0), M.s(P.sx || 1, P.sy || 1, P.sx || 1), M.t(0, -pivot, 0));
+    q.etoffe = .022;
     forme(q, cfg, P);
+    q.etoffe = 0;
     q.mat = avant;
   }
   /* ---------- base commune : un bonnet en étoffe que chaque chapeau habille ---------- */

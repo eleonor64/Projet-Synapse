@@ -39,15 +39,28 @@ window.ChibiMoteur = (() => {
     tri(a, b, c, couleur, { uni = 0, deg = null, vif = 0 } = {}) {
       let P = [a, b, c].map(p => M.point(this.mat, p));
       if (this.plafond != null) P = P.map(p => [p[0], Math.min(p[1], this.plafond), p[2]]);
+      /* étoffe : plis mous et bord ondulé. Le décalage ne dépend que de la position, donc aucune fente */
+      const E = this.etoffe;
+      if (E) P = P.map(([x, y, z]) => {
+        const r = Math.hypot(x, z) || 1, pli = Math.sin(6.3 * x + 4.1 * y + 1.3) * Math.sin(5.2 * z - 6.4 * y + .4) + .65 * Math.sin(17 * y + 2.4 * Math.sin(3.6 * x + 2.9 * z)) * Math.sin(4.3 * x - 3.7 * z + 2);
+        const d = 1 + E * pli * Math.min(1, r * 2.5) / r;
+        return [x * d, y + E * .75 * Math.sin(7.1 * x + 1.7) * Math.sin(6.2 * z + .6), z * d];
+      });
       /* sommets légèrement bousculés : même point, même décalage, donc aucune fente */
       const amp = uni ? 0 : .014 * this.grain;
       const g1 = Math.min(1, this.grain);
       P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
       const g = mul(add(add(P[0], P[1]), P[2]), 1 / 3), brut = hex(couleur), y = brut[0] * .3 + brut[1] * .59 + brut[2] * .11, k = vif ? 1.04 : 1 - Math.max(0, y - .68) * .42, base = brut.map(v => v * (this.eclat || 1) * k);
-      const fin = uni ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .09 * g1;
+      const fin = uni || E ? 0 : (hasard(g[0] * 31, g[1] * 29, g[2] * 37) - .5) * .09 * g1;
       const tache = uni ? 0 : (hasard(Math.floor(g[0] * 4), Math.floor(g[1] * 4), Math.floor(g[2] * 4)) - .5) * .11 * g1;
       const chaud = uni ? 0 : (hasard(Math.floor(g[2] * 4), Math.floor(g[0] * 4), Math.floor(g[1] * 4)) - .5) * .085 * g1;
       const rgb = [clamp(base[0] * (1 + fin + tache + chaud), 0, 1), clamp(base[1] * (1 + fin + tache), 0, 1), clamp(base[2] * (1 + fin + tache - chaud), 0, 1)];
+      /* grandes taches de pinceau sur l'étoffe */
+      if (E && !uni) {
+        const t = Math.sin(7.7 * g[0] + 3.1 * g[1]) + Math.sin(8.9 * g[1] - 5.3 * g[2] + 2) + Math.sin(6.1 * g[2] + 4.7 * g[0] + 4);
+        const m = t > .9 ? .07 : t < -.9 ? -.07 : 0, f = (hasard(g[0] * 53, g[1] * 47, g[2] * 41) - .5) * .025;
+        rgb.forEach((v, i) => rgb[i] = clamp(v * (1 + m + f) + (m > 0 ? .02 : 0), 0, 1));
+      }
       [a, b, c].forEach((source, i) => {
         const p = P[i], d = deg ? .92 + .15 * clamp((source[1] - deg[0]) / (deg[1] - deg[0] || 1), 0, 1) : 1;
         this.pos.push(...p); this.col.push(...rgb.map(v => Math.min(1, v * d))); this.os.push(this.k); this.nor.push(0, 0, 0);
