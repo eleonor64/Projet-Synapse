@@ -51,3 +51,4 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Chapeaux « casques » : mode étoffe dans moteur.js (q.etoffe : plis, bord ondulé, taches de peinture), dessous du champignon visible.
 - Demandé (capture d’un post) : nettoyage du code du chibi (code mort, branches en double, simplicité, typage léger), vérifié par des rendus identiques au pixel. Prévu après la ressemblance.
 - Tour 7 : mode étoffe étendu aux moufles et aux habits (peau exclue).
+- Chapeaux reconstruits d’après l’analyse détaillée du juge : serrés au bord, sac au-dessus, bascule, plis de nuque, revers lisses, cotes par chapeau ; poses relancées en recherche automatique. Consigne : demander l’explication détaillée avant de refaire.

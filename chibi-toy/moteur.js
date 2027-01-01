@@ -58,7 +58,7 @@ window.ChibiMoteur = (() => {
       /* grandes taches de pinceau sur l'étoffe */
       if (E && !uni) {
         const t = Math.sin(7.7 * g[0] + 3.1 * g[1]) + Math.sin(8.9 * g[1] - 5.3 * g[2] + 2) + Math.sin(6.1 * g[2] + 4.7 * g[0] + 4);
-        const m = t > .9 ? .07 : t < -.9 ? -.07 : 0, f = (hasard(g[0] * 53, g[1] * 47, g[2] * 41) - .5) * .025;
+        const m = t > .9 ? .045 : t < -.9 ? -.045 : 0, f = (hasard(g[0] * 53, g[1] * 47, g[2] * 41) - .5) * .025;
         rgb.forEach((v, i) => rgb[i] = clamp(v * (1 + m + f) + (m > 0 ? .02 : 0), 0, 1));
       }
       [a, b, c].forEach((source, i) => {
