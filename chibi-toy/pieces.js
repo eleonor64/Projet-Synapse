@@ -83,6 +83,8 @@ window.ChibiPieces = (() => {
     }
     q.grain = 1;
   }
+  /* haut de chaussette : réglages ajustés en boucle sur la vidéo (globalThis.REV les remplace pendant l'ajustement) */
+  const REV = { tk: 1, tface: 1.07, tcote: 0.86, tbord: 0.97, bascule: 25, y0: 0.99, h1: -0.0204, h2: -0.01, h3: 0.167, r0: 0.18, r1: 0.232, r2: 0.294, r3: 0.277, bord: 0.036, dx: 0.032, tilt: 0.039, lift: 0.043, ventre: 0.009, devant: 0.86, derriere: 0.9, a0: -49.408, a1: -13.84, a2: -14, a3: 72, a4: 131.2, a5: 170, a6: 158.976, a7: 131.04, l0: 0.0874, l1: 0.045, f0y: 0.955, f0r: 0.245, f0x: 0.077, f1y: 0.7668, f1r: 0.352, f1x: 0.072, f2y: 0.795, f2r: 0.34, fph: 0.12, finc: 0.0147, fch: 0.034, ty: 0 };
   /* axe de la jambe : une droite de la hanche à la cheville, partagée par la peau et la chaussette */
   const axe = y => .335 + (1.1 - y) * .23;
   function chaussette(q, cfg, s, h, av) {
@@ -100,8 +102,9 @@ window.ChibiPieces = (() => {
     q.grain = .25;
     /* trois plis qui tombent : un dessus en pente, une lèvre basse qui retombe (surtout dehors),
        puis le tissu rentre d'un coup sous elle. Cotes relevées sur la vidéo. */
-    const plis = [[1.035, .225, 0, 0, .036],
-      [1.005, .245, .1, .012, .062, 0, 0], [.895, .352, .12, .016, .072, .024, 0], [.835, .34, .12, .016, .07, .028, 0],
+    const R = globalThis.REV || REV;
+    const plis = [[R.f0y + .03, .225, 0, 0, .036],
+      [R.f0y, R.f0r, R.fph, .012, R.f0x, 0, 0], [R.f1y, R.f1r, R.fph, R.finc, R.f1x, R.fch, 0], [R.f2y, R.f2r, R.fph, R.finc, R.f1x, R.fch, 0],
       [.792, .236, 0, 0, .05, .006],
       [.748, .282, -.06, -.012, .04, .006, .5], [.655, .34, -.14, -.022, .03, .04, 1], [.604, .318, -.14, -.022, .026, .046, 1],
       [.572, .236, 0, 0, .016, .008],
@@ -111,13 +114,13 @@ window.ChibiPieces = (() => {
     q.peau(plis.map((p, i) => anneau(p, .54, i)), (i, j) => nuance(c, ton[i] * (.94 + .12 * peint(i, j))), { bouts: [0, 0] });
     /* le revers : un bol penché, plus haut dehors, au bas rentré. Facettes inégales comme sur la vidéo :
        un grand pan devant puis un pan de côté. Angles comptés depuis la face, positifs vers l'autre jambe. */
-    const coins = [-102, -56, 16, 62, 100, 142, 190, 238].map(a => -s * a * TAU / 360).sort((a, b) => a - b);
-    const bol = ([y, r]) => coins.map(t => [s * (axe(y) + .032) + Math.sin(t) * r, y + h + .015 * s * Math.sin(t) + (y > 1.1 ? .028 * Math.max(0, Math.cos(t)) : 0), av - .09 + Math.cos(t) * r * (Math.cos(t) > 0 ? .86 : .9)]);
+    const coins = [R.a0, R.a1, R.a2, R.a3, R.a4, R.a5, R.a6, R.a7].map(a => -s * a * TAU / 360).sort((a, b) => a - b);
+    const bol = ([y, r], k) => coins.map(t => [s * (axe(y) + R.dx) + Math.sin(t) * r, y + h + R.tilt * s * Math.sin(t) + (k > 2 ? R.lift * Math.max(0, Math.cos(t)) : R.ventre * Math.max(0, Math.cos(t))), av - .09 + Math.cos(t) * r * (Math.cos(t) > 0 ? R.devant : R.derriere)]);
     const valeur = [.74, .9, 1, 1.14, .55];
-    q.peau([[.99, .18], [.996, .232], [1.04, .27], [1.157, .292], [1.169, .264], [1.08, .125]].map(bol), (i, j) => {
+    q.peau([[R.y0, R.r0], [R.y0 + R.h1, R.r1], [R.y0 + R.h2, R.r2], [R.y0 + R.h3, R.r3], [R.y0 + R.h3 + .012, R.r3 - R.bord], [R.y0 + .09, .125]].map(bol), (i, j) => {
       const a = -s * Math.atan2(Math.sin(coins[i]) + Math.sin(coins[(i + 1) % 8]), Math.cos(coins[i]) + Math.cos(coins[(i + 1) % 8])) * 360 / TAU;
-      const pan = j === 1 || j === 2 ? (a > 25 && a < 130 ? .86 : Math.abs(a + 20) < 20 ? 1.07 : .97) : 1;
-      return nuance(k, valeur[j] * pan * (.97 + .06 * peint(i, 3)));
+      const pan = j === 1 || j === 2 ? (a > R.bascule && a < 140 ? R.tcote : a <= R.bascule && a > -75 ? R.tface : R.tbord) : 1;
+      return nuance(k, R.tk * valeur[j] * pan * (.97 + .06 * peint(i, 3)));
     }, { bouts: [0, 0] });
     q.grain = 1;
   }
@@ -130,7 +133,7 @@ window.ChibiPieces = (() => {
   function jambes(q, cfg, pose, H) {
     for (const s of [-1, 1]) {
       const h = pose.levee === s ? .3 : 0, av = h ? .28 : 0;
-      q.tube([[s * .19, 1.8 + H, 0, .115], [s * (axe(1.5) + .045), 1.5, av * .55, .103], [s * (axe(1.05) + .07), 1.05 + h, av, .092]], 10, cfg.skin, { o: { lisse: 1 } });
+      q.tube([[s * .19, 1.8 + H, 0, .115], [s * (axe(1.5) + (globalThis.REV || REV).l1), 1.5, av * .55, .103], [s * (axe(1.05) + (globalThis.REV || REV).l0), 1.05 + h, av, .092]], 10, cfg.skin, { o: { lisse: 1 } });
       if (s === 1) coeur(q, axe(1.39) + .05, 1.39 + h * .6, av * .6, .1);
       chaussette(q, cfg, s, h, av);
       q.dans(M.chaine(M.t(s * .535, h, av), M.ry(s * .11), M.s(.94, 1, 1)), b => chaussure(b, cfg, s));
