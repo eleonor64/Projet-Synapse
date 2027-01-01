@@ -81,10 +81,10 @@ globalThis.ChibiMix = (() => {
     const accent = (ami === pieds ? theme : ami).c[0];
     const top = un(homme ? G.hautsH : G.hauts);
     const hands = poids([["moufles", 55], ["nues", 25]]);
-    const hair = homme ? poids([["court", 12], ["pics", 8], ["bouclettes", 8], ["chignon", 6], ["mediterraneen", 8], ["wolf", 10], ["afro", 8], ["nattes_collees", 6], ["carre", 3], ["ebouriffe", 3]])
+    const hair = homme ? poids([["court", 12], ["pics", 8], ["bouclettes", 8], ["chignon", 6], ["mediterraneen", 8], ["wolf", 10], ["afro", 8], ["nattes_collees", 6], ["carre", 3], ["ebouriffe", 3], ["bol", 6], ["rideaux", 8], ["herisse", 8], ["banane", 6], ["arriere", 6], ["meche_folle", 6]])
       : poids([["couettes", 6], ["carre", 7], ["tresses", 6], ["macarons", 6], ["long", 7], ["raide", 5], ["ebouriffe", 5], ["anneaux", 5], ["plumes", 5],
         ["mediterraneen", 4], ["wolf", 5], ["afro", 3], ["nattes_collees", 2], 
-        ["vagues", 8], ["bulbes", 6], ["chou", 5], ["rouleaux", 6]]);
+        ["vagues", 8], ["bulbes", 6], ["chou", 5], ["rouleaux", 6], ["bol", 5], ["plongeant", 7], ["queue", 5], ["queue_basse", 6], ["queue_cote", 5], ["tresse_cote", 5], ["couronne", 5], ["court", 4], ["rideaux", 3], ["meche_folle", 3]]);
     /* l'humeur accorde le visage, la bouche et le geste */
     const humeur = poids([["timide", 20], ["craneuse", 20], ["reveuse", 20], ["pile", 20], ["", 20]]), H = HUMEURS[humeur];
     const cfg = {
