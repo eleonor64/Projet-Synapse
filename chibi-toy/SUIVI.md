@@ -25,3 +25,6 @@ Les notes précédentes (85-87) sont jugées bien trop gentilles par l’utilisa
 Outils : scratchpad juge/fit.js puis fit.py (angle calé sur la vidéo, superpositions).
 Ordre donné par l’utilisateur : (1) les 6 de la vidéo à 97/100 ; (2) les 6 nouvelles tenues au même niveau ;
 (3) ensuite améliorer les yeux et les bouches.
+
+- Juge strict, tour 0 : 47,5/100 (lapin 48, chat 51, béret 44, ours 50, pompon 48, champi 44).
+- Tour 1 : ses 12 corrections appliquées (chaussettes, lacets, talon, yeux, frange, matière, chapeaux, moufles, tresses).

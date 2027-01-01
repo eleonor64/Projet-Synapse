@@ -160,7 +160,7 @@ window.ChibiMoteur = (() => {
     float t3 = bruit(vObj * 3.2 + 4.) - .5;
     float peau = step(vCol.b * 1.12, vCol.g) * step(vCol.g * 1.12, vCol.r) * step(.45, vCol.r) * step(vCol.g, vCol.r * .82);
     float force = lisse > .5 ? .12 : 1. - peau;
-    teinte *= 1. + cellules(vObj * 3.6) * .045 * force;
+    teinte *= 1. + cellules(vObj * 2.4) * .042 * force;
     teinte *= 1. + vec3(.10, .0, -.10) * t3 * force;
     float peint = 0.;
     if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
@@ -185,7 +185,7 @@ window.ChibiMoteur = (() => {
   in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec3 uPieds; out vec4 c;
   ${OMBRE}
   void main(){
-    float portee = (1. - ombre(vLum, .002, .0009)) * .72 * smoothstep(2.2, 1.3, length(vPos.xz));
+    float portee = (1. - ombre(vLum, .002, .0009)) * .5 * smoothstep(2.2, 1.3, length(vPos.xz));
     float a = length((vPos.xz - vec2(-uPieds.x, uPieds.z)) / vec2(.6, .66)), b = length((vPos.xz - vec2(uPieds.x, uPieds.z)) / vec2(.6, .66));
     float contact = max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)) * .3 * (1. - uPieds.y);
     float al = max(portee, contact);
