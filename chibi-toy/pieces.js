@@ -998,7 +998,7 @@ window.ChibiPieces = (() => {
     q.peau(anneaux, (a1, a2) => { const j = a1, i = a2; return (pointe && i >= N - 2 ? pointe : Math.sin((j + .5) / K * TAU) < -.3 ? dessous : col); }, { bouts: [0, 0] });
   }
   const SCULPTEES = ["ebouriffe", "anneaux", "plumes"];
-  const COURTES = ["court", "pics", "rideau", "chignon", "bouclettes", "vanilles", "locks", "mediterraneen", "iroquois", "wolf", "afro", "nattes_collees", "mulet", "rase", "vagues", "bulbes", "chou", "rouleaux"];
+  const COURTES = ["court", "pics", "rideau", "chignon", "bouclettes", "vanilles", "locks", "mediterraneen", "iroquois", "wolf", "afro", "nattes_collees", "mulet", "rase", "vagues"];
   const SANS_FRANGE = ["rideau", "bouclettes", "vanilles", "locks", "mediterraneen", "iroquois", "wolf", "afro", "nattes_collees", "rase", "vagues", "rouleaux"];
   /* mélange de deux teintes #RRGGBB : pour le cuir chevelu rasé */
   const melange = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, "0")).join("");
@@ -1031,7 +1031,7 @@ window.ChibiPieces = (() => {
     const n = 12, anneau = (y, rx, rz) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [Math.sin(a) * rx, Y_TETE + y, Math.cos(a) * rz - .02]; });
     q.grain = .7;
     const court = COURTES.includes(st), ras = st === "rase" || st === "iroquois", racine = ras ? melange(c, cfg.skin, .45) : c;
-    q.peau([anneau(.55, .14, .13), anneau(.5, .38, .35), anneau(.36, .53, .48), anneau(.17, .585, .52), anneau(-.06, court ? .57 : .57, .505), anneau(court ? -.16 : -.33, .5, .45)], (i, j) => {
+    q.peau([anneau(.55, .14, .13), anneau(.5, .38, .35), anneau(.36, .53, .48), anneau(.17, .585, .52), anneau(-.06, .578, .515), anneau(-.2, .575, .515), anneau(court ? -.2 : -.33, court ? .565 : .53, court ? .51 : .48)], (i, j) => {
       if (court && j >= 3 && Math.cos((i + .5) / n * TAU) > .15) return null;
       const devant = Math.cos((i + .5) / n * TAU);
       if (j >= 3 && devant > .6) return null;
@@ -1091,6 +1091,8 @@ window.ChibiPieces = (() => {
         for (const [dx, b] of [[-.09, -1.13], [0, -1.18], [.09, -1.12]]) lame(q, [[s * .53, -.91, .18, .06, .045], [s * (.53 + dx * .6), -1.02, .18, .055, .035], [s * (.53 + dx), b, .18, .004, .004]], c);
       }
     }
+    if (["bouclettes", "vanilles", "locks", "mediterraneen", "chignon", "court", "pics", "rideau", "afro", "nattes_collees", "bulbes", "chou", "rouleaux"].includes(st))
+      coque(q, Array.from({ length: 11 }, (_, i) => [90 + i * 18, i % 2 ? -.28 : -.34]), [[.2, .55, .5], [.02, .585, .525], [null, .55, .52]], c, .04);
     if (["tresses", "couettes", "macarons", "anneaux", "plumes"].includes(st)) coque(q, Array.from({ length: 11 }, (_, i) => [80 + i * 20, i % 2 ? -.3 : -.4]), [[.3, .5, .46], [.06, .6, .54], [null, .55, .53]], c, .05);
     if (st === "carre") {
       /* coque pleine qui enveloppe la tête jusqu'au menton, pointes au bord */
@@ -1196,9 +1198,9 @@ window.ChibiPieces = (() => {
     }
     if (st === "chou") {
       /* un chignon géant noué, et deux longues mèches devant */
-      q.boule(0, Y_TETE + .92, -.14, .46, .36, .42, c, { n: 10, m: 6 });
-      masse([[-.4, .86, .06, .08], [0, .74, .3, .12], [.4, .86, .06, .08]], f, 6);
-      q.tour([[Y_TETE + .66, .25, .24, -.12], [Y_TETE + .56, .28, .27, -.11]], 10, lien);
+      q.boule(0, Y_TETE + .81, -.14, .46, .36, .42, c, { n: 10, m: 6 });
+      masse([[-.4, .75, .06, .08], [0, .63, .3, .12], [.4, .75, .06, .08]], f, 6);
+      q.tour([[Y_TETE + .59, .27, .26, -.12], [Y_TETE + .49, .3, .29, -.11]], 10, lien);
       for (const s of [-1, 1]) {
         q.tri([s * .1, Y_TETE + .61, .18], [s * .42, Y_TETE + .8, .16], [s * .42, Y_TETE + .48, .18], lien, { uni: 1 }).tri([s * .1, Y_TETE + .61, .18], [s * .42, Y_TETE + .48, .18], [s * .42, Y_TETE + .8, .16], lien, { uni: 1 });
         masse([[s * .5, .24, .14, .09], [s * .68, -.2, .22, .13], [s * .58, -.62, .26, .1], [s * .72, -.96, .24, .012]], c, 6);
@@ -1287,6 +1289,43 @@ window.ChibiPieces = (() => {
     pompon: { sx: 1.03, sy: 1.04, rz: 0.126, ry: 0.03, tx: 0.05, ty: -0.02 },
     champignon: { sx: 0.97, sy: 1.042, rz: 0.014, rx: -0.112, ry: -0.274, tx: 0.036, ty: -0.1 },
   };
+  /* règle : aucun cheveu ne dépasse d'un couvre-chef. Au-dessus du bord, la coiffure est ramenée
+     près du crâne ; en dessous, elle reste libre. Serre-tête, cornes, couronne et casque audio se
+     posent sur les cheveux ; la bulle d'astronaute les garde tous à l'intérieur. */
+  /* pour les accessoires : hauteur et demi-largeur que la coiffure ne franchit pas */
+  const POSES_DESSUS = { ruban: [.6, .8], cornes: [.56, .8], couronne: [.5, .75], casque: [.64, .64] };
+  function sousChapeau(q, cfg) {
+    if (!cfg.hat || cfg.hat === "rien") return null;
+    const O = M.point(q.mat, [0, Y_TETE, 0]);
+    if (POSES_DESSUS[cfg.hat]) {
+      const [haut, large] = POSES_DESSUS[cfg.hat];
+      return p => {
+        const x = p[0] - O[0], y = p[1] - O[1], z = p[2] - O[2];
+        if (y < -.05) return p;
+        return [O[0] + Math.max(-large, Math.min(large, x)), O[1] + Math.min(y, haut), O[2] + Math.max(-large, Math.min(large, z))];
+      };
+    }
+    if (cfg.hat === "astro") return p => {
+      const x = p[0] - O[0], y = p[1] - O[1], z = p[2] - O[2], d = Math.hypot(x, y, z);
+      if (d <= .74 || y < -.5) return p;
+      return [O[0] + x * .74 / d, O[1] + y * .74 / d, O[2] + z * .74 / d];
+    };
+    const angle = (x, z) => (Math.atan2(x, z) / TAU + 1) % 1;
+    const B = (q.bordure || []).map(p => [angle(p[0] - O[0], p[2] - O[2]), p[1] - O[1]]).sort((a, b) => a[0] - b[0]);
+    const bord = a => {
+      if (!B.length) return .2;
+      let i = B.findIndex(v => v[0] > a); if (i < 0) i = 0;
+      const [a1, y1] = B[i], [a0, y0] = B[(i + B.length - 1) % B.length], l = (a1 - a0 + 1) % 1 || 1;
+      return y0 + (y1 - y0) * ((a - a0 + 1) % 1) / l;
+    };
+    return p => {
+      const x = p[0] - O[0], y = p[1] - O[1], z = p[2] - O[2] + .02, marge = y - bord(angle(x, z)) + .12;
+      if (marge <= 0) return p;
+      /* transition sur une petite bande sous le bord, pour que les mèches y rentrent en pente */
+      const serre = Math.min(1, marge / .12), k = Math.hypot(x / .545, z / .49), f = k > 1 ? 1 + (1 / k - 1) * serre : 1;
+      return [O[0] + x * f, O[1] + Math.min(y, .46), O[2] - .02 + z * f];
+    };
+  }
   function chapeau(q, cfg) {
     const P = (globalThis.CHAP || CHAPEAUX)[cfg.hat] || {}, avant = q.mat, pivot = Y_TETE + .55;
     q.mat = M.chaine(avant, M.t(P.tx || 0, pivot + (P.ty || 0), 0), M.rz(P.rz || 0), M.ry(P.ry || 0), M.rx(P.rx || 0), M.s(P.sx || 1, P.sy || 1, P.sx || 1), M.t(0, -pivot, 0));
@@ -1329,6 +1368,7 @@ window.ChibiPieces = (() => {
       yy = yp + dy * Math.cos(a) + dz * Math.sin(a);
       return [Math.sin(t) * r, Y + yy, z + cz];
     };
+    if (!q.bordure) q.bordure = Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return M.point(q.mat, surf(t, o.bas(t))); });
     const anneau = f => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, [y, plus] = f(o.bas(t), i); return surf(t, y, plus); });
     const etages = [], teintes = [];   /* du bas vers le haut : anneaux, puis couleur de l'intervalle sous chacun */
     const pose = (f, col) => { etages.push(anneau(f)); teintes.push(col); };
@@ -1758,10 +1798,12 @@ window.ChibiPieces = (() => {
       q.eclat = 1.04;
       crane(q, cfg);
       q.visage = null; q.eclat = 1;
-      if (cfg.hat === "sorciere") q.plafond = Y_TETE + .21;
-      cheveux(q, cfg);
-      q.plafond = null;
+      /* le chapeau d'abord : les cheveux ont besoin de connaître son bord */
+      q.bordure = null;
       if (cfg.hat && cfg.hat !== "rien") { const d = q.detail; q.detail = .5; chapeau(q, cfg); q.detail = d; }
+      q.plie = sousChapeau(q, cfg);
+      cheveux(q, cfg);
+      q.plie = null;
       if (cfg.lunettes) {
         const z = !cfg.hat || cfg.hat === "rien" ? .56 : .72, Y = Y_TETE + .27;
         q.grain = .1;
