@@ -33,3 +33,4 @@ Ordre donné par l’utilisateur : (1) les 6 de la vidéo à 97/100 ; (2) les 6 
 Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scratchpad/bpylib) et un mix à graine cohérent.
 - Graine : fait (chibi-toy/mix.js, bouton Aléatoire, champ Graine, ?graine=123).
 - Reste : nouveaux vêtements.
+- Plus tard : beaucoup plus de tenues et de formes variées ; étudier comment Disney rend ses personnages reconnaissables à leur seule silhouette (recherche à faire), puis tester chaque tenue en silhouette noire.
