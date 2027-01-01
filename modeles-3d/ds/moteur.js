@@ -189,5 +189,5 @@ function vue(cv, o = {}) {
   init(); return api;
 }
 const sombreP = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
-return { Mod, vue, V, TEX, hasard, images, modele: f => { const m = new Mod(); f(m); return m.fini(); } };
+return { Mod, vue, V, TEX, T, textures, hasard, images, modele: f => { const m = new Mod(); f(m); return m.fini(); } };
 })();

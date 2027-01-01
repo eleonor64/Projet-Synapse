@@ -132,6 +132,7 @@
     <button id="btn-rnd" class="primary">Nouvelle graine</button>
     <button id="btn-png" title="Capturer une image PNG">PNG</button>
     <button id="btn-obj" title="Exporter le maillage 3D .OBJ">.OBJ</button>
+    <button id="btn-glb" title="Exporter pour Godot : textures, animations et objets séparés">.GLB</button>
     <button id="btn-crt" title="Mode CRT phosphore">CRT</button>
   </div>
 </header>
@@ -179,20 +180,21 @@
 
 <main id="view-grid"></main>
 
-<script src="../modeles-3d/ds/moteur.js"></script>
+<script src="../modeles-3d/ds/moteur.js?v=2"></script>
 <script src="maisons.js"></script>
 <script src="roches.js"></script>
 <script src="variations.js?v=2"></script>
-<script src="generateurs.js?v=14"></script>
+<script src="generateurs.js?v=15"></script>
 <script src="../chibi-toy/moteur.js?v=203"></script>
 <script src="../chibi-toy/blender/chaussure.js?v=190"></script>
 <script src="../chibi-toy/pieces.js?v=248"></script>
 <script src="../chibi-toy/mix.js?v=28"></script>
-<script src="aurore-commun.js?v=2"></script>
+<script src="aurore-commun.js?v=3"></script>
+<script src="aurore-godot.js?v=1"></script>
 <script src="aurore-nature.js?v=1"></script>
 <script src="aurore-engins.js?v=2"></script>
-<script src="aurore-machines.js?v=2"></script>
-<script src="aurore-maisons.js?v=3"></script>
+<script src="aurore-machines.js?v=3"></script>
+<script src="aurore-maisons.js?v=4"></script>
 <script src="aurore-grand.js?v=1"></script>
 <script src="aurore-lieux.js?v=2"></script>
 <script src="aurore-champs.js?v=1"></script>
@@ -201,6 +203,9 @@
 <script src="aurore-creatures.js?v=1"></script>
 <script src="aurore-cultures.js?v=2"></script>
 <script src="aurore-marche.js?v=2"></script>
+<script src="aurore-exterieur.js?v=1"></script>
+<script src="aurore-gachapon.js?v=1"></script>
+<script src="aurore-vides.js?v=1"></script>
 <script>
 (() => {
   const { CATALOG, generate, modToOBJ } = MondeGenerateurs;
@@ -260,9 +265,11 @@
 
   function rebuildStudio() {
     curMod = generate(curItem, seed);
+    const a = generate(curItem, seed, { parties: true });
     studioCv.className = amb === "jour" ? "" : amb;
-    studioApp.regle({ ...AMBS[amb], tourne: spinning ? 0.32 : 0 });
+    studioApp.regle({ ...AMBS[amb], tourne: spinning ? 0.32 : 0, vie: a.parties.some(p => p.duree) ? () => true : null });
     studioApp.charge(curMod);
+    if (a.parties.length) studioApp.charge([{ m: a }, ...a.parties.map(p => ({ m: p.m, pose: (e, t) => { const o = p.place(p.duree ? t % p.duree : 0); return o.s <= .002 ? null : { W: DS.V.mul(p.base, DS.V.pose(o)) }; } }))], true);   // rétrécie à rien : cachée
     studioApp.rendu();
     document.getElementById("m-name").textContent = `${curItem.nom} · Seed #${seed}${curMod.variante ? " · " + curMod.variante : ""}`;
     document.getElementById("m-tris").textContent = `${Math.round(curMod.tris)} triangles · AO 3D cuite`;
@@ -346,6 +353,13 @@
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${curItem.id}_seed${seed}.obj`;
+    a.click();
+  };
+
+  document.getElementById("btn-glb").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([Aurore.glb(generate(curItem, seed, { parties: true }), curItem.id)], { type: "model/gltf-binary" }));
+    a.download = `${curItem.id}_seed${seed}.glb`;
     a.click();
   };
 

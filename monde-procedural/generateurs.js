@@ -1122,10 +1122,12 @@ window.MondeGenerateurs = (() => {
   function generate(item, seed, opts = {}) {
     const m = new DS.Mod();
     m._sansMotte = !!opts.sansMotte;
+    if (opts.parties) m.parties = [];   // pièces séparées : animées dans le studio, nœuds dans l'export .glb
     const cat = Object.keys(CATALOG).find(k => CATALOG[k].items.includes(item));
     if (window.Variations && cat) m.variante = Variations.construit(m, item, cat, seed);
     else item.fn(m, seed);
     m.fini();
+    (m.parties || []).forEach(p => p.m.fini());
     return m;
   }
 
