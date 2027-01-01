@@ -485,9 +485,11 @@ window.ChibiPieces = (() => {
     /* les bonnets basculent en arrière : le front se dégage, la calotte s'affaisse */
     const incline = (a, f) => q.dans(M.chaine(M.t(0, Y + .3, 0), M.rx(a), M.t(0, -Y - .3, 0)), f);
     if (H === "lapin") {
-      const b = bonnet(q, { profil: ETROIT, bas: ourletArche(.38, .04, .34), couleur: c });
+      /* une patte de tissu descend devant chaque oreille */
+      const base = ourletArche(.38, .04, .34);
+      const b = bonnet(q, { profil: ETROIT, couleur: c, bas: t => base(t) - .14 * Math.exp(-(((Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 1.15) / .35) ** 2)) });
       for (const [x, z, l, incl, bascule] of [[-.17, 0, 1.03, .85, 0], [.16, -.16, 1.0, -.4, -.55]])
-        q.dans(M.chaine(M.t(x * .9, Y + .92, -.1 + z), M.rx(bascule), M.t(0, -Y - .68, .04), M.s(1, 1, 1.6), M.t(0, 0, -.04 / 1.6 + .04)), () => oreille(x * 0, .68, l, .29, incl, nuance(c, 1.08), "#74A0B0"));
+        q.dans(M.chaine(M.t(x * .9, Y + .92, -.1 + z), M.rx(bascule), M.ry(x < 0 ? -.5 : .5), M.t(0, -Y - .68, .04), M.s(1, 1, 1.6), M.t(0, 0, -.04 / 1.6 + .04)), () => oreille(x * 0, .68, l, .32, incl, nuance(c, 1.08), "#74A0B0"));
       /* les deux yeux cousus : galettes bombées tournées selon l'étoffe */
       for (const [t, y] of [[-.64, .52], [.64, .62]]) {
         const p = b.surf(t, y, .02);
@@ -501,10 +503,10 @@ window.ChibiPieces = (() => {
     } else if (H === "chat") {
       const b = bonnet(q, {
         profil: ETROIT, bas: ourletPente(.27, .07, -.16), couleur: c,
-        revers: { h: .32, ep: .07, bandes: [[.075, "#C9505A"], [.22, t => Math.abs(Math.sin(t)) > .7 && Math.sin(t * 9) > .3 ? "#C9505A" : "#EFD9CF"], [.285, "#C24A57"], [.32, "#F4E4DA"]] },
+        revers: { h: .32, ep: .07, bandes: [[.06, "#C9505A"], [.24, t => Math.abs(Math.sin(t)) > .8 && Math.sin(t * 5) > .75 ? "#C9505A" : "#EFD9CF"], [.295, "#C24A57"], [.32, "#F4E4DA"]] },
         rangs: [.14, .17, .34, .52, .7, .84, .94, .98], calotte: k => k === .14 ? "#C9606A" : c,
       });
-      for (const s of [-1, 1]) q.dans(M.chaine(M.t(s * .46, Y + 1.0, -.28), M.rz(-s * .72), M.s(1.15, 1.15, 1.15)), w => {
+      for (const s of [-1, 1]) q.dans(M.chaine(M.t(s * .46, Y + .98, -.28), M.rz(-s * .72), M.s(.95, .95, .95)), w => {
         w.tube([[0, -.16, 0, .27, .46], [0, .04, 0, .24, .48], [0, .22, 0, .15, .52], [0, .38, 0, .035, .8]], 8, c);
         w.tri([-.15, .02, .135], [.15, .02, .135], [0, .3, .075], "#C9606A");
       });
@@ -553,13 +555,13 @@ window.ChibiPieces = (() => {
       const limite = t => Math.sin(t) < -.35 && Math.cos(t) > -.5 ? .7 : Math.cos(t) > .55 ? .52 : .56;
       const R = [.1, .22, .34, .46, .58, .68, .8, .91, .975];
       /* porté de travers : plus bas à gauche de l'image */
-      q.dans(M.chaine(M.t(0, Y + .45, 0), M.rz(.14), M.t(0, -Y - .45, 0)), q => {
+      q.dans(M.chaine(M.t(0, Y + .45, 0), M.rz(.23), M.t(0, -Y - .45, 0)), q => {
       bonnet(q, {
-        profil: [[.98, .1], [.95, .38], [.85, .66], [.68, .79], [.52, .8], [.4, .72], [.25, .68], [.1, .63], [-.1, .6]].map(([y, r]) => [y > .5 ? .5 + (y - .5) * .96 : y, y > .2 ? r * .95 : r]),
-        bas: ourletPente(.3, .12, -.02), couleur: haut, cz: -.04, rz: .95, dedans: nuance(bas, .75), rangs: R,
-        calotte: k => t => .16 + (1.05 - .16) * (k - .06) < limite(t) ? bas : haut,
+        profil: [[1.07, .06], [1.02, .33], [.9, .6], [.71, .77], [.52, .81], [.4, .78], [.25, .75], [.1, .68], [-.1, .62]].map(([y, r]) => [y > .5 ? .5 + (y - .5) * .96 : y, y > .2 ? r * .95 : r]),
+        bas: ourletPente(.24, -.08, -.04), recul: .18, poche: .12, pocheY: .55, couleur: haut, cz: -.04, rz: .95, dedans: nuance(bas, .75), rangs: R,
+        calotte: k => t => .16 + (1.1 - .16) * (k - .06) < limite(t) ? bas : haut,
       });
-      q.tube([[0, Y + .93, -.12, .04], [-.05, Y + 1.19, -.12, .04]], 7, "#E0C070");
+      q.tube([[0, Y + .99, -.12, .04], [.04, Y + 1.15, -.12, .04]], 7, "#E0C070");
       });
     } else if (H === "champignon") {
       /* cloche penchée, bord évasé, dessous clair */

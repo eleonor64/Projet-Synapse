@@ -11,4 +11,5 @@ Indice de l'utilisateur : les chapeaux partent d'une base bonnet (le béret est 
 - Tour 0 : 64/100 (champi 78, pompon 68, ours 62, lapin 62, chat 61, béret 55).
 - Tour 1 : 73/100 (base commune `bonnet()`). Agent DA = ad6167747855b8830 ; planches : scratchpad/da/ (vue.js, planche.py).
 - Tour 2 : 81/100 (champi 85, chat 83, pompon 83, ours 81, béret 76, lapin 73).
-- Tour 3 : corrections appliquées, à noter.
+- Tour 3 : 83/100. Validés (ne plus toucher) : ours 86, champi 86, pompon 85.
+- Tour 4 : chat (83), lapin (80), béret (77) corrigés, à noter.
