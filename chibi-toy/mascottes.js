@@ -634,15 +634,21 @@ window.ChibiMascottes = (() => {
 
     croco: { nom: "Petit croco", teintes: [["#A4D868", "#FFF2D0", "#4C8C44"], ["#F8B45C", "#FFF0D4", "#C0543C"], ["#84CCD8", "#F0F8E8", "#3480A0"]],
       bati(S, [c, h, a]) {
-        const HY = 2.44;
+        const HY = 2.44, blanc = "#FBF7EE", marine = "#34508C", rouge = "#E0484C";
         S.surOs(CORPS, q => {
           jambes(q, c, c); buste(q, c);
           for (const s of [-1, 1]) for (const d of [-.09, .09]) rond(q, s * .35 + d, .1, .47, .045, .045, .055, h, 7);
-          /* le ventre clair, barré de ses plaques */
-          rond(q, 0, 1.14, .3, .46, .54, .32, h, 14);
-          for (const [y, w] of [[1.34, .32], [1.1, .37], [.86, .28]]) q.tube([[-w, y + .03, .55, .01], [-w * .5, y, .615, .022], [0, y - .01, .635, .024], [w * .5, y, .615, .022], [w, y + .03, .55, .01]], 4, nuance(c, .92));
+          /* la tenue de petit marin : vareuse, short, grand col et foulard noué */
+          q.tour([[1.72, .42, .39], [1.46, .6, .53], [1.1, .66, .58], [.94, .67, .59]], 16, blanc, { bouts: [0, 0], o: { lisse: 1 } });
+          q.tour([[.96, .685, .605], [.78, .65, .565], [.6, .44, .39]], 16, marine, { bouts: [0, 1], o: { lisse: 1 } });
+          for (const y of [1.13, 1.04]) q.tour([[y + .018, .668, .588], [y - .018, .673, .593]], 16, marine, { bouts: [0, 0] });
+          q.tour([[1.82, .34, .31], [1.68, .55, .5], [1.54, .6, .535]], 16, marine, { bouts: [1, 0], o: { lisse: 1 } });
+          q.tour([[1.575, .6, .537], [1.545, .615, .55]], 16, blanc, { bouts: [0, 0] });
+          q.boite(0, 1.4, -.56, .72, .38, .05, marine, { uni: 1 });
+          rond(q, 0, 1.46, .62, .1, .09, .07, rouge, 9);
+          for (const s of [-1, 1]) q.tube([[s * .03, 1.44, .64, .07, .4], [s * .19, 1.12, .66, .11, .3], [s * .24, .98, .65, .004]], 6, rouge);
         });
-        bras(S, c, c, { coussin: h, r: .22 });
+        bras(S, blanc, c, { coussin: h, r: .22 });
         S.surOs(QUEUE, q => {
           const P = [[0, .88, -.42, .36], [.24, .5, -.94, .28], [.74, .26, -1.16, .2], [1.26, .24, -1.02, .12], [1.62, .46, -.76, .03]];
           queue(q, P, () => c);
@@ -653,6 +659,12 @@ window.ChibiMascottes = (() => {
           grosseTete(q, HY, c);
           rond(q, 0, HY - .46, .82, .62, .34, .4, c, 14);
           for (const s of [-1, 1]) rond(q, s * .16, HY - .22, 1.14, .075, .06, .06, a, 7);
+          /* le bachi, posé un peu de travers */
+          q.dans(M.chaine(M.t(0, HY + .95, -.04), M.rz(-.14), M.rx(-.12)), w => {
+            w.tour([[.34, .05, .05], [.3, .56, .53], [.19, .78, .73], [.07, .66, .62]], 16, blanc, { bouts: [1, 0], o: { lisse: 1 } });
+            w.tour([[.09, .665, .625], [-.1, .69, .65]], 16, marine, { bouts: [0, 0] });
+            rond(w, 0, .42, 0, .14, .13, .14, rouge, 10);
+          });
           for (const [y, z, r] of [[.12, -1.06, .17], [-.34, -1.02, .15], [-.74, -.8, .12]]) rond(q, 0, HY + y, z, r * .75, r, r, a, 8);
         });
       },
