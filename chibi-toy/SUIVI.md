@@ -71,3 +71,7 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Personnalité : jambes posables, 7 poses, timidité (souffle, regard, tête, bras, clignement), légère variation de taille et de carrure ; réglables dans l’interface et tirées par le mélange. La pose de base n’écrase plus les yeux choisis pendant l’animation.
 - Nouvelles coiffures en mèches 3D low poly (ébouriffé, boucles nouées, couettes en plumes), pointes bicolores, écharpe, collier, col montant, pantalon évasé, pose « bras en l’air », 3 tenues.
 - Budget de triangles (demande : 3 à 4000 par figurine, 1000 au plus pour les cheveux) : cheveux tous sous 1000 ; figurines à 4400 en médiane, 5700 pour la plus lourde (contre 8400). Chaussure Blender sans biseaux (370 triangles). Reste à alléger : chaussures, moufles, torses et couvre-chefs.
+- Audit de tous les assets, deux tours (51,7 puis 56,0/100) : à chaque tour, les 30 % les moins bons ont été refaits (poses, chapeaux, vêtements, chaussures, objets, dos).
+- Modèles homme (`genre`), t-shirt, bermuda, cargo, baggy ; 13 coupes de plus dont vanilles, locks, boucles méditerranéennes, crête, wolf cut, afro, nattes collées et quatre coupes à grosses masses (l’utilisateur demande d’y revenir souvent). Certaines coupes bouclées dépassent les 1000 triangles (jusqu’à 1068).
+- Pose de base : jambes et bras moins écartés.
+- En cours : audit des bugs graphiques demandé par l’utilisateur.
