@@ -1,0 +1,10 @@
+/* Réglages partagés par les pages outils de Synapse */
+.btn { white-space: nowrap; }
+@media (max-width: 880px) {
+  /* l'en-tête tient sur une ligne, qui défile au doigt */
+  header { flex-wrap: nowrap !important; justify-content: flex-start !important; overflow-x: auto; flex: 0 0 auto; gap: 8px !important; padding: 8px 12px !important; scrollbar-width: none; }
+  header::-webkit-scrollbar { display: none; }
+  header > * { flex: 0 0 auto !important; flex-wrap: nowrap !important; }
+  header a, header button, header h1 { white-space: nowrap; flex: 0 0 auto; }
+  header h1 span { display: none; }
+}

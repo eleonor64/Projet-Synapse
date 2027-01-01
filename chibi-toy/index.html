@@ -60,7 +60,7 @@
     box-shadow: 0 0 16px rgba(130, 220, 255, 0.28);
   }
 
-  /* Mode Galerie (12 figurines low-poly) */
+  /* Mode Galerie */
   #view-galerie {
     max-width: 1160px; width: 100%; margin: 20px auto; padding: 0 20px 44px;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
@@ -72,6 +72,7 @@
   }
   .g-card:hover { transform: translateY(-4px); border-color: var(--line-hover); }
   .g-card canvas { width: 100%; height: 340px; display: block; }
+  @media (max-width: 900px) { .g-card canvas { height: auto; aspect-ratio: .72; } #view-galerie { gap: 10px; padding: 0 10px 30px; } }
   .g-card .name { font-size: 13px; font-weight: 600; color: var(--muted); }
 
   /* Mode Studio Customiseur */
@@ -119,14 +120,16 @@
     aside { border-left: none; border-top: 1px solid var(--line); max-height: none; }
   }
 </style>
+<link rel="stylesheet" href="../commun.css">
 </head>
 <body>
 <header>
   <div class="brand-row">
     <a class="btn" href="../index.html">← Synapse</a>
-    <h1>Chibi-Toy 3D <span>12 figurines low-poly facettées</span></h1>
+    <h1>Chibi-Toy 3D <span><b id="nb-figurines"></b> figurines low-poly</span></h1>
   </div>
   <div class="nav">
+    <a class="btn" href="animaux.html">Animaux</a>
     <button id="btn-galerie" class="active">Galerie (12)</button>
     <button id="btn-studio">Customiseur</button>
     <button id="btn-random" class="primary">Aléatoire infini</button>
@@ -152,11 +155,13 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="moteur.js?v=15"></script>
-<script src="pieces.js?v=15"></script>
+<script src="moteur.js?v=202"></script>
+<script src="blender/chaussure.js?v=190"></script>
+<script src="pieces.js?v=247"></script>
+<script src="mix.js?v=28"></script>
 <script>
 (() => {
-  const { PRESETS, OPTIONS, buildCharacter, randomConfig } = ChibiPieces;
+  const { PRESETS, OPTIONS, randomConfig } = ChibiPieces;
   const viewGal = document.getElementById("view-galerie");
   const viewStu = document.getElementById("view-studio");
   const btnGal = document.getElementById("btn-galerie");
@@ -173,7 +178,6 @@
   let spinning = false;
   let cur = { ...PRESETS[0] };
   let studioApp = null;
-  const galApps = [];
 
   const toast = msg => {
     const el = document.getElementById("toast");
@@ -186,28 +190,48 @@
   function applyCrt() {
     document.body.classList.toggle("crt", crt);
     btnCrt.textContent = crt ? "CRT · On" : "CRT";
-    galApps.forEach(a => a && a.setCrt(crt));
-    if (studioApp) studioApp.setCrt(crt);
   }
 
-  /* Monte la galerie des 12 figurines */
+  /* Galerie : le navigateur ne garde qu'une quinzaine de contextes 3D, donc un seul, caché, dessine
+     chaque vignette quand elle arrive à l'écran */
+  const atelier = document.createElement("canvas");
+  atelier.style.cssText = "position:fixed;left:-9999px;top:0";
+  document.body.appendChild(atelier);
+  let peintre = null;
+  const aPeindre = new Set();
+  function peindre() {
+    const cv = aPeindre.values().next().value;
+    if (!cv) return;
+    aPeindre.delete(cv);
+    const idx = +cv.dataset.idx, yaw = idx % 2 === 0 ? 0.16 : -0.14;
+    atelier.style.width = cv.clientWidth + "px"; atelier.style.height = cv.clientHeight + "px";
+    if (!peintre) peintre = ChibiMoteur.mount(atelier, { config: PRESETS[idx], yaw, pitch: 0.13, static: true, interactive: false });
+    else { peintre.setConfig(PRESETS[idx]); peintre.setYaw(yaw); }
+    peintre.renderNow(0);
+    cv.width = atelier.width; cv.height = atelier.height;
+    cv.getContext("2d").drawImage(atelier, 0, 0);
+    if (aPeindre.size) requestAnimationFrame(peindre);
+  }
+  const guet = new IntersectionObserver(vues => {
+    const avant = aPeindre.size;
+    for (const v of vues) if (v.isIntersecting) { aPeindre.add(v.target); guet.unobserve(v.target); }
+    if (!avant && aPeindre.size) requestAnimationFrame(peindre);
+  }, { rootMargin: "200px" });
   PRESETS.forEach((p, idx) => {
     const card = document.createElement("div");
     card.className = "g-card";
     const cv = document.createElement("canvas");
-    cv.width = 520; cv.height = 540;
+    cv.dataset.idx = idx;
     const nm = document.createElement("div");
     nm.className = "name";
     nm.textContent = p.nom;
     card.append(cv, nm);
     viewGal.appendChild(card);
-
-    const app = ChibiMoteur.mount(cv, buildCharacter, {
-      config: p, yaw: idx % 2 === 0 ? 0.12 : -0.08, pitch: 0.06, dist: 7.75, static: isStatic, crt
-    });
-    galApps.push(app);
+    guet.observe(cv);
     card.addEventListener("click", () => { cur = { ...p }; openStudio(); });
   });
+  document.getElementById("nb-figurines").textContent = PRESETS.length;
+  btnGal.textContent = `Galerie (${PRESETS.length})`;
 
   function setMode(mode) {
     viewGal.style.display = mode === "gal" ? "grid" : "none";
@@ -219,18 +243,43 @@
   function openStudio() {
     setMode("stu");
     if (!studioApp) {
-      studioApp = ChibiMoteur.mount(studioCv, buildCharacter, {
-        config: cur, yaw: 0.16, pitch: 0.08, dist: 7.5, crt, spin: spinning, allowZoom: true
+      studioApp = ChibiMoteur.mount(studioCv, {
+        config: cur, yaw: 0.2, pitch: 0.13, static: isStatic, allowZoom: true, lumiere
       });
+      studioApp.setSpin(spinning);
     } else {
       studioApp.setConfig(cur);
-      studioApp.setCrt(crt);
     }
     renderControls();
   }
 
+  const lumiere = {};
+  let ambiance = "Douce";
   function renderControls() {
     controls.innerHTML = "";
+
+    /* la graine : la retaper redonne exactement la même figurine */
+    const sG = document.createElement("div"); sG.className = "sec";
+    sG.innerHTML = "<h2>Graine</h2><div class='chips'><input id='graine' size='10' aria-label='Graine'><button class='chip'>Tirer</button></div>";
+    const champ = sG.querySelector("input");
+    champ.value = cur.graine || "";
+    const tirer = () => { cur = ChibiMix.tirage(champ.value.trim() || ChibiMix.nouvelleGraine()); studioApp.setConfig(cur); renderControls(); };
+    sG.querySelector("button").onclick = tirer;
+    champ.onkeydown = e => { if (e.key === "Enter") tirer(); };
+    controls.appendChild(sG);
+
+    /* la lumière se pose par-dessus les couleurs : elle ne change pas la figurine ni sa graine */
+    const sL = document.createElement("div"); sL.className = "sec";
+    sL.innerHTML = "<h2>Lumière</h2><div class='chips'></div><label style='display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px'>Direction <input style='flex:1' type='range' min='-180' max='180' aria-label='Direction de la lumière'></label>";
+    const curseur = sL.querySelector("input");
+    curseur.value = lumiere.direction ?? -53;
+    curseur.oninput = () => { lumiere.direction = +curseur.value; studioApp.setLumiere(lumiere); };
+    for (const [nom, reglage] of [["Douce", { teinte: "#FFFFFF", ombres: 1, hauteur: 43 }], ["À plat", { teinte: "#FFFFFF", ombres: 0 }], ["Soir", { teinte: "#FFDDBB", ombres: 1, hauteur: 20 }], ["Nuit", { teinte: "#9AA6E0", ombres: 1, hauteur: 55 }]]) {
+      const b = document.createElement("button"); b.className = "chip" + (nom === ambiance ? " on" : ""); b.textContent = nom;
+      b.onclick = () => { ambiance = nom; Object.assign(lumiere, reglage); studioApp.setLumiere(lumiere); renderControls(); };
+      sL.querySelector(".chips").appendChild(b);
+    }
+    controls.appendChild(sL);
 
     const sPre = document.createElement("div"); sPre.className = "sec";
     sPre.innerHTML = `<h2>Presets (${PRESETS.length} figurines)</h2><div class='chips'></div>`;
@@ -243,13 +292,13 @@
     });
     controls.appendChild(sPre);
 
-    const labels = { hat: "Chapeau chunky", hair: "Coiffure", expr: "Visage 2D", top: "Haut", bottom: "Bas", hands: "Mains / Moufles", back: "Accessoire dos", pose: "Pose" };
+    const labels = { hat: "Chapeau chunky", hair: "Coiffure", expr: "Yeux", bouche: "Bouche", top: "Haut", bottom: "Bas", hands: "Mains / Moufles", back: "Accessoire dos", chaussure: "Chaussures", objet: "Objet en main", pose: "Pose", cou: "Tour de cou", oreilles: "Oreilles", lunettes: "Lunettes", cuissardes: "Méga bottes", chaussettes: "Chaussettes", genre: "Genre", epi: "Épi", timidite: "Caractère", taille: "Taille", carrure: "Carrure" };
     Object.entries(OPTIONS).forEach(([key, list]) => {
       const s = document.createElement("div"); s.className = "sec";
       s.innerHTML = `<h2>${labels[key]}</h2><div class='chips'></div>`;
       list.forEach(([val, lbl]) => {
         const b = document.createElement("button");
-        b.className = "chip" + (cur[key] === val ? " on" : "");
+        b.className = "chip" + ((cur[key] || "") === val ? " on" : "");
         b.textContent = lbl;
         b.onclick = () => { cur = { ...cur, nom: "Perso", [key]: val }; studioApp.setConfig(cur); renderControls(); };
         s.querySelector(".chips").appendChild(b);
@@ -276,7 +325,7 @@
 
   btnGal.onclick = () => setMode("gal");
   btnStu.onclick = () => openStudio();
-  btnRnd.onclick = () => { cur = randomConfig(); openStudio(); };
+  btnRnd.onclick = () => { cur = ChibiMix.tirage(ChibiMix.nouvelleGraine()); openStudio(); toast(cur.nom); };
   btnCrt.onclick = () => { crt = !crt; localStorage.setItem("synapse-crt", crt ? "1" : "0"); applyCrt(); };
   btnSpin.onclick = () => {
     spinning = !spinning;
@@ -295,13 +344,12 @@
   };
 
   document.getElementById("btn-obj").onclick = () => {
-    const { builder } = buildCharacter(cur, 0);
     const slug = (cur.nom || "chibi").toLowerCase().replace(/[^a-z0-9]+/g, "_");
-    const blob = new Blob([ChibiMoteur.builderToOBJ(builder, slug)], { type: "text/plain" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `chibi_${slug}.obj`;
-    a.click();
+    const { obj, mtl, visage } = ChibiMoteur.versOBJ(cur, `chibi_${slug}`);
+    const donne = (href, nom) => { const a = document.createElement("a"); a.href = href; a.download = nom; a.click(); };
+    donne(URL.createObjectURL(new Blob([obj], { type: "text/plain" })), `chibi_${slug}.obj`);
+    donne(URL.createObjectURL(new Blob([mtl], { type: "text/plain" })), `chibi_${slug}.mtl`);
+    donne(visage.toDataURL("image/png"), `chibi_${slug}_visage.png`);
   };
 
   document.getElementById("btn-json").onclick = async () => {
@@ -317,7 +365,8 @@
   });
 
   applyCrt();
-  if (params.get("view") === "studio") openStudio();
+  if (params.has("graine")) cur = ChibiMix.tirage(params.get("graine"));
+  if (params.get("view") === "studio" || params.has("graine")) openStudio();
 })();
 </script>
 </body>

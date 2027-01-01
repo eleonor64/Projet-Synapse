@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synapse — Animaux de poche</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #FAF8F4; color: #12131A; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 20px; background: #fff; border-bottom: 1px solid rgba(18,19,26,.1); }
+  h1 { margin: 0; font-size: 15px; }
+  button, select, a.btn { height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid rgba(18,19,26,.12); background: #fff; color: #12131A; font: 600 12.5px inherit; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  button.primary { background: #12131A; color: #fff; }
+  .nav { display: flex; gap: 7px; flex-wrap: wrap; }
+  main { max-width: 1100px; margin: 18px auto; padding: 0 14px 40px; }
+  #grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .carte { background: #fff; border: 1px solid rgba(18,19,26,.1); border-radius: 18px; cursor: pointer; overflow: hidden; }
+  canvas { width: 100%; aspect-ratio: .82; display: block; touch-action: pan-y; }
+  #atelier { display: none; grid-template-columns: 1fr 260px; gap: 16px; }
+  #reglages label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+  #reglages select { min-width: 150px; }
+  .pastilles { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .pastilles button { width: 28px; height: 28px; padding: 0; }
+  @media (max-width: 760px) { #grille { grid-template-columns: repeat(2, 1fr); } #atelier { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Animaux de poche</h1>
+  <div class="nav">
+    <a class="btn" href="index.html">Chibis</a>
+    <button id="retour" hidden>Galerie</button>
+    <button id="masc">Mascottes</button>
+    <button id="autres" class="primary">Autres animaux</button>
+  </div>
+</header>
+<main>
+  <div id="grille"></div>
+  <div id="atelier"><canvas id="grand"></canvas><div id="reglages"></div></div>
+</main>
+<script src="moteur.js?v=202"></script>
+<script src="animaux.js?v=9"></script>
+<script src="mascottes.js?v=17"></script>
+<script>
+  const A = ChibiAnimaux, B = ChibiMascottes, $ = id => document.getElementById(id), fabrique = c => c.type ? B.figurine(c) : A.figurine(c);
+  let mascottes = new URLSearchParams(location.search).has("mascottes"), page = Number(new URLSearchParams(location.search).get("graine")) || 0, vues = [], grand = null, fiche = null;
+  const galerie = Array.from({ length: 9 }, () => {
+    const carte = document.createElement("div"), toile = document.createElement("canvas");
+    carte.className = "carte"; carte.appendChild(toile); $("grille").appendChild(carte);
+    return { carte, toile };
+  });
+  function remplir() {
+    galerie.forEach((g, i) => {
+      /* mascottes : les nouvelles d'abord, neuf par page, puis on repasse avec d'autres couleurs */
+      const k = page * 9 + i, n = B.LISTE.length, m = B.LISTE[(k + 15) % n];
+      const f = mascottes ? { type: m.type, teinte: Math.floor(k / n) % 3 } : page === 0 ? A.garde()[i] : page === 1 ? A.vedettes()[i] : A.tirage(page * 100 + i);
+      g.carte.onclick = () => ouvrir(f);
+      if (vues[i]) vues[i].setConfig(f);
+      else vues[i] = ChibiMoteur.mount(g.toile, { config: f, fabrique, yaw: .35 });
+    });
+  }
+  function ouvrir(f) {
+    fiche = { ...f };
+    $("grille").style.display = "none"; $("atelier").style.display = "grid"; $("retour").hidden = false;
+    if (grand) grand.setConfig(fiche); else grand = ChibiMoteur.mount($("grand"), { config: fiche, fabrique, yaw: .35 });
+    reglages();
+  }
+  function reglages() {
+    const boite = $("reglages"); boite.textContent = "";
+    if (fiche.type) {
+      const m = B.LISTE.find(x => x.type === fiche.type), t = document.createElement("div"), d = document.createElement("div"); t.textContent = m.nom + " — couleurs"; d.className = "pastilles";
+      m.teintes.forEach(([c], i) => { const b = document.createElement("button"); b.style.background = c; b.setAttribute("aria-label", "Couleur " + (i + 1)); b.onclick = () => { fiche.teinte = i; grand.setConfig(fiche); }; d.appendChild(b); });
+      boite.append(t, d); return;
+    }
+    const maj = () => { grand.setConfig(fiche); reglages(); };
+    const noms = { espece: "Animal", yeux: "Yeux", tenue: "Tenue", capuche: "Capuche", objet: "Objet", accessoire: "Accessoire", chapeau: "Chapeau", chaussures: "Chaussures" };
+    for (const [cle, options] of Object.entries(A.OPTIONS)) {
+      const l = document.createElement("label"), s = document.createElement("select");
+      l.textContent = noms[cle];
+      for (const [v, n] of options) s.add(new Option(n, v, false, fiche[cle] === v));
+      s.onchange = () => { fiche[cle] = s.value; if (cle === "espece") [fiche.pelage, fiche.second] = A.PELAGES[s.value][0]; maj(); };
+      l.appendChild(s); boite.appendChild(l);
+    }
+    const pastilles = (titre, couleurs, choisir) => {
+      const t = document.createElement("div"), d = document.createElement("div"); t.textContent = titre; d.className = "pastilles";
+      for (const c of couleurs) { const b = document.createElement("button"); b.style.background = [].concat(c)[0]; b.setAttribute("aria-label", titre + " " + [].concat(c)[0]); b.onclick = () => { choisir(c); maj(); }; d.appendChild(b); }
+      boite.append(t, d);
+    };
+    pastilles("Pelage", A.PELAGES[fiche.espece], ([a, b]) => { fiche.pelage = a; fiche.second = b; });
+    pastilles("Tissu", A.ETOFFES, c => fiche.habit = c);
+    pastilles("Détails", A.ETOFFES, c => fiche.motif = c);
+  }
+  $("retour").onclick = () => { $("grille").style.display = ""; $("atelier").style.display = "none"; $("retour").hidden = true; };
+  $("autres").onclick = () => { page++; $("retour").onclick(); remplir(); };
+  const titre = () => { $("masc").textContent = mascottes ? "Animaux" : "Mascottes"; $("autres").textContent = mascottes ? "Suivantes" : "Autres animaux"; };
+  $("masc").onclick = () => { mascottes = !mascottes; page = 0; titre(); $("retour").onclick(); remplir(); };
+  titre();
+  remplir();
+</script>
+</body>
+</html>

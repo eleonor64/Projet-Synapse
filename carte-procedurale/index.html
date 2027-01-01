@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Synapse — Carte 3D</title>
+<title>Synapse — Diorama 3D</title>
 <style>
   :root {
     --bg: #E8F2F8;
@@ -29,7 +29,7 @@
   }
   * { box-sizing: border-box; }
   html, body {
-    margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+    margin: 0; height: 100%; overflow: hidden; background: var(--ciel, var(--bg)); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
@@ -37,7 +37,7 @@
   /* Canvas 100% plein écran */
   #map-cv {
     position: fixed; inset: 0; width: 100%; height: 100%;
-    display: block; cursor: grab; background: var(--bg);
+    display: block; cursor: grab; background: transparent; image-rendering: pixelated; touch-action: none;
   }
   #map-cv:active { cursor: grabbing; }
 
@@ -120,6 +120,10 @@
   .meta-line { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
 
   @media (max-width: 640px) {
+    .bar-tl, .bar-tr { left: 10px; right: auto; }
+    .bar-tr { left: auto; right: 10px; top: 64px; }
+    .bar-tl { top: 14px; }
+    .bar-tr .pill { padding: 0 11px; font-size: 12px; height: 34px; }
     .bar-tl .hide-sm { display: none; }
     .drawer { width: calc(100vw - 36px); }
   }
@@ -143,17 +147,17 @@
 <div class="bar-tr">
   <button class="pill" id="btn-png" title="Capturer une image PNG">PNG</button>
   <button class="pill" id="btn-crt" title="Mode CRT phosphore sur fond noir (C)">CRT</button>
-  <button class="pill" id="btn-rnd" title="Générer une nouvelle île (R)">Nouvelle île</button>
+  <button class="pill" id="btn-rnd" title="Générer un nouveau monde (R)">Nouveau monde</button>
   <button class="pill" id="btn-drawer">Réglages</button>
 </div>
 
 <!-- Bas-centre : navigation caméra épurée -->
 <div class="bar-bc">
   <div class="seg" id="cam-seg">
-    <button class="on" data-view="island">Île</button>
+    <button class="on" data-view="ile">Diorama</button>
     <button data-view="village">Village</button>
     <button data-view="monument">Monument</button>
-    <button data-view="bridge">Pont</button>
+    <button data-view="pont">Pont</button>
   </div>
   <button class="pill" id="btn-spin" title="Rotation lente" style="padding:0 12px;">↻</button>
 </div>
@@ -169,13 +173,6 @@
     <div class="grid3" id="amb-chips"></div>
   </div>
   <div class="group">
-    <div class="label">Options</div>
-    <div class="grid2">
-      <button class="opt on" id="tog-grass">Herbe GPU</button>
-      <button class="opt on" id="tog-dither">Tramage DS</button>
-    </div>
-  </div>
-  <div class="group">
     <div class="label">Graine</div>
     <div class="seed-row">
       <input id="seed-in" type="number" value="42" min="1" max="99999">
@@ -183,329 +180,110 @@
     </div>
   </div>
   <div class="group">
-    <div class="label">Carte EDT · Route A*</div>
-    <div class="minimap-wrap">
-      <canvas id="minimap-cv" width="180" height="180"></canvas>
-    </div>
     <div class="meta-line" id="stats-box">...</div>
   </div>
 </div>
 
 <script src="../modeles-3d/ds/moteur.js"></script>
+<script src="../modeles-3d/ds/modeles.js"></script>
+<script src="../monde-procedural/maisons.js"></script>
+<script src="../monde-procedural/roches.js"></script>
+<script src="../monde-procedural/variations.js"></script>
 <script src="../monde-procedural/generateurs.js"></script>
-<script src="./carte-moteur.js"></script>
+<script src="./diorama.js"></script>
+<script src="./decor.js"></script>
 <script>
 (() => {
-  const cv = document.getElementById("map-cv");
-  const minimapCv = document.getElementById("minimap-cv");
-  const hudBiome = document.getElementById("hud-biome");
-  const hudSeed = document.getElementById("hud-seed");
-  const statsBox = document.getElementById("stats-box");
-  const seedIn = document.getElementById("seed-in");
-  const drawer = document.getElementById("drawer");
-  const btnDrawer = document.getElementById("btn-drawer");
-  const btnCrt = document.getElementById("btn-crt");
-
-  const ITEM_BY_ID = {};
-  Object.values(MondeGenerateurs.CATALOG).forEach(cat =>
-    cat.items.forEach(it => { ITEM_BY_ID[it.id] = it; })
-  );
-
-  const params = new URLSearchParams(location.search);
-  const savedCrt = localStorage.getItem("synapse-crt") === "1";
-  let state = {
-    seed: parseInt(params.get("seed") || "42", 10) || 42,
-    biome: CarteMoteur.BIOMES[params.get("biome")] ? params.get("biome") : "med",
-    ambiance: CarteMoteur.AMBIANCES[params.get("amb")] ? params.get("amb") : "jour",
-    grass: params.get("grass") !== "0",
-    dither: params.get("dither") !== "0",
-    crt: params.has("crt") ? params.get("crt") === "1" : savedCrt,
-    spin: false
+  const $ = id => document.getElementById(id), cv = $("map-cv"), params = new URLSearchParams(location.search);
+  const AMBIANCES = {
+    jour: { jour: { clair: [1.03, .98, .88], sombre: [.48, .48, .74] }, nuit: false },
+    golden: { jour: { clair: [1.22, .98, .74], sombre: [.54, .46, .72] }, nuit: false, ciel: ["#F2B48A", "#FBE3C0"] },
+    nuit: { jour: { clair: [.62, .7, 1.02], sombre: [.28, .3, .56] }, nuit: true, ciel: ["#171B3C", "#3A3766"] }
   };
-  seedIn.value = state.seed;
+  const state = {
+    seed: parseInt(params.get("seed"), 10) || 42,
+    biome: Diorama.BIOMES[params.get("biome")] ? params.get("biome") : "bocage",
+    ambiance: AMBIANCES[params.get("amb")] ? params.get("amb") : "jour",
+    vue: "ile", spin: false, crt: localStorage.getItem("synapse-crt") === "1"
+  };
+  let monde = null;
+  const view = DS.vue(cv, { grain: .8, fov: .42, bas: .15, mou: 7, etat: { yaw: .62, pitch: .66 }, vie: () => true, trait: 1 });
+  if (!view) { $("stats-box").textContent = "WebGL2 indisponible."; return; }
 
-  let currentWorld = null;
-  let worldRenderer = null;
-  let animTime = 0;
-
-  const FOV = 0.52;
-  const view = DS.vue(cv, {
-    fov: FOV,
-    grain: 1.0,
-    trait: 0.72,
-    etat: { yaw: 0.68, pitch: 0.52, dist: 38, cx: 0, cy: 1.0, cz: 0, rh: 18, rv: 5 },
-    vie(t) { animTime = t; return true; },
-    apres(api) {
-      if (!currentWorld) return;
-      if (!worldRenderer) {
-        worldRenderer = CarteMoteur.createRenderer(api.gl);
-        worldRenderer.uploadWorld(currentWorld);
-      }
-      const w = cv.width, h = cv.height;
-      if (!w || !h) return;
-      const e = api.etat;
-      const a = w / h, cp = Math.cos(e.pitch);
-      const d = e.dist || 38;
-      const c = [e.cx, e.cy, e.cz];
-      const eye = [c[0] + Math.sin(e.yaw) * cp * d, c[1] + Math.sin(e.pitch) * d, c[2] + Math.cos(e.yaw) * cp * d];
-      const lookM = DS.V.look(eye, c);
-      const VP = DS.V.mul(DS.V.persp(FOV, a, Math.max(0.05, d * 0.2), d * 4), lookM);
-      const right = [lookM[0], lookM[4], lookM[8]];
-      const up = [lookM[1], lookM[5], lookM[9]];
-      const sun = DS.V.norm([Math.sin(e.yaw - 0.75) * 0.85, 0.82, Math.cos(e.yaw - 0.75) * 0.85]);
-      worldRenderer.render(currentWorld, { VP, eye, sun, right, up, yaw: e.yaw, pitch: e.pitch, t: animTime }, {
-        ambiance: state.ambiance,
-        grass: state.grass,
-        dither: state.dither,
-        crt: state.crt
-      }, api.pieces());
-    }
-  });
-
-  function applyThemeAndAmbiance() {
+  /* le cadrage tient compte de la forme de l'écran */
+  const distance = v => v.rayon / Math.tan(.42 / 2) * .72 / Math.min(1, innerWidth / innerHeight / 1.15);
+  function cadre(nom, direct) {
+    state.vue = nom;
+    const v = monde.vues[nom], cible = { cx: v.cx, cy: v.cy, cz: v.cz, yaw: v.yaw, pitch: v.pitch, dist: distance(v) };
+    if (direct) { Object.assign(view.etat, cible); Object.assign(view.but, cible); view.demande(); } else view.va(cible);
+    document.querySelectorAll("#cam-seg button").forEach(b => b.classList.toggle("on", b.dataset.view === nom));
+  }
+  function ambiance() {
+    const a = AMBIANCES[state.ambiance], B = Diorama.BIOMES[state.biome];
+    view.regle({ jour: a.jour, nuit: a.nuit });
     document.body.classList.toggle("crt", state.crt);
-    btnCrt.classList.toggle("crt-on", state.crt);
-    const B = CarteMoteur.BIOMES[state.biome];
-    const A = CarteMoteur.AMBIANCES[state.ambiance];
-    const fogCol = state.crt
-      ? [0.0, 0.0, 0.0, 1.0]
-      : [B.fog[0] * A.fogTint[0], B.fog[1] * A.fogTint[1], B.fog[2] * A.fogTint[2], 1.0];
-    view.regle({
-      nuit: state.ambiance === "nuit",
-      jour: { clair: A.clair, sombre: A.sombre, air: fogCol, loin: (state.crt ? 46 : A.fogDist) * 0.85 }
-    });
+    $("btn-crt").classList.toggle("crt-on", state.crt);
+    const c = a.ciel || B.ciel;
+    document.documentElement.style.setProperty("--ciel", state.crt ? "#000" : `radial-gradient(120% 100% at 50% 70%, ${c[1]} 0%, ${c[0]} 100%)`);
     view.demande();
   }
-
-  function rebuildWorld(keepCam = false) {
-    currentWorld = CarteMoteur.generateWorld(state.seed, state.biome);
-
-    const pieces = [];
-    const cache = new Map();
-    const getMod = (id, s) => {
-      const key = id + "_" + s;
-      if (!cache.has(key)) {
-        const it = ITEM_BY_ID[id];
-        if (it) cache.set(key, MondeGenerateurs.generate(it, s, { sansMotte: true }));
-      }
-      return cache.get(key);
-    };
-
-    currentWorld.assets.forEach((as, idx) => {
-      const variantSeed = (as.kind === "house" || as.kind === "monument")
-        ? as.seed
-        : state.seed + (idx % 4) * 31;
-      const mod = getMod(as.id, variantSeed);
-      if (!mod) return;
-      const W = DS.V.pose({ x: as.x, y: as.y, z: as.z, ry: as.ry, s: as.s });
-      pieces.push({ m: mod, pose: () => ({ W }) });
-    });
-
-    const focalMod = CarteMoteur.buildPlazaFocalMod(state.biome);
-    const focalW = DS.V.pose({ x: currentWorld.plazaPos[0], y: currentWorld.plazaY - 0.04, z: currentWorld.plazaPos[1], s: 0.95 });
-    pieces.push({ m: focalMod, pose: () => ({ W: focalW }) });
-
-    if (currentWorld.benches && currentWorld.benches.length) {
-      const benchMod = CarteMoteur.buildBenchMod(state.biome);
-      currentWorld.benches.forEach(bn => {
-        const W = DS.V.pose({ x: bn.x, y: bn.y, z: bn.z, ry: bn.ry, s: 0.90 });
-        pieces.push({ m: benchMod, pose: () => ({ W }) });
-      });
-    }
-    if (currentWorld.propClusters && currentWorld.propClusters.length) {
-      const propMod = CarteMoteur.buildPropsClusterMod();
-      currentWorld.propClusters.forEach(pr => {
-        const W = DS.V.pose({ x: pr.x, y: pr.y, z: pr.z, ry: pr.ry, s: 0.95 });
-        pieces.push({ m: propMod, pose: () => ({ W }) });
-      });
-    }
-    if (currentWorld.pier) {
-      const pr = currentWorld.pier;
-      const pierMod = CarteMoteur.buildPierBoatMod();
-      const W = DS.V.pose({ x: pr.x, y: pr.y, z: pr.z, ry: pr.ry, s: 0.95 });
-      pieces.push({ m: pierMod, pose: () => ({ W }) });
-    }
-    if (currentWorld.lanterns && currentWorld.lanterns.length) {
-      const lantMod = CarteMoteur.buildLanternMod(state.biome);
-      currentWorld.lanterns.forEach(lt => {
-        const W = DS.V.pose({ x: lt.x, y: lt.y, z: lt.z, ry: lt.ry, s: 0.85 });
-        pieces.push({ m: lantMod, pose: () => ({ W }) });
-      });
-    }
-    if (currentWorld.bridge) {
-      const br = currentWorld.bridge;
-      const brMod = CarteMoteur.buildBridgeMod(br.span, br.width, state.biome);
-      const W = DS.V.pose({ x: br.x, y: br.y, z: br.z, ry: br.ry });
-      pieces.push({ m: brMod, pose: () => ({ W }) });
-    }
-    if (currentWorld.marketStalls && currentWorld.marketStalls.length) {
-      currentWorld.marketStalls.forEach(ms => {
-        const stMod = CarteMoteur.buildMarketStallMod(ms.col);
-        const W = DS.V.pose({ x: ms.x, y: ms.y, z: ms.z, ry: ms.ry, s: 0.92 });
-        pieces.push({ m: stMod, pose: () => ({ W }) });
-      });
-    }
-    // Villageois animés se promenant sur la route A*, le pont et la place !
-    if (currentWorld.villagers && currentWorld.road3D && currentWorld.road3D.length > 2) {
-      const pts = currentWorld.road3D;
-      currentWorld.villagers.forEach(vl => {
-        const vMod = CarteMoteur.buildVillagerMod(vl.tunic, vl.hat);
-        pieces.push({
-          m: vMod,
-          pose: (_etat, t) => {
-            const raw = (vl.phase + t * vl.speed * vl.dir) % 2;
-            const u = raw < 0 ? raw + 2 : raw;
-            const f = u <= 1 ? u : 2 - u; // Aller-retour doux entre village et monument
-            const idx = Math.min(pts.length - 2, Math.floor(f * (pts.length - 1)));
-            const frac = f * (pts.length - 1) - idx;
-            const a = pts[idx], b = pts[idx + 1];
-            const x = a[0] + (b[0] - a[0]) * frac;
-            const y = a[1] + (b[1] - a[1]) * frac + Math.abs(Math.sin(t * 7.5 + vl.phase * 10)) * 0.06;
-            const z = a[2] + (b[2] - a[2]) * frac;
-            const ry = Math.atan2(b[0] - a[0], b[2] - a[2]) + (u > 1 ? Math.PI : 0);
-            return { W: DS.V.pose({ x, y, z, ry, s: 0.85 }) };
-          }
-        });
-      });
-    }
-
-    if (worldRenderer) worldRenderer.uploadWorld(currentWorld);
-    view.charge(pieces, true);
-    applyThemeAndAmbiance();
-
-    if (!keepCam) {
-      const vMode = params.get("view") || "island";
-      setCameraView(vMode, true);
-    }
-
-    CarteMoteur.drawMinimap(minimapCv, currentWorld);
-    const st = currentWorld.stats;
-    hudBiome.textContent = `${currentWorld.biome.nom} · ${currentWorld.archName}`;
-    hudSeed.textContent = `#${state.seed}`;
-    statsBox.textContent = `${st.houses} maisons · ${st.trees} arbres · ${st.rocks} rochers · ${st.grass.toLocaleString("fr-FR")} brins`;
+  function construit(direct) {
+    monde = Diorama.monde(state.seed, state.biome);
+    view.charge(monde.pieces, true);
+    cadre(state.vue, direct);
+    ambiance();
+    $("hud-biome").textContent = monde.nom;
+    $("hud-seed").textContent = "#" + state.seed;
+    $("stats-box").textContent = `${monde.maisons} maisons · ${monde.arbres} arbres · ${monde.tris.toLocaleString("fr-FR")} triangles`;
+    history.replaceState(null, "", `?seed=${state.seed}&biome=${state.biome}&amb=${state.ambiance}`);
   }
 
-  function setCameraView(mode, instant = false) {
-    if (!currentWorld) return;
-    document.querySelectorAll("#cam-seg button").forEach(b => b.classList.toggle("on", b.dataset.view === mode));
-    let target;
-    if (mode === "village") {
-      const [px, pz] = currentWorld.plazaPos;
-      target = { cx: px, cy: currentWorld.plazaY + 1.0, cz: pz, yaw: 0.55, pitch: 0.36, dist: 15.5 };
-    } else if (mode === "monument") {
-      const mon = currentWorld.assets.find(a => a.kind === "monument");
-      if (mon) target = { cx: mon.x, cy: mon.y + 1.4, cz: mon.z, yaw: mon.ry + 0.48, pitch: 0.34, dist: 14.5 };
-      else target = { cx: 0, cy: 1.0, cz: 0, yaw: 0.65, pitch: 0.50, dist: 38 };
-    } else if (mode === "bridge" && currentWorld.bridge) {
-      const br = currentWorld.bridge;
-      target = { cx: br.x, cy: br.y + 0.8, cz: br.z, yaw: br.ry + 0.85, pitch: 0.34, dist: 13.5 };
-    } else {
-      target = { cx: 0, cy: 1.0, cz: 0, yaw: 0.65, pitch: 0.50, dist: 38 };
-    }
-    if (instant) { Object.assign(view.etat, target); Object.assign(view.but, target); view.demande(); }
-    else view.va(target);
-  }
-
-  // Remplissage du tiroir Réglages
-  const biomeBox = document.getElementById("biome-chips");
-  Object.entries(CarteMoteur.BIOMES).forEach(([k, b]) => {
-    const btn = document.createElement("button");
-    btn.className = "opt" + (k === state.biome ? " on" : "");
-    btn.textContent = b.nom.replace("Montagne ", "").replace("Île ", "").replace(" Français", "");
-    btn.onclick = () => {
-      state.biome = k;
-      biomeBox.querySelectorAll(".opt").forEach(c => c.classList.remove("on"));
-      btn.classList.add("on");
-      rebuildWorld(true);
-    };
-    biomeBox.appendChild(btn);
+  const chips = (boite, liste, courant, choisir) => liste.forEach(([k, nom]) => {
+    const b = document.createElement("button");
+    b.className = "opt" + (k === courant ? " on" : "");
+    b.textContent = nom;
+    b.onclick = () => { boite.querySelectorAll(".opt").forEach(c => c.classList.remove("on")); b.classList.add("on"); choisir(k); };
+    boite.appendChild(b);
   });
+  chips($("biome-chips"), Object.entries(Diorama.BIOMES).map(([k, b]) => [k, b.nom]), state.biome, k => { state.biome = k; construit(); });
+  chips($("amb-chips"), [["jour", "Jour"], ["golden", "Dorée"], ["nuit", "Nuit"]], state.ambiance, k => { state.ambiance = k; ambiance(); });
 
-  const ambBox = document.getElementById("amb-chips");
-  [["jour", "Jour"], ["golden", "Dorée"], ["nuit", "Nuit"]].forEach(([k, label]) => {
-    const btn = document.createElement("button");
-    btn.className = "opt" + (k === state.ambiance ? " on" : "");
-    btn.textContent = label;
-    btn.onclick = () => {
-      state.ambiance = k;
-      ambBox.querySelectorAll(".opt").forEach(c => c.classList.remove("on"));
-      btn.classList.add("on");
-      applyThemeAndAmbiance();
-    };
-    ambBox.appendChild(btn);
-  });
-
-  const bindToggle = (id, key) => {
-    const el = document.getElementById(id);
-    el.classList.toggle("on", state[key]);
-    el.onclick = () => { state[key] = !state[key]; el.classList.toggle("on", state[key]); view.demande(); };
-  };
-  bindToggle("tog-grass", "grass");
-  bindToggle("tog-dither", "dither");
-
-  // Actions principales
-  btnDrawer.onclick = () => {
-    const open = drawer.classList.toggle("open");
-    btnDrawer.classList.toggle("active", open);
-  };
-  document.getElementById("btn-png").onclick = () => {
+  const graine = s => { state.seed = Math.max(1, Math.min(99999, s | 0)); $("seed-in").value = state.seed; construit(); };
+  $("seed-in").value = state.seed;
+  $("btn-seed").onclick = () => graine(+$("seed-in").value || 42);
+  $("seed-in").onkeydown = e => { if (e.key === "Enter") $("btn-seed").click(); };
+  $("btn-rnd").onclick = () => graine(1 + Math.floor(Math.random() * 99998));
+  $("btn-drawer").onclick = () => $("btn-drawer").classList.toggle("active", $("drawer").classList.toggle("open"));
+  $("btn-crt").onclick = () => { state.crt = !state.crt; localStorage.setItem("synapse-crt", state.crt ? "1" : "0"); ambiance(); };
+  $("btn-png").onclick = () => {
     view.rendu();
     const a = document.createElement("a");
     a.href = cv.toDataURL("image/png");
-    a.download = `synapse_ile_${state.biome}_seed${state.seed}.png`;
+    a.download = `synapse_diorama_${state.biome}_${state.seed}.png`;
     a.click();
   };
-  btnCrt.onclick = () => {
-    state.crt = !state.crt;
-    localStorage.setItem("synapse-crt", state.crt ? "1" : "0");
-    applyThemeAndAmbiance();
-  };
-  document.getElementById("btn-rnd").onclick = () => {
-    const nextArch = (Math.abs(state.seed) + 1) % 5;
-    state.seed = Math.floor(1 + Math.random() * 1900) * 5 + nextArch;
-    seedIn.value = state.seed;
-    rebuildWorld(false);
-  };
-  document.getElementById("btn-seed").onclick = () => {
-    state.seed = Math.max(1, parseInt(seedIn.value, 10) || 42);
-    rebuildWorld(false);
-  };
-  document.querySelectorAll("#cam-seg button").forEach(b => {
-    b.onclick = () => setCameraView(b.dataset.view, false);
-  });
-  document.getElementById("btn-spin").onclick = e => {
-    state.spin = !state.spin;
-    e.target.classList.toggle("active", state.spin);
-    view.regle({ tourne: state.spin ? 0.22 : 0 });
-    view.demande();
-  };
-
+  $("btn-spin").onclick = e => { state.spin = !state.spin; e.currentTarget.classList.toggle("active", state.spin); view.regle({ tourne: state.spin ? .16 : 0 }); view.demande(); };
+  document.querySelectorAll("#cam-seg button").forEach(b => b.onclick = () => cadre(b.dataset.view));
   cv.addEventListener("wheel", e => {
     e.preventDefault();
-    const cur = view.but.dist || 38;
-    view.va({ dist: Math.max(7.5, Math.min(68, cur * (1 + Math.sign(e.deltaY) * 0.12))) });
+    view.va({ dist: Math.max(9, Math.min(140, view.but.dist * (1 + Math.sign(e.deltaY) * .12))) });
   }, { passive: false });
-
-  window.addEventListener("keydown", e => {
-    if (e.target.tagName === "INPUT") return;
-    const step = 1.6, y = view.etat.yaw;
-    const fx = -Math.sin(y) * step, fz = -Math.cos(y) * step;
-    const rx = Math.cos(y) * step, rz = -Math.sin(y) * step;
-    if (e.key === "z" || e.key === "w" || e.key === "ArrowUp") view.va({ cx: view.but.cx + fx, cz: view.but.cz + fz });
-    if (e.key === "s" || e.key === "ArrowDown") view.va({ cx: view.but.cx - fx, cz: view.but.cz - fz });
-    if (e.key === "q" || e.key === "a") view.va({ cx: view.but.cx - rx, cz: view.but.cz - rz });
-    if (e.key === "d") view.va({ cx: view.but.cx + rx, cz: view.but.cz + rz });
-    if (e.key === "r" || e.key === "R") document.getElementById("btn-rnd").click();
-    if (e.key === "c" || e.key === "C") btnCrt.click();
-    if (e.key === "1") setCameraView("island");
-    if (e.key === "2") setCameraView("village");
-    if (e.key === "3") setCameraView("monument");
-    if (e.key === "4") setCameraView("bridge");
-    if (e.key === "Escape") { drawer.classList.remove("open"); btnDrawer.classList.remove("active"); }
+  addEventListener("resize", () => cadre(state.vue));
+  addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey) return;
+    const k = e.key.toLowerCase(), y = view.etat.yaw, pas = 1.4;
+    const va = (dx, dz) => view.va({ cx: view.but.cx + dx * pas, cz: view.but.cz + dz * pas });
+    if (k === "z" || k === "w" || k === "arrowup") va(-Math.sin(y), -Math.cos(y));
+    else if (k === "s" || k === "arrowdown") va(Math.sin(y), Math.cos(y));
+    else if (k === "q" || k === "a") va(-Math.cos(y), Math.sin(y));
+    else if (k === "d") va(Math.cos(y), -Math.sin(y));
+    else if (k === "r") $("btn-rnd").click();
+    else if (k === "c") $("btn-crt").click();
+    else if (k >= "1" && k <= "4") cadre(["ile", "village", "monument", "pont"][k - 1]);
+    else if (k === "escape") { $("drawer").classList.remove("open"); $("btn-drawer").classList.remove("active"); }
   });
-
-  if (params.get("drawer") === "1") { drawer.classList.add("open"); btnDrawer.classList.add("active"); }
-  rebuildWorld(false);
+  if (params.get("drawer") === "1") $("btn-drawer").click();
+  if (monde === null) { state.vue = params.get("vue") || "ile"; construit(true); }
 })();
 </script>
 </body>

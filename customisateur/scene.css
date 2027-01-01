@@ -1,0 +1,16 @@
+/* Scène du mannequin et du studio : grande, fixe à l'écran, réglages qui défilent à côté */
+@media (min-width: 821px) {
+  body { height: 100vh; min-height: 0; overflow: hidden; }
+  .layout { grid-template-rows: minmax(0, 1fr); }
+  .panel { min-height: 0; }
+}
+.stage { min-width: 0; min-height: 0; gap: 10px; padding: 16px; }
+.stage canvas { width: 100%; max-width: 760px; flex: 1 1 0; min-height: 260px; aspect-ratio: auto; }
+.vues { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vues .chip[aria-pressed="true"] { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-bg); }
+@media (max-width: 820px) {
+  .layout { display: block; }
+  .stage { position: sticky; top: 0; z-index: 5; height: 56vh; padding: 10px; }
+  .stage canvas { min-height: 0; }
+  .stage .hint { display: none; }
+}

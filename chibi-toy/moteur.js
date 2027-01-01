@@ -1,629 +1,413 @@
-/* ════ Chibi-Toy — Moteur WebGL2 Low-Poly Flat-Shaded + Shadow Map Lavande ════
-   100 % autonome (zéro dépendance), rendu figurine vinyle / argile facettée sans contour noir,
-   ombres portées douces teintées lavande, visage 2D Canvas haute netteté. */
+/* ════ Chibi-Toy : moteur des figurines ════
+   D'après reference/ref-video-01.mp4 : facettes nuancées comme à la gouache, lumière douce,
+   ombre portée lavande, visage peint sur une texture, squelette simple pour les gestes.
+   WebGL2 seul, aucune dépendance. */
 window.ChibiMoteur = (() => {
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const nuance = (h, k) => "#" + hex(h).map(v => clamp(Math.round(v * k * 255), 0, 255).toString(16).padStart(2, "0")).join("");
+  const hasard = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = a => mul(a, 1 / (Math.hypot(...a) || 1));
 
-  /* ── Couleurs & bruit déterministe par facette ── */
-  function hexToRgb(h) {
-    const n = parseInt(h.slice(1), 16);
-    return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
-  }
-  function mixRgb(a, b, t) {
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  }
-  function hash3(x, y, z) {
-    const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
-    return s - Math.floor(s);
-  }
-
-  /* ── Matrices 4×4 (col-major WebGL) ── */
-  const mat4 = {
-    id: () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
-    mul(a, b) {
-      const o = new Float32Array(16);
-      for (let c = 0; c < 4; c++)
-        for (let r = 0; r < 4; r++)
-          o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
-      return o;
-    },
-    persp(fov, asp, n, f) {
-      const t = 1 / Math.tan(fov / 2), o = new Float32Array(16);
-      o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = (2 * f * n) / (n - f);
-      return o;
-    },
-    ortho(l, r, b, t, n, f) {
-      const o = new Float32Array(16);
-      o[0] = 2/(r-l); o[5] = 2/(t-b); o[10] = -2/(f-n);
-      o[12] = -(r+l)/(r-l); o[13] = -(t+b)/(t-b); o[14] = -(f+n)/(f-n); o[15] = 1;
-      return o;
-    },
-    lookAt(e, c, u) {
-      let zx = e[0]-c[0], zy = e[1]-c[1], zz = e[2]-c[2];
-      let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
-      let xx = u[1]*zz - u[2]*zy, xy = u[2]*zx - u[0]*zz, xz = u[0]*zy - u[1]*zx;
-      l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
-      const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
-      return new Float32Array([
-        xx, yx, zx, 0,
-        xy, yy, zy, 0,
-        xz, yz, zz, 0,
-        -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1
-      ]);
-    },
-    trs(t = [0,0,0], rx = 0, ry = 0, rz = 0, s = [1,1,1]) {
-      const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
-      const r00 = cy*cz, r01 = sx*sy*cz - cx*sz, r02 = cx*sy*cz + sx*sz;
-      const r10 = cy*sz, r11 = sx*sy*sz + cx*cz, r12 = cx*sy*sz - sx*cz;
-      const r20 = -sy,   r21 = sx*cy,            r22 = cx*cy;
-      return new Float32Array([
-        r00*s[0], r10*s[0], r20*s[0], 0,
-        r01*s[1], r11*s[1], r21*s[1], 0,
-        r02*s[2], r12*s[2], r22*s[2], 0,
-        t[0], t[1], t[2], 1
-      ]);
-    }
+  /* ── Matrices 4×4 ── */
+  const M = {
+    id: () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; },
+    t: (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1],
+    s: (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1],
+    rx: a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; },
+    ry: a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; },
+    rz: a => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; },
+    chaine: (...m) => m.reduce(M.mul),
+    point: (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]],
+    persp(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; },
+    ortho(l, r, b, t, n, f) { return [2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (f - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1]; },
+    vise(oeil, cible) { const z = norm(sub(oeil, cible)), x = norm(cross([0, 1, 0], z)), y = cross(z, x), d = a => -(a[0] * oeil[0] + a[1] * oeil[1] + a[2] * oeil[2]); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, d(x), d(y), d(z), 1]; }
   };
 
-  /* ── Constructeur de maillage procédural (non-indexé pour flat-shading + couleur par facette) ── */
-  class Builder {
-    constructor() {
-      this.pos = [];
-      this.col = [];
-      this.uv = [];
-      this.mode = []; /* 0 = vertex color flat, 1 = face texture overlay */
-    }
-    tri(a, b, c, colorHex, o = {}) {
-      const base = Array.isArray(colorHex) ? colorHex : hexToRgb(colorHex);
-      const cx = (a[0]+b[0]+c[0])/3, cy = (a[1]+b[1]+c[1])/3, cz = (a[2]+b[2]+c[2])/3;
-      const jitter = o.jitter ?? 0.042;
-      const h = (hash3(Math.round(cx*32), Math.round(cy*32), Math.round(cz*32)) - 0.5) * 2 * jitter;
-      const ao = o.ao ? o.ao(cx, cy, cz) : 0;
-      const rgb = [
-        clamp(base[0] + h + ao, 0, 1),
-        clamp(base[1] + h * 0.94 + ao, 0, 1),
-        clamp(base[2] + h * 0.88 + ao * 0.75, 0, 1)
-      ];
-      const u = o.uv || [[0,0],[0,0],[0,0]], m = o.tex ? 1 : 0;
-      for (let i = 0; i < 3; i++) {
-        const p = i === 0 ? a : i === 1 ? b : c;
-        this.pos.push(p[0], p[1], p[2]);
-        this.col.push(rgb[0], rgb[1], rgb[2]);
-        this.uv.push(u[i][0], u[i][1]);
-        this.mode.push(m);
-      }
-    }
-    quad(a, b, c, d, colorHex, o = {}) {
-      const u = o.uv;
-      this.tri(a, b, c, colorHex, u ? { ...o, uv: [u[0], u[1], u[2]] } : o);
-      this.tri(a, c, d, colorHex, u ? { ...o, uv: [u[0], u[2], u[3]] } : o);
-    }
+  /* ── Sculpture : des triangles, chacun avec sa nuance ── */
+  class Sculpteur {
+    constructor() { this.pos = []; this.col = []; this.uv = []; this.os = []; this.nor = []; this.k = 0; this.mat = M.id(); this.grain = 1; this.visage = null; }
+    dans(m, f) { const a = this.mat; this.mat = M.mul(a, m); f(this); this.mat = a; return this; }
+    surOs(k, f) { const a = this.k, b = this.mat; this.k = k; this.mat = M.id(); f(this); this.k = a; this.mat = b; return this; }
 
-    /* Transformation affine d'un point */
-    static xform(p, M) {
-      return [
-        M[0]*p[0] + M[4]*p[1] + M[8]*p[2] + M[12],
-        M[1]*p[0] + M[5]*p[1] + M[9]*p[2] + M[13],
-        M[2]*p[0] + M[6]*p[1] + M[10]*p[2] + M[14]
-      ];
-    }
-
-    /* 1. Icosphère facettée (subdiv 0 = 20 tris, 1 = 80 tris, 2 = 320 tris) */
-    ico(M, r, colorHex, { subdiv = 1, scale = [1,1,1], noise = 0, o = {} } = {}) {
-      const t = (1 + Math.sqrt(5)) / 2;
-      let verts = [
-        [-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],
-        [0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],
-        [t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]
-      ].map(v => { const l = Math.hypot(...v); return [v[0]/l, v[1]/l, v[2]/l]; });
-      let faces = [
-        [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
-        [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
-        [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
-        [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]
-      ];
-      for (let s = 0; s < subdiv; s++) {
-        const cache = new Map(), nf = [];
-        const mid = (i, j) => {
-          const k = i < j ? `${i}_${j}` : `${j}_${i}`;
-          if (cache.has(k)) return cache.get(k);
-          const a = verts[i], b = verts[j];
-          let x = (a[0]+b[0])/2, y = (a[1]+b[1])/2, z = (a[2]+b[2])/2;
-          const l = Math.hypot(x, y, z) || 1;
-          const idx = verts.length;
-          verts.push([x/l, y/l, z/l]);
-          cache.set(k, idx);
-          return idx;
-        };
-        for (const [a, b, c] of faces) {
-          const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
-          nf.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]);
-        }
-        faces = nf;
-      }
-      const pts = verts.map(v => {
-        const n = noise ? 1 + (hash3(v[0]*10, v[1]*10, v[2]*10) - 0.5) * 2 * noise : 1;
-        return Builder.xform([v[0]*r*scale[0]*n, v[1]*r*scale[1]*n, v[2]*r*scale[2]*n], M);
+    tri(a, b, c, couleur, { uni = 0, deg = null, vif = 0 } = {}) {
+      let P = [a, b, c].map(p => M.point(this.mat, p));
+      if (this.plie) P = P.map(this.plie);
+      if (this.plafond != null) P = P.map(p => [p[0], Math.min(p[1], this.plafond), p[2]]);
+      /* étoffe : plis mous et bord ondulé. Le décalage ne dépend que de la position, donc aucune fente */
+      const E = couleur === this.peauCol ? 0 : this.etoffe;
+      if (E) P = P.map(([x, y, z]) => {
+        const r = Math.hypot(x, z) || 1, pli = Math.sin(6.3 * x + 4.1 * y + 1.3) * Math.sin(5.2 * z - 6.4 * y + .4) + .65 * Math.sin(17 * y + 2.4 * Math.sin(3.6 * x + 2.9 * z)) * Math.sin(4.3 * x - 3.7 * z + 2);
+        const d = 1 + E * pli * Math.min(1, r * 2.5) / r;
+        return [x * d, y + E * .75 * Math.sin(7.1 * x + 1.7) * Math.sin(6.2 * z + .6), z * d];
       });
-      for (const [a, b, c] of faces) this.tri(pts[a], pts[b], pts[c], colorHex, o);
-    }
-
-    /* 2. Révolution basse résolution : pts = [[y, rx, rz, zOff?], ...] du haut vers le bas */
-    lathe(M, pts, segs, colorFn, { capTop = true, capBot = true, o = {}, phase = 0 } = {}) {
-      const rings = pts.map(p => {
-        const y = p[0], rx = p[1], rz = p[2] ?? p[1], zo = p[3] || 0, xo = p[4] || 0;
-        const ring = [];
-        for (let i = 0; i < segs; i++) {
-          const a = (i / segs) * TAU + phase;
-          ring.push(Builder.xform([xo + Math.sin(a) * rx, y, zo + Math.cos(a) * rz], M));
-        }
-        return ring;
+      /* sommets légèrement bousculés : même point, même décalage, donc aucune fente */
+      const amp = uni ? 0 : .008 * this.grain;
+      const g1 = Math.min(1, this.grain);
+      P = P.map(p => { const q = p.map(v => Math.round(v * 400)); return [p[0] + (hasard(q[0], q[1], q[2]) - .5) * amp * 2, p[1] + (hasard(q[1], q[2], q[0]) - .5) * amp * 2, p[2] + (hasard(q[2], q[0], q[1]) - .5) * amp * 2]; });
+      /* aplats : une seule couleur par pièce, le volume vient de la lumière et pas de taches */
+      const brut = hex(couleur), y = brut[0] * .3 + brut[1] * .59 + brut[2] * .11, k = vif ? 1.04 : 1 - Math.max(0, y - .68) * .3;
+      const rgb = brut.map(v => clamp(v * (this.eclat || 1) * k, 0, 1));
+      [a, b, c].forEach((source, i) => {
+        const p = P[i], d = deg ? .955 + .08 * clamp((source[1] - deg[0]) / (deg[1] - deg[0] || 1), 0, 1) : 1;
+        this.pos.push(...p); this.col.push(...rgb.map(v => Math.min(1, v * d))); this.os.push(this.k); this.nor.push(0, 0, 0);
+        const v = this.visage;
+        if (v && (P[0][2] + P[1][2] + P[2][2]) / 3 > v.z) this.uv.push((p[0] - v.x0) / (v.x1 - v.x0), (v.y1 - p[1]) / (v.y1 - v.y0));
+        else this.uv.push(-1, -1);
       });
-      for (let j = 0; j < rings.length - 1; j++) {
-        const r0 = rings[j], r1 = rings[j+1];
-        for (let i = 0; i < segs; i++) {
-          const ni = (i + 1) % segs;
-          const col = typeof colorFn === "function" ? colorFn(i, j, segs, rings.length - 1) : colorFn;
-          this.quad(r0[i], r1[i], r1[ni], r0[ni], col, o);
-        }
-      }
-      if (capTop && pts[0][1] > 0.002) {
-        const c = Builder.xform([pts[0][4] || 0, pts[0][0], pts[0][3] || 0], M);
-        const col = typeof colorFn === "function" ? colorFn(0, 0, segs, rings.length - 1) : colorFn;
-        for (let i = 0; i < segs; i++) this.tri(c, rings[0][i], rings[0][(i+1)%segs], col, o);
-      }
-      if (capBot && pts[pts.length-1][1] > 0.002) {
-        const lp = pts[pts.length-1], lr = rings[rings.length-1];
-        const c = Builder.xform([lp[4] || 0, lp[0], lp[3] || 0], M);
-        const col = typeof colorFn === "function" ? colorFn(0, rings.length - 2, segs, rings.length - 1) : colorFn;
-        for (let i = 0; i < segs; i++) this.tri(c, lr[(i+1)%segs], lr[i], col, o);
-      }
+      return this;
     }
+    /* normale moyenne aux sommets partagés : la peau ne montre pas ses facettes */
+    lisser(debut) {
+      const P = this.pos, somme = new Map(), cle = i => [0, 1, 2].map(k => Math.round(P[i * 3 + k] * 500)).join(), fin = P.length / 3;
+      for (let i = debut; i < fin; i += 3) {
+        const [a, b, c] = [0, 1, 2].map(k => P.slice((i + k) * 3, (i + k) * 3 + 3)), nf = cross(sub(b, a), sub(c, a));
+        for (let k = 0; k < 3; k++) { const q = cle(i + k); somme.set(q, add(somme.get(q) || [0, 0, 0], nf)); }
+      }
+      for (let i = debut; i < fin; i++) { const nf = norm(somme.get(cle(i))); for (let k = 0; k < 3; k++) this.nor[i * 3 + k] = nf[k]; }
+    }
+    /* ombrage d'un seul tenant : les facettes voisines à moins de 55° partagent leur normale, les vraies arêtes restent vives */
+    adoucir() {
+      const P = this.pos, N = this.nor, n = P.length / 3, faces = new Map(), face = [];
+      const cle = i => this.os[i] + ":" + Math.round(P[i * 3] * 250) + "," + Math.round(P[i * 3 + 1] * 250) + "," + Math.round(P[i * 3 + 2] * 250);
+      for (let i = 0; i < n; i += 3) {
+        const [a, b, c] = [0, 1, 2].map(k => P.slice((i + k) * 3, (i + k) * 3 + 3)), v = cross(sub(b, a), sub(c, a));
+        face.push([v, norm(v)]);
+        for (let k = 0; k < 3; k++) { const q = cle(i + k); (faces.get(q) || faces.set(q, []).get(q)).push(i / 3); }
+      }
+      for (let i = 0; i < n; i++) {
+        if (N[i * 3] || N[i * 3 + 1] || N[i * 3 + 2]) continue;
+        const u = face[i / 3 | 0][1]; let s = [0, 0, 0];
+        for (const f of faces.get(cle(i))) { const [v, w] = face[f]; if (u[0] * w[0] + u[1] * w[1] + u[2] * w[2] > .57) s = add(s, v); }
+        const m = norm(s); N[i * 3] = m[0]; N[i * 3 + 1] = m[1]; N[i * 3 + 2] = m[2];
+      }
+      return this;
+    }
+    quad(a, b, c, d, col, o) { return this.tri(a, b, c, col, o).tri(a, c, d, col, o); }
+    /* polygone plat, visible des deux côtés */
+    plaque(pts, col, o) { for (let i = 1; i < pts.length - 1; i++) this.tri(pts[0], pts[i], pts[i + 1], col, o); return this; }
 
-    /* 3. Tube le long d'une courbe 3D : pts = [[x, y, z, rx, rz?], ...] */
-    tube(M, pts, segs, colorFn, { capTop = true, capBot = true, o = {} } = {}) {
-      const rings = pts.map((p, idx) => {
-        const prev = pts[Math.max(0, idx - 1)], next = pts[Math.min(pts.length - 1, idx + 1)];
-        let tx = next[0] - prev[0], ty = next[1] - prev[1], tz = next[2] - prev[2];
-        const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
-        /* Repère tangent stable */
-        const ref = Math.abs(tz) < 0.85 ? [0, 0, 1] : [1, 0, 0];
-        let nx = ty*ref[2] - tz*ref[1], ny = tz*ref[0] - tx*ref[2], nz = tx*ref[1] - ty*ref[0];
-        const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-        const bx = ty*nz - tz*ny, by = tz*nx - tx*nz, bz = tx*ny - ty*nx;
-        const rx = p[3], rz = p[4] ?? rx;
-        const ring = [];
-        for (let i = 0; i < segs; i++) {
-          const a = (i / segs) * TAU, ca = Math.cos(a), sa = Math.sin(a);
-          const lx = p[0] + nx*ca*rx + bx*sa*rz;
-          const ly = p[1] + ny*ca*rx + by*sa*rz;
-          const lz = p[2] + nz*ca*rx + bz*sa*rz;
-          ring.push(Builder.xform([lx, ly, lz], M));
-        }
-        return ring;
+    /* bandes entre des anneaux de même taille */
+    peau(anneaux, col, { bouts = [1, 1], o } = {}) {
+      const n = anneaux[0].length, c = typeof col === "function" ? col : () => col, debut = this.pos.length / 3, lisse = o?.lisse;
+      if (lisse) o = { ...o, uni: 1 };
+      if (!o?.uni) { const ys = anneaux.flat().map(p => p[1]), bas = Math.min(...ys), haut = Math.max(...ys); if (haut - bas > .08) o = { ...o, deg: [bas, haut] }; }
+      for (let j = 0; j < anneaux.length - 1; j++) for (let i = 0; i < n; i++) {
+        const a = anneaux[j][i], b = anneaux[j][(i + 1) % n], d = anneaux[j + 1][i], e = anneaux[j + 1][(i + 1) % n], k = c(i, j);
+        if (!k) continue;
+        if (hasard(i, j, n) > .5) this.tri(a, d, b, k, o).tri(b, d, e, k, o); else this.tri(a, d, e, k, o).tri(a, e, b, k, o);
+      }
+      [0, anneaux.length - 1].forEach((j, f) => {
+        if (!bouts[f]) return;
+        const r = anneaux[j], m = mul(r.reduce(add), 1 / n), k = c(0, Math.max(0, j - 1));
+        for (let i = 0; i < n; i++) f ? this.tri(m, r[(i + 1) % n], r[i], k, o) : this.tri(m, r[i], r[(i + 1) % n], k, o);
       });
-      for (let j = 0; j < rings.length - 1; j++) {
-        const r0 = rings[j], r1 = rings[j+1];
-        for (let i = 0; i < segs; i++) {
-          const ni = (i + 1) % segs;
-          const col = typeof colorFn === "function" ? colorFn(i, j, segs, rings.length - 1) : colorFn;
-          this.quad(r0[i], r0[ni], r1[ni], r1[i], col, o);
-        }
-      }
-      if (capTop && pts[0][3] > 0.002) {
-        const c = Builder.xform([pts[0][0], pts[0][1], pts[0][2]], M);
-        const col = typeof colorFn === "function" ? colorFn(0, 0, segs, rings.length - 1) : colorFn;
-        for (let i = 0; i < segs; i++) this.tri(c, rings[0][(i+1)%segs], rings[0][i], col, o);
-      }
-      if (capBot && pts[pts.length-1][3] > 0.002) {
-        const lp = pts[pts.length-1], lr = rings[rings.length-1];
-        const c = Builder.xform([lp[0], lp[1], lp[2]], M);
-        const col = typeof colorFn === "function" ? colorFn(0, rings.length - 2, segs, rings.length - 1) : colorFn;
-        for (let i = 0; i < segs; i++) this.tri(c, lr[i], lr[(i+1)%segs], col, o);
-      }
+      if (lisse) this.lisser(debut);
+      return this;
     }
-
-    /* 4. Boîte biseautée / chunky (parfaite pour sneakers, boucles, croix) */
-    box(M, sx, sy, sz, colorHex, o = {}) {
-      const x = sx/2, y = sy/2, z = sz/2;
-      const v = [
-        [-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z],
-        [-x,-y,-z],[-x,y,-z],[x,y,-z],[x,-y,-z]
-      ].map(p => Builder.xform(p, M));
-      this.quad(v[0], v[1], v[2], v[3], colorHex, o); /* devant */
-      this.quad(v[4], v[5], v[6], v[7], colorHex, o); /* dos */
-      this.quad(v[3], v[2], v[6], v[5], colorHex, o); /* haut */
-      this.quad(v[0], v[4], v[7], v[1], colorHex, o); /* bas */
-      this.quad(v[1], v[7], v[6], v[2], colorHex, o); /* droite */
-      this.quad(v[4], v[0], v[3], v[5], colorHex, o); /* gauche */
+    /* révolution autour de y : profil [y, rx, rz, dz, dx] de haut en bas ; `carre` aplatit les flancs */
+    /* moins de côtés quand `detail` baisse, pour tenir le budget de triangles */
+    cotes(n) { return this.detail < 1 ? Math.max(Math.min(n, 5), Math.round(n * this.detail)) : n; }
+    tour(profil, n, col, { carre = 1, phase = 0, bouts, o } = {}) {
+      n = this.cotes(n);
+      const f = v => Math.sign(v) * Math.pow(Math.abs(v), carre);
+      return this.peau(profil.map(([y, rx, rz = rx, dz = 0, dx = 0]) => Array.from({ length: n }, (_, i) => {
+        const a = i / n * TAU + phase;
+        return [dx + f(Math.sin(a)) * rx, y, dz + f(Math.cos(a)) * rz];
+      })), col, { bouts, o });
     }
-
-    /* 5. Patch visage avant légèrement aplati (zéro distorsion sur les yeux, 100% propre) */
-    facePatch(M, rx, ry, rz, skinHex) {
-      const cols = 14, rows = 12;
-      const grid = [];
-      for (let r = 0; r <= rows; r++) {
-        const v = r / rows;
-        const phi = (v - 0.50) * 1.18;
-        const chinTaper = phi > 0.08 ? 1.0 - Math.pow((phi - 0.08) / 0.72, 2) * 0.24 : 1.0;
-        const row = [];
-        for (let c = 0; c <= cols; c++) {
-          const u = c / cols;
-          const th = (u - 0.5) * 1.44;
-          const x = Math.sin(th) * Math.cos(phi) * rx * chinTaper;
-          const y = -Math.sin(phi) * ry;
-          /* Face avant subtilement aplatie (cos^0.85) pour que les yeux 2D restent droits et nets */
-          const z = Math.pow(Math.max(0.01, Math.cos(th) * Math.cos(phi)), 0.85) * rz;
-          row.push({ p: Builder.xform([x, y, z], M), uv: [u, v] });
-        }
-        grid.push(row);
-      }
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const a = grid[r][c], b = grid[r+1][c], d = grid[r+1][c+1], e = grid[r][c+1];
-          this.quad(a.p, b.p, d.p, e.p, skinHex, { jitter: 0, tex: 1, uv: [a.uv, b.uv, d.uv, e.uv] });
+    /* tube le long de points [x, y, z, rayon, aplat] */
+    tube(pts, n, col, { bouts, o } = {}) {
+      n = this.cotes(n);
+      let u = null;
+      return this.peau(pts.map((p, i) => {
+        const t = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]));
+        u = norm(u ? sub(u, mul(t, u[0] * t[0] + u[1] * t[1] + u[2] * t[2])) : cross(Math.abs(t[2]) > .9 ? [1, 0, 0] : [0, 0, 1], t));
+        const v = cross(t, u);
+        return Array.from({ length: n }, (_, k) => { const a = k / n * TAU; return add(p, add(mul(u, Math.cos(a) * p[3]), mul(v, Math.sin(a) * p[3] * (p[4] ?? 1)))); });
+      }), col, { bouts, o });
+    }
+    boule(x, y, z, rx, ry, rz, col, { n = 9, m = 6, o } = {}) {
+      if (this.detail < 1) {
+        /* les petites boules (pois, boutons, boucles de laine) se contentent de peu de facettes */
+        const g = Math.max(rx, ry, rz);
+        if (g < .06) return this.tour([[y + ry, .004, .004, z, x], [y, rx * 1.15, rz * 1.15, z, x], [y - ry, .004, .004, z, x]], 4, col, { bouts: [0, 0], o });
+        if (g < .1) { n = 5; m = 3; } else {
+          /* les grosses boules (pompons, oreilles) doivent rester rondes */
+          const d = this.detail; this.detail = 1;
+          this.boule(x, y, z, rx, ry, rz, col, { n: Math.min(n, 8), m: Math.min(m, 4), o });
+          this.detail = d; return this;
         }
       }
+      return this.tour(Array.from({ length: m + 1 }, (_, j) => { const a = j / m * Math.PI, s = Math.max(.02, Math.sin(a)); return [y + Math.cos(a) * ry, rx * s, rz * s, z, x]; }), n, col, { bouts: [1, 1], o });
+    }
+    boite(x, y, z, l, h, p, col, o) {
+      const a = l / 2, b = h / 2, c = p / 2, S = [[-a, -b, c], [a, -b, c], [a, b, c], [-a, b, c], [-a, -b, -c], [a, -b, -c], [a, b, -c], [-a, b, -c]].map(s => add(s, [x, y, z]));
+      for (const [i, j, k, l2] of [[0, 1, 2, 3], [5, 4, 7, 6], [3, 2, 6, 7], [4, 5, 1, 0], [1, 5, 6, 2], [4, 0, 3, 7]]) this.quad(S[i], S[j], S[k], S[l2], col, o);
+      return this;
     }
   }
 
-  /* ── Shaders WebGL2 ── */
-  const SH_DEPTH_V = `#version 300 es
-  layout(location=0) in vec3 aPos;
-  uniform mat4 uLightVP;
-  void main(){ gl_Position = uLightVP * vec4(aPos, 1.0); }`;
-  const SH_DEPTH_F = `#version 300 es
-  precision mediump float;
-  void main(){}`;
-
-  const SH_MAIN_V = `#version 300 es
-  layout(location=0) in vec3 aPos;
-  layout(location=1) in vec3 aCol;
-  layout(location=2) in vec2 aUv;
-  layout(location=3) in float aMode;
-  uniform mat4 uVP;
-  uniform mat4 uLightVP;
-  out vec3 vPos;
-  out vec3 vCol;
-  out vec2 vUv;
-  out float vMode;
-  out vec4 vLightPos;
+  /* ── Shaders ── */
+  const SQUELETTE = `uniform mat4 uOs[8];`;
+  const VS = `#version 300 es
+  layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; layout(location=2) in vec2 aUv; layout(location=3) in float aOs; layout(location=4) in vec3 aNor;
+  uniform mat4 uVP, uLum; ${SQUELETTE}
+  out vec3 vPos, vObj, vCol, vNor; out vec2 vUv; out vec4 vLum;
+  void main(){ vec4 p = uOs[int(aOs)] * vec4(aPos, 1.); vPos = p.xyz; vObj = aPos + aOs * 3.1; vNor = mat3(uOs[int(aOs)]) * aNor; vCol = aCol; vUv = aUv; vLum = uLum * p; gl_Position = uVP * p; }`;
+  const OMBRE = `
+  float ombre(vec4 l, float biais, float rayon){
+    vec3 p = l.xyz / l.w * .5 + .5;
+    if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1. || p.z > 1.) return 1.;
+    float s = 0.;
+    for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) s += texture(uCarte, vec3(p.xy + vec2(x, y) * rayon, p.z - biais));
+    return s / 25.;
+  }`;
+  const FS = `#version 300 es
+  precision highp float; precision highp sampler2DShadow;
+  in vec3 vPos, vObj, vCol, vNor; in vec2 vUv; in vec4 vLum;
+  uniform sampler2D uVisage; uniform sampler2DShadow uCarte; uniform vec3 uSoleil, uTeinte; uniform float uOmbre;
+  out vec4 c;
+  ${OMBRE}
   void main(){
-    vPos = aPos;
-    vCol = aCol;
-    vUv = aUv;
-    vMode = aMode;
-    vLightPos = uLightVP * vec4(aPos, 1.0);
-    gl_Position = uVP * vec4(aPos, 1.0);
+    float lisse = step(.25, dot(vNor, vNor));
+    vec3 n = normalize(lisse > .5 ? vNor : cross(dFdx(vPos), dFdy(vPos)));
+    float d = dot(n, uSoleil);
+    float o = ombre(vLum, .004, .0011);
+    /* dessin animé : un clair, une ombre, un passage court entre les deux */
+    /* sur le visage, pas d'ombre portée : les taches des mèches passaient pour de la peinture */
+    float l = smoothstep(-.06, .22, d) * (vUv.x >= 0. ? 1. : smoothstep(.2, .65, o));
+    vec3 teinte = vCol;
+    float peint = 0.;
+    if (vUv.x >= 0.) { vec4 f = texture(uVisage, vUv); teinte = mix(teinte, f.rgb, f.a); peint = f.a; }
+    /* l'ombre reste colorée : rosée sur la peau, lavande ailleurs */
+    float peau = step(vCol.b * 1.08, vCol.g) * step(vCol.g * 1.08, vCol.r) * step(.45, vCol.r);
+    vec3 fonce = mix(vec3(.80, .74, .91), vec3(.93, .79, .82), peau);
+    vec3 lum = mix(fonce, vec3(1.035, 1.015, 1.), l);
+    lum *= mix(vec3(.95, .91, .97), vec3(1.015), n.y * .5 + .5);
+    /* la lumière est posée par-dessus des couleurs à plat : à uOmbre = 0 il ne reste que la couleur */
+    lum = mix(vec3(1.), lum, uOmbre) * uTeinte;
+    vec3 r = teinte * mix(lum, vec3(1.), peint * .35);
+    r = mix(vec3(dot(r, vec3(.3, .59, .11))), r, 1.06);
+    r = r * .93 + vec3(.068, .062, .074);
+    c = vec4(min(r, vec3(.985, .975, .97)), 1.);
+  }`;
+  const VS_OMBRE = `#version 300 es
+  layout(location=0) in vec3 aPos; layout(location=3) in float aOs;
+  uniform mat4 uLum; ${SQUELETTE}
+  void main(){ gl_Position = uLum * uOs[int(aOs)] * vec4(aPos, 1.); }`;
+  const FS_OMBRE = `#version 300 es
+  precision mediump float; void main(){}`;
+  const VS_SOL = `#version 300 es
+  layout(location=0) in vec3 aPos; uniform mat4 uVP, uLum; out vec3 vPos; out vec4 vLum;
+  void main(){ vPos = aPos; vLum = uLum * vec4(aPos, 1.); gl_Position = uVP * vec4(aPos, 1.); }`;
+  const FS_SOL = `#version 300 es
+  precision highp float; precision highp sampler2DShadow;
+  in vec3 vPos; in vec4 vLum; uniform sampler2DShadow uCarte; uniform vec4 uPieds; uniform vec3 uAssise; uniform float uSaut; out vec4 c;
+  ${OMBRE}
+  void main(){
+    float portee = (1. - ombre(vLum, .002, .0009)) * .5 * smoothstep(2.2, 1.3, length(vPos.xz));
+    float a = length((vPos.xz - uPieds.xy) / vec2(.6, .66)), b = length((vPos.xz - uPieds.zw) / vec2(.6, .66)), d = length((vPos.xz - uAssise.xy) / vec2(.8, .7));
+    float contact = max(max(smoothstep(1.15, .55, a), smoothstep(1.15, .55, b)), smoothstep(1.15, .55, d) * uAssise.z) * .3 * (1. - uSaut);
+    float al = max(portee, contact);
+    c = vec4(vec3(.56, .53, .76) * al, al);
   }`;
 
-  const SH_MAIN_F = `#version 300 es
-  precision highp float;
-  in vec3 vPos;
-  in vec3 vCol;
-  in vec2 vUv;
-  in float vMode;
-  in vec4 vLightPos;
-  uniform sampler2D uFace;
-  uniform sampler2D uShadow;
-  uniform vec3 uCamPos;
-  uniform vec3 uLightDir;
-  out vec4 outCol;
-
-  float shadowFactor(vec4 lp) {
-    vec3 proj = lp.xyz / lp.w * 0.5 + 0.5;
-    if (proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0 || proj.z > 1.0) return 1.0;
-    float bias = 0.004;
-    float s = 0.0;
-    vec2 ts = vec2(1.0 / 1024.0);
-    for (int x = -1; x <= 1; x++) {
-      for (int y = -1; y <= 1; y++) {
-        float d = texture(uShadow, proj.xy + vec2(x, y) * ts).r;
-        s += (proj.z - bias > d) ? 0.0 : 1.0;
-      }
-    }
-    return s / 9.0;
+  /* lumière : direction (degrés autour de la figurine, hauteur), teinte, force des ombres (0 = aplats purs) */
+  const LUMIERE = { direction: -53, hauteur: 43, teinte: "#FFFFFF", ombres: 1 };
+  function eclairage(o) {
+    const l = { ...LUMIERE, ...o }, a = l.direction * Math.PI / 180, e = clamp(l.hauteur, 5, 85) * Math.PI / 180;
+    const soleil = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+    return { ...l, soleil, rgb: hex(l.teinte), vp: M.mul(M.ortho(-3.4, 3.4, -3.6, 3.6, 1, 20), M.vise(add(mul(soleil, 9), [0, 2, 0]), [0, 2, 0])) };
   }
 
-  void main(){
-    vec3 base = vCol;
-    if (vMode > 0.5) {
-      vec4 f = texture(uFace, vUv);
-      base = mix(base, f.rgb, f.a);
-    }
-
-    /* Normale facettée franche (vrai rendu low-poly sculpté façon référence Blender) */
-    vec3 N = normalize(cross(dFdx(vPos), dFdy(vPos)));
-    vec3 L = normalize(uLightDir);
-    vec3 V = normalize(uCamPos - vPos);
-
-    float ndl = dot(N, L);
-    float diff = smoothstep(-0.35, 0.88, ndl);
-    float sh = shadowFactor(vLightPos);
-    float lit = diff * mix(0.62, 1.0, sh);
-
-    /* Vrai contraste chaud (soleil crème) vs ombre douce lavande + rebond sol pêche chaud (zéro menton gris !) */
-    vec3 shadowTint = vec3(0.68, 0.65, 0.80);
-    vec3 keyTint = vec3(1.10, 1.05, 0.98);
-    vec3 hemi = mix(vec3(0.95, 0.87, 0.85), vec3(1.05, 1.03, 1.00), N.y * 0.5 + 0.5);
-
-    vec3 col = base * mix(shadowTint, keyTint, lit) * hemi;
-    float lum = dot(col, vec3(0.299, 0.587, 0.114));
-    col = mix(vec3(lum), col, 1.12);
-
-    /* Spéculaire doux + léger rim-light pastel */
-    vec3 H = normalize(L + V);
-    float spec = pow(max(0.0, dot(N, H)), 16.0) * 0.05 * sh;
-    col += vec3(1.0, 0.98, 0.94) * spec;
-
-    float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0) * max(0.0, N.y * 0.5 + 0.5);
-    col += vec3(0.98, 0.97, 1.0) * rim * 0.08;
-
-    /* Visage 2D : chaud, pêche et lumineux jusqu'au menton, avec douce ombre de frange en haut */
-    if (vMode > 0.5) {
-      float softDiff = smoothstep(-0.55, 0.85, ndl) * mix(0.84, 1.0, sh);
-      vec3 faceLit = base * mix(vec3(0.97, 0.90, 0.88), vec3(1.04, 1.02, 0.99), softDiff);
-      col = mix(col, faceLit, 0.96);
-    }
-
-    outCol = vec4(clamp(col, 0.0, 1.0), 1.0);
-  }`;
-
-  const SH_FLOOR_V = `#version 300 es
-  layout(location=0) in vec3 aPos;
-  uniform mat4 uVP;
-  uniform mat4 uLightVP;
-  out vec3 vPos;
-  out vec4 vLightPos;
-  void main(){
-    vPos = aPos;
-    vLightPos = uLightVP * vec4(aPos, 1.0);
-    gl_Position = uVP * vec4(aPos, 1.0);
-  }`;
-
-  const SH_FLOOR_F = `#version 300 es
-  precision highp float;
-  in vec3 vPos;
-  in vec4 vLightPos;
-  uniform sampler2D uShadow;
-  out vec4 outCol;
-  void main(){
-    vec3 proj = vLightPos.xyz / vLightPos.w * 0.5 + 0.5;
-    float s = 1.0;
-    if (proj.x >= 0.0 && proj.x <= 1.0 && proj.y >= 0.0 && proj.y <= 1.0 && proj.z <= 1.0) {
-      float acc = 0.0;
-      vec2 ts = vec2(1.0 / 1024.0);
-      for (int x = -2; x <= 2; x++) {
-        for (int y = -2; y <= 2; y++) {
-          float d = texture(uShadow, proj.xy + vec2(x, y) * ts).r;
-          acc += (proj.z - 0.003 > d) ? 0.0 : 1.0;
-        }
-      }
-      s = acc / 25.0;
-    }
-    /* Ombre portée lavande douce + ombre de contact sous les 2 semelles */
-    float fade = smoothstep(3.4, 0.8, length(vPos.xz));
-    float castAlpha = (1.0 - s) * 0.28 * fade;
-    float dL = length((vPos.xz - vec2(-0.44, 0.08)) / vec2(0.38, 0.48));
-    float dR = length((vPos.xz - vec2( 0.44, 0.08)) / vec2(0.38, 0.48));
-    float contact = max(smoothstep(1.20, 0.42, dL), smoothstep(1.20, 0.42, dR)) * 0.28;
-    float alpha = clamp(castAlpha + contact, 0.0, 0.46);
-    outCol = vec4(0.54, 0.51, 0.70, alpha);
-  }`;
-
-  function compile(gl, type, src) {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
-    return sh;
-  }
-  function link(gl, vs, fs) {
+  function programme(gl, vs, fs) {
     const p = gl.createProgram();
-    gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vs));
-    gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fs));
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o);
+      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
+      gl.attachShader(p, o);
+    }
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    return p;
+    const u = {};
+    return { p, u: n => u[n] ?? (u[n] = gl.getUniformLocation(p, n)) };
   }
 
-  /* ── Scène WebGL2 autonome par canvas ── */
-  function mount(canvas, buildFn, opts = {}) {
-    const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, preserveDrawingBuffer: true });
+  function mount(canvas, opts = {}) {
+    /* par défaut des chibis ; les animaux fournissent leur propre fabrique */
+    const fabrique = opts.fabrique || (c => ChibiPieces.figurine(c));
+    const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     if (!gl) return null;
+    const P = programme(gl, VS, FS), PO = programme(gl, VS_OMBRE, FS_OMBRE), PS = programme(gl, VS_SOL, FS_SOL);
 
-    const pDepth = link(gl, SH_DEPTH_V, SH_DEPTH_F);
-    const pMain  = link(gl, SH_MAIN_V, SH_MAIN_F);
-    const pFloor = link(gl, SH_FLOOR_V, SH_FLOOR_F);
-
-    /* Shadow map FBO 1024×1024 */
-    const shTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, shTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1024, 1024, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const shFbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
-    gl.drawBuffers([gl.NONE]);
-    gl.readBuffer(gl.NONE);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-    /* Texture visage 2D */
-    const faceTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, faceTex);
+    const carte = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, carte);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 2048, 2048);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, carte, 0);
+    gl.drawBuffers([gl.NONE]);
 
-    /* Sol */
-    const floorVao = gl.createVertexArray();
-    gl.bindVertexArray(floorVao);
-    const floorBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, floorBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-5,0,-5, -5,0,5, 5,0,5, -5,0,-5, 5,0,5, 5,0,-5]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-
-    /* Mesh perso */
-    const vao = gl.createVertexArray();
+    const vao = gl.createVertexArray(), tampons = [0, 1, 2, 3, 4].map(() => gl.createBuffer()), textures = new Map();
     gl.bindVertexArray(vao);
-    const bPos = gl.createBuffer(), bCol = gl.createBuffer(), bUv = gl.createBuffer(), bMode = gl.createBuffer();
-    let vertCount = 0;
+    tampons.forEach((b, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, [3, 3, 2, 1, 3][i], gl.FLOAT, false, 0, 0); });
+    const sol = gl.createVertexArray();
+    gl.bindVertexArray(sol);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-5, 0, -5, -5, 0, 5, 5, 0, 5, -5, 0, -5, 5, 0, 5, 5, 0, -5]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
-    function upload(builder, faceCanvas) {
-      vertCount = builder.pos.length / 3;
+    let cfg = { ...opts.config }, fig, n = 0, yaw = opts.yaw ?? 0, pitch = opts.pitch ?? .13, zoom = 1, tourne = 0;
+    let saisie = null, visible = true, anim = 0, avant = 0, t0 = performance.now();
+    const fige = !!opts.static;
+
+    function monte() {
+      fig = fabrique(cfg);
+      const S = fig.sculpture;
+      n = S.pos.length / 3;
       gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, bPos);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(builder.pos), gl.DYNAMIC_DRAW);
-      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, bCol);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(builder.col), gl.DYNAMIC_DRAW);
-      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, bUv);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(builder.uv), gl.DYNAMIC_DRAW);
-      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, bMode);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(builder.mode), gl.DYNAMIC_DRAW);
-      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
-
-      if (faceCanvas) {
-        gl.bindTexture(gl.TEXTURE_2D, faceTex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, faceCanvas);
+      [S.pos, S.col, S.uv, S.os, S.nor].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, tampons[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); });
+      textures.forEach(t => gl.deleteTexture(t)); textures.clear();
+    }
+    function visage(expr) {
+      let t = textures.get(expr);
+      gl.activeTexture(gl.TEXTURE0);
+      if (!t) {
+        t = gl.createTexture(); textures.set(expr, t);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fig.visage(expr));
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       }
+      gl.bindTexture(gl.TEXTURE_2D, t);
     }
 
-    const lightDir = [-0.45, 1.0, 0.52];
-    const lightVP = mat4.mul(
-      mat4.ortho(-2.6, 2.6, -2.6, 2.6, 0.5, 14.0),
-      mat4.lookAt([-2.2, 5.4, 2.5], [0, 1.4, 0], [0, 1, 0])
-    );
+    let lum = eclairage(opts.lumiere);
+    function rendu(t) {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const L = Math.round((canvas.clientWidth || 300) * dpr), H = Math.round((canvas.clientHeight || 340) * dpr);
+      if (canvas.width !== L || canvas.height !== H) { canvas.width = L; canvas.height = H; }
+      const etat = fig.anime(fige ? 0 : t);
+      const os = new Float32Array(128);
+      etat.os.forEach((m, i) => os.set(m, i * 16));
 
-    let yaw = opts.yaw ?? 0.08, pitch = opts.pitch ?? 0.06, dist = opts.dist ?? 8.25;
-    let crtMode = !!opts.crt, spinSpeed = opts.spin ? 0.45 : 0;
-    let dragging = false, lx = 0, ly = 0, lastNow = performance.now();
-    let curConfig = opts.config || {};
-    let t0 = performance.now(), animId = 0;
+      gl.enable(gl.DEPTH_TEST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.viewport(0, 0, 2048, 2048);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(PO.p);
+      gl.uniformMatrix4fv(PO.u("uLum"), false, lum.vp);
+      gl.uniformMatrix4fv(PO.u("uOs"), false, os);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, n);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, L, H);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      /* cadrage : toute la figurine, chapeau compris */
+      const asp = L / H, fov = .36, haut = 5.95 / zoom, dist = haut / 2 / Math.tan(fov / 2) / Math.min(1, asp / .78);
+      const cible = [0, 2.69, 0];
+      const oeil = add(cible, mul([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], dist));
+      const vp = M.mul(M.persp(fov, asp, .5, 80), M.vise(oeil, cible));
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, carte);
+
+      gl.useProgram(PS.p);
+      gl.uniformMatrix4fv(PS.u("uVP"), false, vp);
+      gl.uniformMatrix4fv(PS.u("uLum"), false, lum.vp);
+      gl.uniform1i(PS.u("uCarte"), 1);
+      gl.uniform4fv(PS.u("uPieds"), fig.pieds); gl.uniform3fv(PS.u("uAssise"), fig.assise); gl.uniform1f(PS.u("uSaut"), etat.saut);
+      gl.depthMask(false);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindVertexArray(sol);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disable(gl.BLEND); gl.depthMask(true);
+
+      gl.useProgram(P.p);
+      gl.uniformMatrix4fv(P.u("uVP"), false, vp);
+      gl.uniformMatrix4fv(P.u("uLum"), false, lum.vp);
+      gl.uniformMatrix4fv(P.u("uOs"), false, os);
+      gl.uniform3fv(P.u("uSoleil"), lum.soleil); gl.uniform3fv(P.u("uTeinte"), lum.rgb); gl.uniform1f(P.u("uOmbre"), lum.ombres);
+      gl.uniform1i(P.u("uVisage"), 0);
+      gl.uniform1i(P.u("uCarte"), 1);
+      visage(etat.expr);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, n);
+    }
+
+    function boucle(maintenant) {
+      anim = 0;
+      const dt = Math.min(.05, (maintenant - avant) / 1000 || 0);
+      avant = maintenant;
+      if (tourne && !saisie) yaw += dt * tourne;
+      rendu((maintenant - t0) / 1000);
+      if (visible && !fige) anim = requestAnimationFrame(boucle);
+    }
+    const relance = () => { if (!anim) anim = requestAnimationFrame(boucle); };
 
     if (opts.interactive !== false) {
-      canvas.addEventListener("pointerdown", e => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      canvas.style.touchAction = "pan-y";
+      canvas.addEventListener("pointerdown", e => { saisie = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
       canvas.addEventListener("pointermove", e => {
-        if (!dragging) return;
-        yaw += (e.clientX - lx) * 0.012;
-        pitch = clamp(pitch + (e.clientY - ly) * 0.008, -0.35, 0.55);
-        lx = e.clientX; ly = e.clientY;
+        if (!saisie) return;
+        yaw -= (e.clientX - saisie[0]) * .012;
+        pitch = clamp(pitch + (e.clientY - saisie[1]) * .007, -.1, .7);
+        saisie = [e.clientX, e.clientY];
+        relance();
       });
-      canvas.addEventListener("pointerup", () => { dragging = false; });
+      for (const ev of ["pointerup", "pointercancel"]) canvas.addEventListener(ev, () => { saisie = null; });
       canvas.addEventListener("wheel", e => {
         if (!opts.allowZoom) return;
         e.preventDefault();
-        dist = clamp(dist * (e.deltaY > 0 ? 1.07 : 0.93), 4.6, 11.5);
+        zoom = clamp(zoom * (e.deltaY > 0 ? .93 : 1.075), .7, 2);
+        relance();
       }, { passive: false });
     }
+    const veille = new IntersectionObserver(v => { visible = v[v.length - 1].isIntersecting; if (visible) relance(); });
+    veille.observe(canvas);
+    const taille = new ResizeObserver(() => relance());
+    taille.observe(canvas);
+    monte();
+    rendu(0);
+    relance();
 
-    function render(now) {
-      const dt = Math.min(0.05, (now - lastNow) * 0.001);
-      lastNow = now;
-      if (spinSpeed && !dragging && !opts.static) yaw += dt * spinSpeed;
-      const time = (now - t0) * 0.001;
-      const { builder, faceCanvas } = buildFn(curConfig, opts.static ? 0 : time);
-      upload(builder, faceCanvas);
-
-      /* Passe 1 : Shadow Map */
-      gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo);
-      gl.viewport(0, 0, 1024, 1024);
-      gl.enable(gl.DEPTH_TEST);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.useProgram(pDepth);
-      gl.uniformMatrix4fv(gl.getUniformLocation(pDepth, "uLightVP"), false, lightVP);
-      gl.bindVertexArray(vao);
-      gl.drawArrays(gl.TRIANGLES, 0, vertCount);
-
-      /* Passe 2 : Scène principale */
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      if (crtMode) gl.clearColor(0.031, 0.035, 0.052, 1.0);
-      else gl.clearColor(0.980, 0.973, 0.957, 1.0); /* #FAF8F4 studio crème */
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-      const asp = canvas.width / canvas.height;
-      const camPos = [Math.sin(yaw) * Math.cos(pitch) * dist, 1.78 + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist];
-      const vp = mat4.mul(mat4.persp(0.50, asp, 0.2, 40), mat4.lookAt(camPos, [0, 1.72, 0], [0, 1, 0]));
-
-      /* Sol + ombre portée lavande */
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.depthMask(false);
-      gl.useProgram(pFloor);
-      gl.uniformMatrix4fv(gl.getUniformLocation(pFloor, "uVP"), false, vp);
-      gl.uniformMatrix4fv(gl.getUniformLocation(pFloor, "uLightVP"), false, lightVP);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex);
-      gl.uniform1i(gl.getUniformLocation(pFloor, "uShadow"), 0);
-      gl.bindVertexArray(floorVao);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
-
-      /* Figurine */
-      gl.useProgram(pMain);
-      gl.uniformMatrix4fv(gl.getUniformLocation(pMain, "uVP"), false, vp);
-      gl.uniformMatrix4fv(gl.getUniformLocation(pMain, "uLightVP"), false, lightVP);
-      gl.uniform3fv(gl.getUniformLocation(pMain, "uCamPos"), camPos);
-      gl.uniform3fv(gl.getUniformLocation(pMain, "uLightDir"), lightDir);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, faceTex);
-      gl.uniform1i(gl.getUniformLocation(pMain, "uFace"), 0);
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shTex);
-      gl.uniform1i(gl.getUniformLocation(pMain, "uShadow"), 1);
-      gl.bindVertexArray(vao);
-      gl.drawArrays(gl.TRIANGLES, 0, vertCount);
-
-      if (!opts.static) animId = requestAnimationFrame(render);
-    }
-
-    render(t0);
     return {
-      setConfig(cfg) { curConfig = { ...curConfig, ...cfg }; if (opts.static) render(performance.now()); },
-      setYaw(y) { yaw = y; if (opts.static) render(performance.now()); },
-      setCrt(v) { crtMode = !!v; if (opts.static) render(performance.now()); },
-      setSpin(v) { spinSpeed = v ? 0.45 : 0; },
-      renderNow() { render(performance.now()); },
-      destroy() { cancelAnimationFrame(animId); }
+      setConfig(c) { cfg = { ...c }; monte(); relance(); },
+      setYaw(y) { yaw = y; relance(); },
+      setLumiere(o) { lum = eclairage({ ...lum, ...o }); relance(); },
+      setSpin(v) { tourne = v ? .7 : 0; relance(); },
+      renderNow(t) { rendu(t ?? (performance.now() - t0) / 1000); },
+      destroy() { cancelAnimationFrame(anim); veille.disconnect(); taille.disconnect(); }
     };
   }
 
-  /* Export Wavefront .OBJ avec couleurs de sommets et normales plates par facette */
-  function builderToOBJ(builder, name = "chibi_toy") {
-    const pos = builder.pos, col = builder.col, uv = builder.uv;
-    const n = pos.length / 3;
-    const lines = [`# Synapse Chibi-Toy 3D - ${name}`, `o ${name}`];
-    for (let i = 0; i < n; i++) {
-      const o = i * 3;
-      lines.push(`v ${pos[o].toFixed(4)} ${pos[o+1].toFixed(4)} ${pos[o+2].toFixed(4)} ${col[o].toFixed(3)} ${col[o+1].toFixed(3)} ${col[o+2].toFixed(3)}`);
-    }
-    for (let i = 0; i < n; i++) {
-      const o = i * 2;
-      lines.push(`vt ${uv[o].toFixed(4)} ${(1 - uv[o+1]).toFixed(4)}`);
-    }
+  /* export Wavefront : maillage posé, couleurs aux sommets, visage en texture (.mtl + .png) */
+  function versOBJ(cfg, nom = "chibi") {
+    const fig = ChibiPieces.figurine(cfg), S = fig.sculpture, os = fig.anime(0).os;
+    const f = v => v.toFixed(4), l = [`# Synapse Chibi-Toy - ${nom}`, `mtllib ${nom}.mtl`, `o ${nom}`];
+    const n = S.pos.length / 3;
+    for (let i = 0; i < n; i++) l.push(`v ${M.point(os[S.os[i]], S.pos.slice(i * 3, i * 3 + 3)).map(f).join(" ")} ${S.col.slice(i * 3, i * 3 + 3).map(f).join(" ")}`);
+    for (let i = 0; i < n; i++) l.push(S.uv[i * 2] < 0 ? "vt 0.0100 0.9900" : `vt ${f(S.uv[i * 2])} ${f(1 - S.uv[i * 2 + 1])}`);
+    let mat = "";
     for (let i = 0; i < n; i += 3) {
-      const ax = pos[i*3], ay = pos[i*3+1], az = pos[i*3+2];
-      const ux = pos[i*3+3] - ax, uy = pos[i*3+4] - ay, uz = pos[i*3+5] - az;
-      const vx = pos[i*3+6] - ax, vy = pos[i*3+7] - ay, vz = pos[i*3+8] - az;
-      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
-      const l = Math.hypot(nx, ny, nz) || 1;
-      nx /= l; ny /= l; nz /= l;
-      const f = (i / 3) + 1;
-      lines.push(`vn ${nx.toFixed(4)} ${ny.toFixed(4)} ${nz.toFixed(4)}`);
-      lines.push(`f ${i+1}/${i+1}/${f} ${i+2}/${i+2}/${f} ${i+3}/${i+3}/${f}`);
+      const m = S.uv[i * 2] < 0 ? "corps" : "visage";
+      if (m !== mat) { mat = m; l.push(`usemtl ${m}`); }
+      l.push(`f ${i + 1}/${i + 1} ${i + 2}/${i + 2} ${i + 3}/${i + 3}`);
     }
-    return lines.join("\n");
+    return { obj: l.join("\n"), mtl: `newmtl corps\nKd 1 1 1\nnewmtl visage\nKd 1 1 1\nmap_Kd ${nom}_visage.png\n`, visage: fig.visage(fig.cfg.expr) };
   }
 
-  return { Builder, mat4, mount, builderToOBJ, hexToRgb, mixRgb };
+  return { mount, versOBJ, Sculpteur, M, nuance, hex };
 })();
