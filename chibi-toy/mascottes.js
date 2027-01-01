@@ -498,10 +498,8 @@ window.ChibiMascottes = (() => {
       },
       peint: (t, HY) => toile(-.82, .82, HY - .86, HY + .22, P => { for (const s of [-1, 1]) { P.disque(s * .3, HY - .28, .09, .14, "#FFF6E0"); P.disque(s * .52, HY - .5, .11, .06, "rgba(240,120,150,.55)"); } P.trait(7, "#FFF6E0", [-.08, HY - .52], [0, HY - .6], [.08, HY - .52]); }) },
   };
-  /* ═══ la ménagerie : tigres, gros chat, croco, renard, chèvre ═══ */
-  const RANGS = [[1.7, .3, .27], [1.44, .52, .44], [1.1, .62, .53], [.8, .57, .49], [.64, .4, .35]];
-  /* un point posé sur le buste : hauteur y, angle t (0 = devant), k = échelle du buste */
-  const sur = (y, t, k = 1, d = .02) => { let i = RANGS.findIndex(([v]) => v <= y); if (i < 1) i = 1; const [y0, a0, b0] = RANGS[i - 1], [y1, a1, b1] = RANGS[i], u = (y0 - y) / (y0 - y1); return [Math.sin(t) * ((a0 + (a1 - a0) * u) * k + d), y, Math.cos(t) * ((b0 + (b1 - b0) * u) * k + d)]; };
+  /* ═══ la ménagerie : tigres, chat des steppes, croco, renard, chèvre ═══
+     Même recette que les autres : très grosse tête, yeux brillants posés bas, joues roses, et un accessoire qui fait la silhouette. */
   /* une oreille plate à deux faces, avec son creux */
   function oreille(q, s, pied, bout, large, ext, int) {
     const dx = bout[0] - pied[0], dy = bout[1] - pied[1], l = Math.hypot(dx, dy), nx = -dy / l * large, ny = dx / l * large;
@@ -511,193 +509,225 @@ window.ChibiMascottes = (() => {
     const dedans = p => [centre[0] + (p[0] - centre[0]) * .62, centre[1] + (p[1] - centre[1]) * .62, pied[2] + .105];
     P.forEach((p, i) => { const m = [...centre, pied[2] + .11], u = dedans(p), v = dedans(P[(i + 1) % 5]); s > 0 ? q.tri(m, v, u, int) : q.tri(m, u, v, int); });
   }
-  /* un grand oeil : cerne, iris, cœur clair, pupille et deux reflets */
-  function grandOeil(P, x, y, a, b, iris, coeur) {
-    P.disque(x, y, a * 1.16, b * 1.14, ENCRE); P.disque(x, y, a, b, iris); P.disque(x, y - b * .06, a * .62, b * .62, coeur); P.disque(x, y - b * .06, a * .3, b * .36, ENCRE);
-    P.disque(x - a * .36, y + b * .38, a * .2, b * .18, "#FFF"); P.disque(x + a * .3, y - b * .4, a * .09, b * .08, "#FFF");
+  /* les yeux de peluche : grands, sombres, une lueur de couleur en bas et deux reflets */
+  function yeux(P, HY, iris, x = .46, a = .19, b = .235) {
+    for (const s of [-1, 1]) {
+      P.disque(s * x, HY - .14, a, b, ENCRE); P.disque(s * x, HY - .23, a * .74, b * .52, iris); P.disque(s * x, HY - .16, a * .5, b * .45, ENCRE);
+      P.disque(s * x - a * .34, HY - .14 + b * .38, a * .36, b * .3, "#FFF"); P.disque(s * x + a * .36, HY - .14 - b * .4, a * .17, b * .15, "#FFF");
+    }
   }
+  const PELUCHE = [1.18, 1.04, 1.05];
+  const grosseTete = (q, HY, c) => cadre(q, HY, PELUCHE, () => tete(q, HY, PELUCHE, c, 20));
 
   Object.assign(MODELES, {
-    tigreneige: { nom: "Tigre givré", teintes: [["#F6F2EC", "#3E8C8C", "#E8694C"], ["#F8E6C4", "#8C5CA8", "#3CA4C8"], ["#E4ECF8", "#C8506E", "#5CA86C"]],
-      bati(S, [c, a]) {
-        const F = [1.12, .96, .98], HY = 2.5;
+    tigreneige: { nom: "Tigre givré", teintes: [["#F6F2EC", "#4C94B8", "#E8506C"], ["#FBE0B4", "#C8603C", "#3C9C8C"], ["#DCD4F4", "#6C50A8", "#F4B848"]],
+      bati(S, [c, a, f]) {
+        const HY = 2.44;
         S.surOs(CORPS, q => {
-          jambes(q, c, c, { x: .27 }); for (const s of [-1, 1]) for (const d of [-.08, .08]) q.tube([[s * .32 + d, .33, .36, .028], [s * .32 + d, .24, .47, .028], [s * .32 + d, .13, .49, .02]], 5, a);
-          buste(q, c, .84);
-          for (const [y, l] of [[1.4, .24], [1.2, .34], [1.0, .2]]) q.tube([sur(y, -l / .5, .84), sur(y, 0, .84), sur(y, l / .5, .84)].map((p, i) => [...p, i === 1 ? .055 : .015]), 5, a);
-          q.tube([1.46, 1.2, .94].map((y, i) => [...sur(y, 0, .84, .03), i === 1 ? .055 : .025]), 5, a);
+          jambes(q, c, c); buste(q, c);
+          for (const s of [-1, 1]) for (const d of [-.08, .08]) q.tube([[s * .35 + d, .3, .4, .028], [s * .35 + d, .2, .5, .028], [s * .35 + d, .1, .51, .018]], 5, a);
+          for (const [y, w] of [[1.14, .2], [.94, .14]]) q.tube([[-w, y + .02, .55, .012], [0, y, .6, .045], [w, y + .02, .55, .012]], 5, a);
+          /* l'écharpe et ses deux pans au vent */
+          q.tour([[1.68, .42, .38], [1.52, .74, .67], [1.34, .66, .6]], 16, f, { bouts: [1, 1], o: { lisse: 1 } });
+          q.tube([[.28, 1.46, .6, .19, .25], [.4, 1.14, .7, .18, .2], [.42, .8, .7, .15, .18]], 6, f);
+          q.tube([[-.4, 1.5, -.5, .18, .25], [-.96, 1.38, -.72, .17, .2], [-1.4, 1.58, -.78, .02, .2]], 6, f);
         });
-        bras(S, c, c, { r: .25 });
+        bras(S, c, c, { coussin: nuance(a, 1.5) });
         S.surOs(QUEUE, q => {
-          q.tube([[0, .8, -.4, .1], [.55, .5, -.75, .1], [1.05, .75, -.7, .1], [1.22, 1.15, -.6, .1]], 9, c, L);
-          for (const [x, y, z] of [[.76, .58, -.75], [1.05, .76, -.7]]) rond(q, x, y, z, .13, .1, .13, a, 9);
-          rond(q, 1.28, 1.4, -.57, .24, .26, .22, c, 10); for (let i = 0; i < 7; i++) { const t = i / 7 * TAU; q.tube([[1.28 + Math.sin(t) * .14, 1.4 + Math.cos(t) * .16, -.57, .11, .5], [1.28 + Math.sin(t) * .38, 1.4 + Math.cos(t) * .42, -.57, .006]], 5, c); }
+          q.tube([[0, .82, -.46, .12], [.62, .5, -.86, .12], [1.18, .8, -.8, .12], [1.34, 1.24, -.66, .12]], 9, c, L);
+          for (const [x, y, z] of [[.86, .62, -.86], [1.2, .84, -.8]]) rond(q, x, y, z, .15, .11, .15, a, 9);
+          etoile(q, 1.42, 1.56, -.62, .42, a, 5);
         });
         S.surOs(TETE, q => {
-          cadre(q, HY, F, () => tete(q, HY, F, c));
+          grosseTete(q, HY, c);
           for (const s of [-1, 1]) {
-            oreille(q, s, [.74, HY + .66, -.05], [1.5, HY + 1.4], .36, c, a);
-            for (const [x, y, x2, y2] of [[1.4, 1.3, 1.78, 1.5], [1.36, 1.14, 1.72, 1.08], [1.16, 1.42, 1.22, 1.72]]) q.tube([[s * x, HY + y, -.05, .11, .45], [s * x2, HY + y2, -.05, .006]], 5, c);
-            for (const [y, y2, x2] of [[-.36, -.36, 1.46], [-.56, -.72, 1.32]]) q.tube([[s * .96, HY + y, .2, .17, .45], [s * x2, HY + y2, .12, .006]], 6, c);
+            oreille(q, s, [.74, HY + .7, -.06], [1.6, HY + 1.52], .42, c, nuance(f, 1.25));
+            for (const [x, y, x2, y2] of [[1.46, 1.38, 1.9, 1.56], [1.28, 1.56, 1.34, 1.94]]) q.tube([[s * x, HY + y, -.06, .12, .45], [s * x2, HY + y2, -.06, .006]], 5, c);
+            for (const [y, y2, x2] of [[-.42, -.4, 1.56], [-.64, -.8, 1.36]]) q.tube([[s * .98, HY + y, .22, .2, .45], [s * x2, HY + y2, .14, .006]], 6, c);
           }
         });
       },
       peint: ([c, a, f], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
-        for (const [y, l] of [[.74, .16], [.56, .26]]) P.trait(22, a, [-l, HY + y], [0, HY + y - .03], [l, HY + y]);
-        P.trait(30, a, [0, HY + .9], [0, HY + .38]);
-        for (const s of [-1, 1]) { grandOeil(P, s * .5, HY - .1, .3, .36, f, "#F8C84C"); for (const [dx, dy] of [[.34, .2], [.24, .34]]) P.trait(11, ENCRE, [s * (.5 + dx * .8), HY - .1 + dy * .85], [s * (.5 + dx * 1.15), HY - .1 + dy * 1.15]); }
-        P.disque(0, HY - .48, .055, .035, ENCRE); P.bouche(HY - .56, .6);
+        P.trait(34, a, [0, HY + .92], [0, HY + .36]);
+        for (const [y, w] of [[.76, .18], [.54, .3]]) P.trait(24, a, [-w, HY + y], [0, HY + y - .03], [w, HY + y]);
+        for (const s of [-1, 1]) for (const d of [0, -.18]) P.trait(22, a, [s * 1.12, HY + .06 + d], [s * .9, HY + .02 + d], [s * .78, HY - .06 + d]);
+        yeux(P, HY, "#5CC8F0"); P.disque(0, HY - .42, .065, .045, "#E8607C"); P.bouche(HY - .5, .85); P.joues(.78, HY - .44);
       }) },
 
-    guimauve: { nom: "Tigre guimauve", teintes: [["#F6A6AC", "#D8344C", "#FBEADC"], ["#F8C478", "#B8582C", "#FFF2DA"], ["#B4C8F0", "#4C60A8", "#F4F6FF"]],
-      bati(S, [c, a, h]) {
-        const HY = 1.66, HZ = .66;
+    guimauve: { nom: "Tigre guimauve", teintes: [["#F8A8B8", "#E0446C", "#8CD0C4"], ["#FBC878", "#D0602C", "#A8A0E8"], ["#B8C8F4", "#5468B8", "#F8A8C0"]],
+      bati(S, [c, a, f]) {
+        const HY = 2.44, creme = "#FFF4E4";
         S.surOs(CORPS, q => {
-          rond(q, 0, .98, -.35, .66, .56, .92, c, 18);
-          for (const s of [-1, 1]) for (const z of [.22, -.86]) { q.tube([[s * .4, .85, z, .24], [s * .43, .2, z + .04, .22]], 9, c, L); rond(q, s * .43, .15, z + .1, .24, .16, .29, h, 11); for (const d of [-.08, .08]) q.tube([[s * .43 + d, .24, z + .34, .016], [s * .43 + d, .1, z + .39, .012]], 4, "#7CA86C"); }
-          rond(q, 0, .88, .34, .42, .42, .22, h, 14);
-          for (const z of [-.15, -.5, -.85]) { const k = Math.sqrt(1 - ((z + .35) / .92) ** 2); q.tube(Array.from({ length: 9 }, (_, i) => { const t = (i / 8 - .5) * 3.4; return [Math.sin(t) * (.66 * k + .01), .98 + Math.cos(t) * (.56 * k + .01), z, .012 + .055 * Math.sin(i / 8 * Math.PI)]; }), 5, a); }
+          jambes(q, c, creme); buste(q, c);
+          /* la salopette, ses bretelles et ses gros boutons */
+          q.tour([[1.16, .635, .545], [.8, .6, .52], [.62, .42, .37]], 16, f, { bouts: [0, 1], o: { lisse: 1 } });
+          for (const s of [-1, 1]) q.tube([[.3, 1.12, .52], [.34, 1.45, .46], [.24, 1.72, .26]].map(([x, y, z]) => [s * x, y, z, .065]), 6, f, L);
+          q.boite(0, 1.0, .555, .4, .26, .05, nuance(f, 1.18), { uni: 1 });
+          for (const s of [-1, 1]) rond(q, s * .32, 1.14, .55, .065, .065, .04, "#FFE27A", 8);
         });
-        S.surOs(QUEUE, q => {
-          const P = [[0, 1.1, -1.18], [0, 1.45, -1.55], [.06, 2.0, -1.52], [.12, 2.38, -1.22]];
-          q.tube(P.map(p => [...p, .14]), 10, c, L); rond(q, .12, 2.38, -1.22, .15, .15, .15, h, 10);
-          for (const [x, y, z] of [P[1], P[2]]) rond(q, x, y, z, .155, .07, .155, a, 10);
-        });
-        S.surOs(TETE, q => {
-          const R = [.86, .74, .68];
-          poser(q, R[0], HY - R[1], HY + R[1], HZ + R[2] * .36, () => rond(q, 0, HY, HZ, ...R, c, 20));
-          for (const s of [-1, 1]) { oreille(q, s, [.48, HY + .55, HZ - .1], [.78, HY + .98], .24, c, h); rond(q, s * .62, HY - .3, HZ + .22, .34, .28, .3, c, 11); }
-          rond(q, 0, HY - .24, HZ + .6, .28, .19, .16, h, 11); rond(q, 0, HY - .13, HZ + .76, .09, .06, .05, a, 8);
-          for (const s of [-1, 1]) q.tube([[0, HY - .19, HZ + .75, .014], [s * .07, HY - .29, HZ + .76, .016], [s * .15, HY - .24, HZ + .73, .01]], 5, a);
-        });
-      },
-      peint: ([c, a, h], HY) => toile(-.86, .86, HY - .74, HY + .74, P => {
-        for (const [y, l] of [[.6, .12], [.46, .2]]) P.trait(18, a, [-l, HY + y], [0, HY + y - .05], [l, HY + y]);
-        for (const s of [-1, 1]) { P.trait(17, a, [s * .62, HY + .34], [s * .52, HY + .22], [s * .44, HY + .24]); grandOeil(P, s * .34, HY + .06, .15, .17, "#F4F0E0", "#C8505C"); P.disque(s * .6, HY - .18, .13, .08, "rgba(255,255,255,.45)"); }
-      }) },
-
-    manul: { nom: "Gros chat des steppes", teintes: [["#7C9CE0", "#2E3C6C", "#F8C040"], ["#C4B4A4", "#5C4A48", "#E8A030"], ["#9CC8B4", "#2E5C58", "#F47C5C"]],
-      bati(S, [c, a]) {
-        const F = [1.16, .88, .96], HY = 2.16, clair = nuance(c, 1.24);
-        S.surOs(CORPS, q => {
-          q.tour([[1.8, .5, .46], [1.4, .86, .74], [.9, 1.04, .9], [.42, 1.0, .88], [.12, .78, .7]], 18, c, { bouts: [1, 1], o: { lisse: 1 } });
-          rond(q, 0, .98, .56, .66, .68, .42, clair, 16);
-          for (const [x, y] of [[-.24, 1.22], [.14, 1.28], [-.06, 1.02], [.3, .98], [-.3, .82], [.08, .74]]) rond(q, x, y, .56 + .42 * Math.sqrt(Math.max(0, 1 - (x / .66) ** 2 - ((y - .98) / .68) ** 2)), .045, .065, .02, a, 7);
-          for (const s of [-1, 1]) { rond(q, s * .34, .14, .82, .26, .15, .24, clair, 11); for (const d of [-.08, .08]) q.tube([[s * .34 + d, .22, 1.02, .018], [s * .34 + d, .08, 1.07, .014]], 4, a); rond(q, s * .86, .36, .22, .36, .34, .52, c, 11); for (let i = 0; i < 3; i++) q.tube([[s * 1.17, .6 - i * .04, .0 + i * .2, .012], [s * 1.23, .36, .02 + i * .2, .045], [s * 1.14, .14, .04 + i * .2, .012]], 5, a); }
-        });
-        S.surOs(QUEUE, q => { const P = [[-.5, .3, -.75], [-1.14, .24, -.35], [-1.3, .22, .28], [-.98, .2, .86], [-.62, .2, 1.02]]; q.tube(P.map((p, i) => [...p, i === 4 ? .17 : .24]), 11, c, L); for (const [x, y, z] of P.slice(1, 4)) rond(q, x, y, z, .255, .23, .11, a, 10); rond(q, -.6, .2, 1.03, .2, .18, .18, a, 10); });
-        S.surOs(TETE, q => {
-          cadre(q, HY, F, () => tete(q, HY, F, c));
-          for (const s of [-1, 1]) {
-            oreille(q, s, [.78, HY + .58, -.05], [1.12, HY + 1.06], .24, c, "#F090A4");
-            for (const [y, y2, x2] of [[-.22, -.2, 1.5], [-.42, -.56, 1.42], [-.6, -.8, 1.2]]) q.tube([[s * .94, HY + y, .24, .17, .45], [s * x2, HY + y2, .16, .006]], 6, clair);
-            for (const [y, y2] of [[-.34, -.22], [-.44, -.46]]) q.tube([[s * .36, HY + y, .93, .011], [s * 1.62, HY + y2, .6, .004]], 3, "#FFFFFF", { o: { uni: 1 } });
-            rond(q, s * .22, HY - .38, .86, .25, .17, .15, clair, 11);
-            q.tube([[s * .15, HY - .52, .94, .045], [s * .17, HY - .68, .92, .004]], 5, "#FFFFFF");
-          }
-          rond(q, 0, HY - .24, .99, .1, .07, .06, "#E86880", 9);
-          q.tube([[0, HY + .84, 0, .03], [.04, HY + 1.08, 0, .025]], 5, "#5C8C50"); q.tube([[.04, HY + 1.06, 0, .02, .3], [.22, HY + 1.16, .02, .13, .25], [.42, HY + 1.08, .03, .006]], 6, "#7CB464");
-        });
-      },
-      peint: ([c, a, f], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
-        for (const x of [-.14, 0, .14]) P.disque(x, HY + .56 + (x ? 0 : .1), .035, .045, a);
-        for (const s of [-1, 1]) { P.trait(15, a, [s * .22, HY + .34], [s * .5, HY + .5], [s * .82, HY + .34]); for (const d of [0, .16]) P.trait(15, a, [s * 1.1, HY + .16 - d], [s * .9, HY + .1 - d], [s * .78, HY - d * .9]); grandOeil(P, s * .45, HY + .04, .21, .21, "#E8607C", f); }
-        P.trait(9, ENCRE, [-.34, HY - .56], [0, HY - .68], [.34, HY - .56]);
-      }) },
-
-    croco: { nom: "Petit croco", teintes: [["#A8DC6C", "#FBF2D0", "#5C9C48"], ["#F4B45C", "#FFF0D4", "#C8603C"], ["#8CD0D8", "#F0F8E8", "#3C8CA8"]],
-      bati(S, [c, h, a]) {
-        const HY = 2.06;
-        S.surOs(CORPS, q => {
-          jambes(q, c, c, { x: .3, haut: .7 }); for (const s of [-1, 1]) for (const d of [-.09, .09]) rond(q, s * .35 + d, .1, .46, .05, .05, .06, h, 7);
-          q.tour([[1.72, .52, .46], [1.34, .66, .6], [.92, .68, .62], [.58, .46, .42]], 13, c, { bouts: [1, 1], o: { lisse: 1 } });
-          rond(q, 0, 1.06, .34, .48, .56, .34, h, 11);
-          for (const y of [1.36, 1.14, .92, .72]) q.tube(Array.from({ length: 7 }, (_, i) => { const x = (i / 6 - .5) * .84 * Math.sqrt(Math.max(.1, 1 - ((y - 1.06) / .56) ** 2)); return [x, y, .34 + .34 * Math.sqrt(Math.max(0, 1 - (x / .48) ** 2 - ((y - 1.06) / .56) ** 2)) + .012, .016]; }), 4, nuance(c, 1.06));
-        });
-        bras(S, c, c, { r: .17 });
-        S.surOs(QUEUE, q => {
-          q.tube([[0, .9, -.45, .38], [0, .45, -.95, .3], [.16, .24, -1.45, .18], [.4, .2, -1.8, .03]], 9, c, L);
-          for (const [x, y, z, r] of [[0, 1.24, -.62, .2], [0, .82, -1.02, .18], [.08, .52, -1.34, .14], [.24, .34, -1.62, .1]]) rond(q, x, y, z, r * .7, r, r, a, 7);
-        });
-        S.surOs(TETE, q => {
-          const R = [.9, .66, .74];
-          poser(q, R[0], HY - R[1], HY + R[1], R[2] * .36, () => rond(q, 0, HY, 0, ...R, c, 15));
-          rond(q, 0, HY - .06, .6, .54, .34, .36, c, 11);
-          for (const s of [-1, 1]) {
-            rond(q, s * .46, HY + .6, .18, .36, .36, .32, c, 10); rond(q, s * .47, HY + .64, .42, .26, .27, .13, "#FFFFFF", 9);
-            rond(q, s * .47, HY + .64, .54, .12, .14, .05, ENCRE, 7); rond(q, s * .47 - .05, HY + .7, .585, .04, .045, .02, "#FFFFFF", 6);
-            rond(q, s * .16, HY + .2, .9, .045, .035, .03, a, 7); rond(q, s * .66, HY - .14, .58, .14, .09, .07, "#F89C8C", 9);
-          }
-          rond(q, 0, HY - .16, .9, .28, .15, .08, "#6C2838", 9); rond(q, 0, HY - .23, .95, .17, .07, .06, "#F07C7C", 10);
-          q.tube([[.12, HY - .04, .97, .05], [.12, HY - .14, .99, .004]], 5, "#FFFFFF");
-          for (const [y, z, r] of [[.66, -.14, .17], [.42, -.62, .16], [0, -.72, .13]]) rond(q, 0, HY + y, z, r * .7, r, r, a, 7);
-        });
-      },
-      peint: (t, HY) => toile(-.9, .9, HY - .66, HY + .66, () => {}) },
-
-    renard: { nom: "Renard pêcheur", teintes: [["#D8682C", "#F8D8B8", "#343044"], ["#8C8CA8", "#EEEAF4", "#2E4C5C"], ["#E8A850", "#FFF0D0", "#6C3444"]],
-      bati(S, [c, h, a]) {
-        const F = [1.04, .86, .9], HY = 2.38, botte = "#F0C040";
-        S.surOs(CORPS, q => {
-          for (const s of [-1, 1]) { q.tube([[s * .28, .95, 0, .18], [s * .3, .42, 0, .16]], 9, c, L); q.tour([[.62, .22, .23, .02, s * .31], [.3, .22, .25, .06, s * .31], [.14, .24, .32, .1, s * .31], [.02, .24, .32, .1, s * .31]], 12, botte, { bouts: [0, 1], o: { lisse: 1 } }); }
-          buste(q, c, .86); rond(q, 0, 1.06, .3, .3, .5, .19, h, 12);
-          /* la veste ouverte : deux pans qui laissent voir le ventre */
-          for (const s of [-1, 1]) q.peau([[1.72, .3], [1.44, .5], [1.1, .6], [.7, .62]].map(([y]) => Array.from({ length: 9 }, (_, i) => sur(y, s * (.5 + i / 8 * 2.65), .86, .055))), a, { ferme: false, bouts: [0, 0] });
-          for (const s of [-1, 1]) q.tube([1.66, 1.4, 1.1, .72].map(y => [...sur(y, s * .5, .86, .07), .045]), 5, nuance(a, 1.4));
-        });
-        bras(S, a, c, { r: .18, tenir: q => {
-          q.tube([[1.0, .7, .3, .045], [1.5, 2.2, .2, .03], [1.9, 3.5, .1, .018]], 6, "#8A5A3C");
-          q.tube([[1.9, 3.5, .1, .006], [2.0, 2.6, .2, .006], [1.98, 1.9, .24, .006]], 3, "#F4F0E8", { o: { uni: 1 } });
-          rond(q, 1.98, 1.82, .24, .09, .11, .09, "#E8483C", 9); rond(q, 1.98, 1.91, .24, .07, .05, .07, "#FFF4EC", 8);
+        bras(S, c, creme, { coussin: nuance(a, 1.35), tenir: q => {
+          q.tube([[1.08, .7, .34, .035], [1.18, 1.7, .42, .035]], 5, creme);
+          for (const [x, y, z, r] of [[1.22, 2.02, .42, .3], [1.0, 1.9, .44, .2], [1.46, 1.9, .42, .21], [1.1, 2.26, .42, .21], [1.38, 2.24, .4, .2]]) rond(q, x, y, z, r, r, r * .85, nuance(a, 1.55), 10);
         } });
-        S.surOs(QUEUE, q => { q.tube([[0, .82, -.42, .12], [-.46, .58, -.9, .3], [-1.04, .7, -.96, .34]], 11, c, L); q.tube([[-1.02, .69, -.96, .34], [-1.38, .94, -.9, .2], [-1.6, 1.3, -.84, .01]], 11, h, L); });
+        S.surOs(QUEUE, q => {
+          const P = [[0, .84, -.46], [-.66, .5, -.88], [-1.24, .8, -.82], [-1.32, 1.42, -.68]];
+          q.tube(P.map(p => [...p, .15]), 9, c, L); for (const [x, y, z] of [P[1], P[2]]) rond(q, x, y, z, .18, .12, .18, a, 9);
+          rond(q, -1.32, 1.5, -.68, .2, .22, .2, creme, 10);
+        });
         S.surOs(TETE, q => {
-          cadre(q, HY, F, () => tete(q, HY, F, c));
+          grosseTete(q, HY, c);
           for (const s of [-1, 1]) {
-            oreille(q, s, [.54, HY + .64, -.08], [.88, HY + 1.66], .3, c, nuance(a, 1.1));
-            for (const [y, y2, x2] of [[-.14, -.08, 1.46], [-.4, -.52, 1.28]]) q.tube([[s * .82, HY + y, .18, .2, .45], [s * x2, HY + y2, .1, .006]], 6, h);
+            oreille(q, s, [.76, HY + .68, -.04], [1.28, HY + 1.28], .4, c, creme);
+            q.tube([[s * 1.0, HY - .52, .22, .22, .45], [s * 1.44, HY - .7, .14, .006]], 6, creme);
           }
-          q.tube([[0, HY - .28, .68, .3, .65], [0, HY - .3, 1.02, .2, .65], [0, HY - .28, 1.24, .06, .7]], 10, h, L);
-          rond(q, 0, HY - .24, 1.27, .1, .08, .07, "#3A2630", 9);
+          /* une fleur piquée sur l'oreille */
+          for (let i = 0; i < 5; i++) { const t = i / 5 * TAU; rond(q, -.9 + Math.sin(t) * .2, HY + .82 + Math.cos(t) * .2, .62, .15, .15, .07, "#FFF8F0", 9); }
+          rond(q, -.9, HY + .82, .7, .11, .11, .07, "#FFD85C", 9);
+        });
+      },
+      peint: ([c, a], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
+        P.disque(0, HY - .52, .42, .27, "#FFF4E4");
+        for (const [y, w] of [[.8, .14], [.6, .26], [.38, .16]]) P.trait(22, a, [-w, HY + y], [0, HY + y - .05], [w, HY + y]);
+        for (const s of [-1, 1]) for (const d of [0, -.17]) P.trait(20, a, [s * 1.14, HY + .02 + d], [s * .94, HY - .02 + d], [s * .82, HY - .08 + d]);
+        yeux(P, HY, a); P.disque(0, HY - .4, .075, .05, a); P.bouche(HY - .48, .9); P.disque(0, HY - .63, .06, .05, "#F8808C"); P.joues(.76, HY - .42);
+      }) },
+
+    manul: { nom: "Gros chat des steppes", teintes: [["#8CA8E4", "#3C4C84", "#7CB464"], ["#CCB8A4", "#6C5450", "#E8884C"], ["#A4D0BC", "#34645C", "#F49A8C"]],
+      bati(S, [c, a, f]) {
+        const HY = 2.36, clair = nuance(c, 1.24);
+        S.surOs(CORPS, q => {
+          jambes(q, c, clair, { x: .34, haut: .7 });
+          q.tour([[1.74, .34, .3], [1.44, .66, .58], [1.0, .8, .7], [.64, .68, .6], [.5, .4, .36]], 16, c, { bouts: [1, 1], o: { lisse: 1 } });
+          rond(q, 0, 1.04, .46, .5, .52, .3, clair, 14);
+          for (const [x, y] of [[-.18, 1.22], [.16, 1.2], [0, 1.0], [-.24, .84], [.24, .86]]) rond(q, x, y, .46 + .3 * Math.sqrt(Math.max(0, 1 - (x / .5) ** 2 - ((y - 1.04) / .52) ** 2)), .045, .065, .02, a, 7);
+        });
+        /* une grande feuille en parapluie, tenue dans la patte */
+        bras(S, c, clair, { tenir: q => {
+          q.tube([[1.08, .74, .24, .05], [1.5, 2.0, .16, .045], [1.5, 3.3, -.02, .04], [.9, 4.14, -.14, .03]], 6, "#5C8C4C");
+          const n = 14, bord = i => { const t = i / n * TAU, k = i % 2 ? 1 : 1.12; return [.5 + Math.sin(t) * 1.3 * k, 4.02 - .34 * Math.abs(Math.sin(t)) - .06 * (i % 2), -.12 + Math.cos(t) * .86 * k]; };
+          for (let i = 0; i < n; i++) { const m = [.5, 4.3, -.12], u = bord(i), v = bord(i + 1); q.tri(m, u, v, i % 2 ? f : nuance(f, 1.14)).tri(m, v, u, nuance(f, .82)); }
+          q.tube([[-.7, 3.84, -.1, .03], [.5, 4.33, -.12, .035], [1.7, 3.84, -.14, .02]], 4, nuance(f, 1.3));
+        } });
+        S.surOs(QUEUE, q => {
+          q.tube([[0, .8, -.6, .22], [-.62, .5, -.92, .28], [-1.16, .78, -.8, .3], [-1.32, 1.28, -.62, .27]], 11, c, L);
+          for (const [x, y, z] of [[-.74, .54, -.92], [-1.18, .8, -.8]]) rond(q, x, y, z, .3, .13, .3, a, 10);
+          rond(q, -1.33, 1.34, -.62, .28, .24, .28, a, 11);
+        });
+        S.surOs(TETE, q => {
+          grosseTete(q, HY, c);
+          for (const s of [-1, 1]) {
+            oreille(q, s, [.9, HY + .6, -.04], [1.36, HY + 1.0], .34, c, "#F4A0B0");
+            for (const [y, y2, x2] of [[-.26, -.22, 1.62], [-.48, -.6, 1.56], [-.68, -.9, 1.3]]) q.tube([[s * .98, HY + y, .22, .21, .45], [s * x2, HY + y2, .14, .006]], 6, clair);
+          }
+        });
+      },
+      peint: ([c, a], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
+        P.disque(0, HY - .52, .48, .28, nuance(c, 1.24));
+        for (const [x, y] of [[-.18, .66], [0, .76], [.18, .66]]) P.disque(x, HY + y, .05, .07, a);
+        for (const s of [-1, 1]) { for (const d of [0, -.18]) P.trait(18, a, [s * 1.14, HY + .06 + d], [s * .92, HY + d], [s * .8, HY - .1 + d]); }
+        yeux(P, HY, "#FFC84C"); P.disque(0, HY - .4, .08, .055, "#E86880"); P.bouche(HY - .48, 1);
+        for (const s of [-1, 1]) { P.disque(s * .1, HY - .6, .025, .045, "#FFF"); for (const d of [-.46, -.56]) P.trait(5, a, [s * .36, HY + d], [s * .62, HY + d - .02], [s * .9, HY + d + .02]); } P.joues(.8, HY - .34);
+      }) },
+
+    croco: { nom: "Petit croco", teintes: [["#A4D868", "#FFF2D0", "#4C8C44"], ["#F8B45C", "#FFF0D4", "#C0543C"], ["#84CCD8", "#F0F8E8", "#3480A0"]],
+      bati(S, [c, h, a]) {
+        const HY = 2.44, coquille = "#FBF4E6";
+        /* des dents de coquille autour d'un axe : bord en zigzag à la hauteur y */
+        const coque = (q, rangs, n = 16) => q.peau(rangs.map(([y, rx, rz, z = 0, dent = 0]) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return [Math.sin(t) * rx, y + (i % 2 ? dent : 0), Math.cos(t) * rz + z]; })), coquille, { bouts: [0, 0] });
+        S.surOs(CORPS, q => {
+          jambes(q, c, c); buste(q, c);
+          for (const s of [-1, 1]) for (const d of [-.09, .09]) rond(q, s * .35 + d, .1, .47, .045, .045, .055, h, 7);
+          rond(q, 0, 1.28, .36, .4, .34, .22, h, 12);
+          /* il n'est pas encore tout à fait sorti de son oeuf */
+          coque(q, [[1.16, .72, .64, 0, -.2], [.86, .76, .68], [.62, .6, .54], [.5, .34, .3]]);
+          coque(q, [[.5, .34, .3], [.62, .58, .52], [.86, .73, .65], [1.14, .69, .61, 0, -.2]]);
+        });
+        bras(S, c, c, { coussin: h, r: .22 });
+        S.surOs(QUEUE, q => {
+          q.tube([[0, .7, -.5, .26], [.5, .36, -1.0, .22], [1.02, .34, -1.04, .14], [1.34, .62, -.92, .03]], 9, c, L);
+          for (const [x, y, z, r] of [[.34, .66, -.94, .13], [.76, .56, -1.06, .11], [1.1, .52, -1.02, .09]]) rond(q, x, y, z, r, r, r, a, 8);
+        });
+        S.surOs(TETE, q => {
+          grosseTete(q, HY, c);
+          rond(q, 0, HY - .46, .82, .62, .34, .4, c, 14);
+          for (const s of [-1, 1]) rond(q, s * .16, HY - .22, 1.14, .075, .06, .06, a, 7);
+          /* le chapeau de coquille, posé entre les deux yeux et vers l'arrière */
+          q.dans(M.chaine(M.t(0, HY + .98, -.12), M.rx(-.22)), w => w.tour([[.54, .06, .06], [.44, .34, .34], [.2, .56, .56], [-.06, .66, .66]], 12, coquille, { bouts: [1, 0], o: { lisse: 1 } }));
+          q.dans(M.chaine(M.t(0, HY + .98, -.12), M.rx(-.22)), w => { for (let i = 0; i < 12; i++) { const p = t => [Math.sin(t) * .66, -.06, Math.cos(t) * .66], u = i / 12 * TAU, v = (i + 1) / 12 * TAU, m = (u + v) / 2; w.tri(p(u), [Math.sin(m) * .7, -.28, Math.cos(m) * .7], p(v), coquille).tri(p(u), p(v), [Math.sin(m) * .7, -.28, Math.cos(m) * .7], coquille); } });
+          for (const [y, z, r] of [[.12, -1.06, .17], [-.34, -1.02, .15], [-.74, -.8, .12]]) rond(q, 0, HY + y, z, r * .75, r, r, a, 8);
+        });
+      },
+      peint: ([c, h, a], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
+        yeux(P, HY + .06, "#8CD860", .52, .19, .235);
+        P.disque(0, HY - .56, .2, .14, "#7C2C40"); P.disque(0, HY - .63, .13, .06, "#F8808C");
+        for (const s of [-1, 1]) { P.g.fillStyle = "#FFF"; P.g.beginPath(); P.g.moveTo(P.X(s * .12), P.Y(HY - .45)); P.g.lineTo(P.X(s * .03), P.Y(HY - .45)); P.g.lineTo(P.X(s * .075), P.Y(HY - .54)); P.g.fill(); }
+        P.joues(.72, HY - .42);
+      }) },
+
+    renard: { nom: "Renard pêcheur", teintes: [["#E87C34", "#FFF0DC", "#3C5C8C"], ["#9C94B8", "#F4F0FA", "#C4485C"], ["#F0B450", "#FFF4DC", "#3C7C6C"]],
+      bati(S, [c, h, a]) {
+        const HY = 2.4, cire = "#F8CC3C";
+        S.surOs(CORPS, q => {
+          jambes(q, c, cire); for (const s of [-1, 1]) q.tour([[.52, .22, .22, .02, s * .32], [.2, .23, .25, .06, s * .32]], 12, cire, { bouts: [0, 0], o: { lisse: 1 } });
+          buste(q, c);
+          /* le ciré, son col et ses boutons */
+          q.tour([[1.72, .42, .39], [1.46, .6, .53], [1.1, .68, .59], [.72, .72, .63]], 16, a, { bouts: [0, 0], o: { lisse: 1 } });
+          q.tour([[1.84, .34, .31], [1.7, .54, .49], [1.58, .48, .43]], 16, cire, { bouts: [1, 1], o: { lisse: 1 } });
+          q.tube([[0, 1.54, .55, .012], [0, 1.1, .6, .012], [0, .76, .64, .012]], 4, nuance(a, .7));
+          for (const y of [1.36, 1.12, .88]) rond(q, .12, y, .6 + (1.36 - y) * .06, .055, .055, .035, cire, 8);
+        });
+        bras(S, a, c, { tenir: q => {
+          q.tube([[1.0, .66, .3, .05], [1.54, 2.1, .3, .035], [2.06, 3.34, .2, .02]], 6, "#8A5A3C");
+          q.tube([[2.06, 3.34, .2, .007], [2.14, 2.5, .28, .007], [2.1, 1.86, .3, .007]], 3, "#F4F0E8", { o: { uni: 1 } });
+          /* la prise : un petit poisson */
+          rond(q, 2.1, 1.64, .3, .14, .24, .1, "#6CC4D8", 10); q.tube([[2.1, 1.46, .3, .02, .4], [2.1, 1.3, .3, .14, .3]], 5, "#4CA0B8"); rond(q, 2.08, 1.74, .39, .035, .035, .02, ENCRE, 6);
+        } });
+        S.surOs(QUEUE, q => { q.tube([[0, .82, -.5, .14], [-.62, .56, -.98, .34], [-1.24, .8, -.98, .36]], 11, c, L); q.tube([[-1.22, .79, -.98, .36], [-1.52, 1.1, -.9, .22], [-1.66, 1.5, -.82, .01]], 11, h, L); });
+        S.surOs(TETE, q => {
+          grosseTete(q, HY, c);
+          for (const s of [-1, 1]) {
+            oreille(q, s, [1.0, HY + .42, -.06], [1.66, HY + 1.38], .36, c, "#5C3C40");
+            for (const [y, y2, x2] of [[-.34, -.3, 1.6], [-.58, -.72, 1.42]]) q.tube([[s * .98, HY + y, .22, .21, .45], [s * x2, HY + y2, .14, .006]], 6, h);
+          }
+          /* le bob de pluie, entre les deux oreilles */
+          q.tour([[HY + 1.4, .05], [HY + 1.34, .42], [HY + 1.12, .62], [HY + .86, .72], [HY + .8, .98], [HY + .72, 1.06]].map(([y, r]) => [y, r, r * .92, -.04]), 16, cire, { bouts: [1, 0], o: { lisse: 1 } });
+          q.tour([[HY + .93, .725, .668, -.04], [HY + .85, .745, .687, -.04]], 16, a, { bouts: [0, 0] });
         });
       },
       peint: ([c, h], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
-        P.disque(0, HY - .52, .6, .3, h);
-        for (const s of [-1, 1]) { P.disque(s * .4, HY + .06, .24, .27, "#FFF8EC"); P.disque(s * .4, HY + .06, .24, .27, "rgba(0,0,0,0)"); grandOeil(P, s * .4, HY + .06, .17, .2, "#FFF8EC", "#3A2630"); P.trait(12, ENCRE, [s * .22, HY + .42], [s * .42, HY + .48], [s * .62, HY + .38]); }
-        P.trait(8, ENCRE, [-.22, HY - .58], [0, HY - .68], [.22, HY - .58]);
+        P.disque(-.4, HY - .54, .56, .36, h); P.disque(.4, HY - .54, .56, .36, h); P.disque(0, HY - .66, .5, .34, h);
+        yeux(P, HY, "#E89040", .44, .17, .21); P.disque(0, HY - .4, .09, .065, ENCRE); P.bouche(HY - .5, 1); P.joues(.8, HY - .42);
       }) },
 
-    chevre: { nom: "Chèvre à l'écharpe", teintes: [["#F2EFEA", "#B4403C", "#8C5C6C"], ["#D8C4AC", "#3C6C8C", "#5C6C58"], ["#A8A4B8", "#E0A040", "#4C4464"]],
+    chevre: { nom: "Chèvre à l'écharpe", teintes: [["#F6F0E8", "#C8483C", "#6C5478"], ["#E4CCB0", "#3C74A0", "#5C7050"], ["#BCB4CC", "#E8A840", "#4C4470"]],
       bati(S, [c, a, f]) {
-        const F = [.94, .98, .86], HY = 2.56, manteau = "#F4EADC";
+        const HY = 2.5;
         S.surOs(CORPS, q => {
-          for (const s of [-1, 1]) { q.tube([[s * .22, .8, 0, .13], [s * .23, .14, .03, .11]], 8, c, L); q.tube([[s * .23, .1, .02, .13, .6], [s * .25, .07, .4, .02]], 7, c); }
-          q.tour([[1.6, .38, .33], [1.1, .52, .44], [.5, .64, .54]], 14, f, { bouts: [1, 0], o: { lisse: 1 } });
-          for (const s of [-1, 1]) q.peau([[1.74, .36, .32], [1.4, .52, .44], [1.0, .6, .51], [.72, .65, .55]].map(([y, rx, rz]) => Array.from({ length: 9 }, (_, i) => { const t = s * (.42 + i / 8 * 2.73); return [Math.sin(t) * rx, y, Math.cos(t) * rz]; })), manteau, { ferme: false, bouts: [0, 0] });
-          for (const s of [-1, 1]) q.tube([[.16, 1.72, .33], [.24, 1.4, .43], [.26, 1.0, .49], [.29, .72, .53]].map(([x, y, z]) => [s * x, y, z, .02]), 4, "#B89468");
-          q.tour([[1.86, .36, .32], [1.72, .54, .48], [1.6, .48, .42]], 14, a, { bouts: [1, 1], o: { lisse: 1 } });
-          q.tube([[-.24, 1.64, .45, .17, .28], [-.28, 1.34, .55, .17, .22], [-.29, 1.06, .57, .16, .2]], 6, a);
-          for (let i = 0; i < 4; i++) q.tube([[-.4 + i * .075, 1.07, .58, .022], [-.4 + i * .075, .92, .58, .008]], 4, a);
+          jambes(q, c, "#7A5A50"); buste(q, c);
+          /* le grand manteau évasé */
+          q.tour([[1.6, .58, .5], [1.1, .7, .6], [.6, .82, .7]], 16, f, { bouts: [0, 0], o: { lisse: 1 } });
+          q.tour([[.68, .81, .695], [.58, .835, .715]], 16, nuance(f, 1.35), { bouts: [0, 0] });
+          q.tour([[1.9, .38, .34], [1.72, .66, .6], [1.52, .6, .52]], 16, a, { bouts: [1, 1], o: { lisse: 1 } });
+          q.tube([[-.26, 1.6, .54, .2, .25], [-.34, 1.24, .7, .2, .2], [-.36, .9, .76, .19, .18]], 6, a);
+          for (let i = 0; i < 4; i++) q.tube([[-.5 + i * .09, .92, .77, .026], [-.5 + i * .09, .74, .77, .008]], 4, a);
+          rond(q, .22, 1.36, .66, .13, .14, .11, "#F8C848", 10); rond(q, .22, 1.24, .75, .03, .03, .02, ENCRE, 6);
         });
-        bras(S, manteau, c, { r: .15 });
-        S.surOs(QUEUE, q => q.tube([[0, .9, -.5, .14, .6], [0, 1.08, -.74, .01]], 7, c));
+        bras(S, f, c, { r: .2 });
+        S.surOs(QUEUE, q => q.tube([[0, .9, -.66, .18, .6], [0, 1.14, -.98, .01]], 7, c));
         S.surOs(TETE, q => {
-          cadre(q, HY, F, () => tete(q, HY, F, c));
+          grosseTete(q, HY, c);
           for (const s of [-1, 1]) {
-            oreille(q, s, [.82, HY + .3, -.05], [1.86, HY + .22], .27, c, "#E8A898");
-            q.tube([[s * .3, HY + .82, -.08, .13], [s * .42, HY + 1.18, -.18, .09], [s * .54, HY + 1.34, -.4, .01]], 7, "#C8A878", L);
-            rond(q, s * .5, HY - .34, .3, .46, .42, .42, c, 12);
+            oreille(q, s, [1.04, HY + .22, -.04], [2.0, HY - .1], .36, c, "#F4A8A0");
+            /* les cornes en colimaçon */
+            const P = Array.from({ length: 12 }, (_, i) => { const t = i / 11, ang = t * 4.4, r = .36 * (1 - t * .55); return [s * (.72 + t * .16), HY + .98 + Math.cos(ang) * r, -.1 - Math.sin(ang) * r, .15 * (1 - t * .8)]; });
+            q.tube(P, 7, "#D8B078", L);
           }
-          for (const [x, y, z] of [[0, .86, .24], [-.2, .84, .12], [.2, .84, .12]]) rond(q, x, HY + y, z, .2, .17, .2, c, 9);
-          rond(q, 0, HY - .42, .62, .38, .3, .3, c, 13); rond(q, 0, HY - .3, .91, .07, .05, .04, "#D88878", 8);
+          /* le toupet de laine */
+          for (const [x, y, z, r] of [[0, 1.06, .26, .3], [-.3, 1.0, .18, .23], [.3, 1.0, .18, .23], [-.12, 1.16, .02, .24], [.16, 1.14, -.04, .22]]) rond(q, x, HY + y, z, r, r * .9, r, nuance(c, 1.04), 10);
         });
       },
-      peint: ([c, a, f], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
-        for (const s of [-1, 1]) {
-          P.disque(s * .32, HY + .06, .17, .19, "#5C5C90"); P.disque(s * .32, HY + .05, .05, .14, ENCRE); P.disque(s * .32 - .07, HY + .13, .04, .045, "#FFF");
-          P.trait(15, ENCRE, [s * .1, HY + .14], [s * .32, HY + .34], [s * .54, HY + .16]);
-          P.trait(9, ENCRE, [s * .14, HY + .5], [s * .3, HY + .56], [s * .52, HY + .42]); P.joues(.6, HY - .16);
-        }
+      peint: ([c], HY, F) => toile(-F[0], F[0], HY - F[1], HY + F[1], P => {
+        yeux(P, HY, "#8C84D8"); P.disque(0, HY - .4, .07, .045, "#D8707C"); P.bouche(HY - .48, .8); P.joues(.78, HY - .42);
       }) },
   });
 
