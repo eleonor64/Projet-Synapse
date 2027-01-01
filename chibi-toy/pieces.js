@@ -547,22 +547,42 @@ window.ChibiPieces = (() => {
 
     /* dans le dos */
     if (cfg.back === "sac") {
-      q.tour([[2.48, .19, .09, -.33], [2.38, .28, .15, -.36], [2.0, .29, .16, -.37], [1.9, .22, .11, -.35]], 10, cfg.dosCol || cfg.hatMain || cfg.topAcc, { carre: .65 });
-      q.tour([[2.14, .21, .06, -.52], [1.98, .21, .06, -.52]], 10, cfg.dosAcc || cfg.hatAcc || cfg.beltCol, { carre: .65 });
-    } else if (cfg.back === "cape") {
-      const rang = (y, l, z) => [-1, -.5, 0, .5, 1].map((u, i) => [u * l, y + (i % 2) * .07, z - (i % 2) * .1]);
-      const R = [rang(2.52, .24, -.18), rang(2.05, .48, -.4), rang(1.35, .66, -.52)];
-      for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
-        const Q = [R[j][i], R[j + 1][i], R[j + 1][i + 1], R[j][i + 1]];
-        q.quad(...Q, cfg.hatMain).quad(...Q.map(([x, y, z]) => [x, y, z - .05]), nuance(cfg.hatMain, .8));
+      /* gros sac à dos : il déborde de chaque côté, bretelles visibles devant */
+      const c = cfg.dosCol || cfg.hatMain || cfg.topAcc, a = cfg.dosAcc || cfg.hatAcc || cfg.beltCol || nuance(c, 1.3), u = { o: { uni: 1 } };
+      q.grain = .15;
+      q.tour([[2.48, .3, .13, -.4], [2.36, .5, .23, -.47], [1.72, .54, .26, -.5], [1.48, .47, .21, -.47], [1.42, .3, .12, -.44]], 10, c, { carre: .65, bouts: [1, 1] });
+      q.tour([[2.46, .44, .22, -.49], [2.3, .55, .28, -.5], [2.1, .56, .29, -.5]], 10, nuance(c, 1.14), { carre: .65, bouts: [1, 0] });
+      q.tour([[1.92, .36, .08, -.76], [1.58, .36, .08, -.76]], 8, a, { carre: .65, bouts: [1, 1] });
+      for (const m of [-1, 1]) {
+        q.tour([[1.98, .13, .14, -.46, m * .6], [1.52, .14, .15, -.46, m * .6]], 8, a, { carre: .65, bouts: [1, 1] });
+        q.tube([[m * .24, 2.44, -.24, .04], [m * .24, 2.57, .02, .04], [m * .23, 2.4, .23, .042], [m * .25, 2.05, .27, .042], [m * .33, 1.85, .05, .036], [m * .42, 1.65, -.3, .03]], 5, nuance(c, .8), u);
+        q.boite(m * .24, 2.22, .285, .085, .07, .035, cfg.boutons || "#F8D870", { uni: 1 });
       }
+      q.tube([[.64, 2.04, -.4, .012], [.72, 1.8, -.34, .012]], 4, "#5A4038", u);
+      q.boule(.74, 1.7, -.33, .1, .11, .08, cfg.boutons || "#F8D870", { n: 7, m: 4 });
+    } else if (cfg.back === "cape") {
+      /* cape à grands plis, bord ondulé, doublure d'une autre teinte, fermoir devant */
+      const c = cfg.dosCol || cfg.hatMain, dedans = cfg.dosAcc || cfg.hatAcc || nuance(c, .7), N = 10;
+      const rang = (y, l, z, pli, onde = 0) => Array.from({ length: N + 1 }, (_, i) => { const u = i / N * 2 - 1, k = i % 2 ? 1 : -1; return [u * l, y + (i % 2) * onde, z + k * pli + u * u * (l * .35)]; });
+      const R = [rang(2.5, .25, -.22, .01), rang(2.1, .55, -.42, .06), rang(1.5, .82, -.58, .11), rang(.9, .98, -.72, .14, .13)];
+      q.grain = .12;
+      for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < N; i++) {
+        const A = R[j][i], B = R[j + 1][i], C = R[j + 1][i + 1], D = R[j][i + 1], col = i % 2 ? c : nuance(c, .86);
+        q.tri(A, B, C, col).tri(A, C, D, col).tri(A, C, B, dedans).tri(A, D, C, dedans);
+      }
+      for (let i = 0; i < N; i++) { const A = R[3][i], B = R[3][i + 1], h = p => [p[0], p[1] + .09, p[2] - .012]; q.quad(A, B, h(B), h(A), cfg.topAcc || dedans, { uni: 1 }).quad(A, h(A), h(B), B, cfg.topAcc || dedans, { uni: 1 }); }
+      for (const m of [-1, 1]) { q.tube([[m * .24, 2.47, -.2, .07], [m * .26, 2.54, .06, .075], [m * .08, 2.44, .24, .05]], 6, nuance(c, 1.12), { o: { uni: 1 } }); }
+      q.boule(0, 2.42, .27, .075, .075, .045, cfg.boutons || "#F8D870", { n: 8, m: 4 });
     } else if (cfg.back === "ailes") {
+      /* deux ailes : un bras d'os relevé, trois rangs de plumes arrondies */
+      const c = cfg.hatMain || "#F4F0E8", a = cfg.hatAcc || nuance(c, 1.15), u = { o: { uni: 1 } };
+      q.grain = .1;
       for (const s of [-1, 1]) {
-        const P = [[.14, 2.34], [.55, 2.86], [1.22, 2.9], [.98, 2.58], [1.1, 2.24], [.76, 2.34], [.7, 2.02], [.46, 2.24], [.2, 2.1]].map(([x, y]) => [s * x, y, -.34 - x * .14]);
-        const D = P.map(([x, y, z]) => [x, y, z - .07]);
-        q.plaque(P, cfg.hatMain).plaque(D, nuance(cfg.hatMain, .86));
-        P.forEach((p, i) => q.quad(p, P[(i + 1) % P.length], D[(i + 1) % P.length], D[i], nuance(cfg.hatMain, .74)));
-        q.tube([[...P[0], .045], [...P[1], .04], [...P[2], .012]], 5, cfg.hatAcc);
+        const os = [[.14, 2.22], [.55, 2.62], [.95, 2.8], [1.28, 2.72]], P = ([x, y], z) => [s * x, y, z];
+        q.tube(os.map((p, i) => [...P(p, -.36 - i * .05), .075 - i * .016]), 6, a, u);
+        const plume = (x, y, z, dx, dy, r, col) => q.tube([[...P([x, y], z), r * .85, .3], [...P([x + dx * .55, y + dy * .55], z - .015), r * 1.45, .22], [...P([x + dx * .9, y + dy * .9], z - .02), r * 1.05, .22], [...P([x + dx, y + dy], z - .02), .012, .3]], 6, col, u);
+        [[.3, 2.35, .02, -.52, .1], [.48, 2.5, .12, -.66, .11], [.68, 2.62, .24, -.76, .12], [.9, 2.7, .38, -.76, .12], [1.08, 2.72, .52, -.62, .11], [1.24, 2.7, .54, -.34, .095]].forEach(([x, y, dx, dy, r], i) => plume(x, y, -.43 - (i % 2) * .025, dx, dy, r, i % 2 ? nuance(c, .9) : c));
+        [[.34, 2.4, .04, -.3, .1], [.6, 2.56, .14, -.34, .11], [.88, 2.68, .24, -.34, .11], [1.12, 2.7, .32, -.22, .09]].forEach(([x, y, dx, dy, r]) => plume(x, y, -.33, dx, dy, r, nuance(a, 1.05)));
       }
     } else if (cfg.back === "noeud") {
       const r = cfg.noeudCol || "#FFF4EC", u = { o: { uni: 1 } };
@@ -584,8 +604,14 @@ window.ChibiPieces = (() => {
       q.tube(pts, 10, cfg.hatMain);
       for (const [y, z, h] of [[1.8, -.66, .15], [1.47, -.96, .13], [1.31, -1.2, .1]]) q.tube([[0, y - .04, z + .06, h * .6, .3], [0, y + h * .8, z - h * .5, .004, .3]], 7, cfg.hatAcc, { o: { uni: 1 } });
     } else if (cfg.back === "queue_requin") {
-      q.tube([[0, 1.92, -.24, .19], [0, 1.74, -.62, .14], [0, 1.72, -.92, .075]], 10, cfg.hatMain);
-      for (const [y, z, l] of [[2.24, -1.18, .2], [1.34, -1.12, .16]]) q.tube([[0, 1.72, -.9, .11, .25], [0, (y + 1.72) / 2, z + .04, l * .75, .2], [0, y, z - .08, .004, .2]], 8, cfg.hatMain);
+      /* pédoncule épais qui part sur le côté et nageoire en croissant */
+      const c = cfg.hatMain, u = { o: { uni: 1 } };
+      q.tube([[0, 1.86, -.22, .2], [.34, 1.5, -.52, .17], [.66, 1.36, -.6, .11], [.9, 1.42, -.6, .075]], 9, c);
+      q.tube([[.06, 1.74, -.18, .12], [.38, 1.4, -.46, .11], [.68, 1.29, -.54, .065]], 7, cfg.hatAcc || "#F4F4F4", u);
+      const lame = (P, e, col) => { const D = P.map(([x, y, z]) => [x, y, z - e]), C = P[0], C2 = D[0]; for (let i = 1; i < P.length - 1; i++) q.tri(C, P[i], P[i + 1], col, { uni: 1 }).tri(C2, D[i + 1], D[i], col, { uni: 1 }); P.forEach((p, i) => { const n = P[(i + 1) % P.length], m = D[(i + 1) % P.length]; q.tri(p, D[i], m, nuance(col, .8), { uni: 1 }).tri(p, m, n, nuance(col, .8), { uni: 1 }); }); };
+      const z = -.56;
+      lame([[.86, 1.44, z], [.98, 1.52, z], [1.12, 1.82, z], [1.36, 2.12, z], [1.34, 1.72, z], [1.18, 1.44, z]], .08, c);
+      lame([[.86, 1.44, z], [1.18, 1.44, z], [1.28, 1.14, z], [1.3, .82, z], [1.1, 1.06, z], [.96, 1.32, z]], .08, nuance(c, .92));
     } else if (cfg.back === "ailes_chauve") {
       for (const s of [-1, 1]) {
         const R = [s * .14, 2.2, -.34], C = [s * .86, 2.72, -.46], P = [[1.72, 2.6], [1.42, 2.04], [1.34, 1.6], [1.0, 1.8], [.74, 1.38], [.52, 1.78], [.16, 1.72]].map(([x, y]) => [s * x, y, -.48]);
@@ -596,7 +622,12 @@ window.ChibiPieces = (() => {
         for (const k of [2, 4]) q.tube([[...C, .03], [...P[k], .008]], 5, nuance(cfg.hatMain, .7), { o: { uni: 1 } });
       }
     } else if (cfg.back === "queue_licorne") {
-      ["#F8D870", "#9CD4C4", "#C4A4E4"].forEach((col, i) => { const x = (i - 1) * .11; q.tube([[x * .4, 1.9, -.26, .08], [x, 1.86, -.66, .15], [x * 1.8, 1.45, -.86, .13], [x * 2.3, 1.02, -.8, .008]], 8, col); });
+      /* cinq mèches qui montent d'un nœud puis retombent en fontaine */
+      ["#F8D870", "#F4A8B8", "#9CD4C4", "#9CC4F0", "#C4A4E4"].forEach((col, i) => {
+        const d = (i - 2) * .11, z = (i % 2) * .09;
+        q.tube([[0, 1.84, -.24, .07], [.28 + d * .4, 2.08 + d * .5, -.52 - z, .13], [.66 + d * .7, 2.0 + d * .8, -.62 - z, .15], [.94 + d, 1.52 + d * .6, -.6 - z, .11], [.9 + d * 1.5, 1.02 + d * .5, -.52 - z, .008]], 6, col);
+      });
+      q.boule(.07, 1.86, -.3, .13, .13, .13, "#FFF6FA", { n: 8, m: 5 });
     } else if (cfg.back === "sacoche") {
       const cuir = cfg.sacCol || "#8A5A3C";
       q.tube([[-.22, 2.56, .08, .028], [-.04, 2.34, .29, .028], [.22, 2.08, .31, .028], [.5, 1.82, .22, .028], [.64, 1.66, .06, .028]], 6, cuir, { o: { uni: 1 } });
@@ -627,14 +658,17 @@ window.ChibiPieces = (() => {
       for (const k of [.35, .68]) for (let i = 0; i < 14; i += 2) { const m = p => p.map((v, j) => v + (fond[j] - v) * k); q.tube([[...m(bord(i)), .008], [...m(bord(i + 2)), .008]], 4, "#F4F0E4", u); }
     } else if (cfg.back === "baluchon") {
       const c = cfg.dosCol || "#D9565E", u = { o: { uni: 1 } };
-      q.tube([[-.2, 2.0, .1, .038], [.24, 2.62, -.14, .036], [.9, 3.08, -.74, .034]], 7, "#8A5A3C", u);
-      q.grain = .25;
-      q.boule(1.0, 2.86, -.82, .4, .36, .34, c, { n: 11, m: 8 });
-      for (const m of [-1, 1]) q.tube([[.9, 3.14, -.76, .09, .5], [.9 + m * .2, 3.34, -.74, .1, .3], [.9 + m * .34, 3.34, -.74, .01, .3]], 7, nuance(c, .85));
-      for (const [dx, dy] of [[-.16, .08], [.14, -.06], [.02, -.2], [.2, .18], [-.2, -.16]]) q.boule(1.0 + dx, 2.86 + dy, -.5, .055, .055, .03, "#FFF4E4", { n: 7, m: 4 });
+      /* gros bâton posé sur l'épaule, le balluchon pend derrière, bien à côté de la tête */
+      q.tube([[-.34, 1.72, .36, .055], [.18, 2.46, .18, .058], [.62, 2.72, -.24, .056], [1.1, 2.86, -.62, .052]], 7, "#8A5A3C", u);
+      q.grain = .2;
+      q.tour([[2.82, .08, .08, -.62, 1.08], [2.66, .22, .2, -.62, 1.1], [2.42, .42, .36, -.62, 1.12], [2.18, .4, .34, -.62, 1.12], [2.02, .22, .2, -.62, 1.1]], 9, (i, j) => j % 2 ? c : nuance(c, .88), { bouts: [1, 1] });
+      for (const m of [-1, 1]) q.tube([[1.08, 2.86, -.62, .09, .5], [1.08 + m * .2, 3.1, -.6, .12, .3], [1.08 + m * .36, 3.06, -.6, .012, .3]], 6, nuance(c, .82));
+      for (const [dx, dy] of [[-.18, .06], [.16, -.06], [0, -.2], [.2, .18]]) q.boule(1.1 + dx, 2.36 + dy, -.27, .06, .06, .03, "#FFF4E4", { n: 7, m: 4 });
     } else if (cfg.back === "queue_renard") {
-      q.tube([[0, 1.9, -.2, .09], [.2, 1.7, -.55, .24], [.45, 1.85, -.75, .27], [.56, 2.2, -.74, .2]], 9, cfg.hatMain);
-      q.tube([[.56, 2.18, -.74, .2], [.6, 2.5, -.66, .01]], 9, cfg.hatAcc);
+      /* fuseau en S, très gros au milieu, qui sort sur le côté, bout blanc */
+      const c = cfg.hatMain;
+      q.tube([[0, 1.84, -.22, .09], [.32, 1.5, -.48, .19], [.68, 1.44, -.58, .29], [.98, 1.7, -.58, .3], [1.08, 2.04, -.56, .22]], 8, c);
+      q.tube([[1.075, 2.01, -.562, .228], [1.04, 2.34, -.54, .14], [.9, 2.56, -.52, .01]], 8, cfg.hatAcc);
     }
   }
 
