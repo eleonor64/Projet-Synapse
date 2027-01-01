@@ -161,7 +161,7 @@ window.ChibiAnimaux = (() => {
         .forEach(([y0, a, b, y1, x, z], i) => q.tour([[y0, a + .03, b + .03], [y1, x + .03, z + .03]], 16, i % 2 ? "#F6F1EA" : h, { bouts: [0, 0] }));
       if (c.tenue === "salopette") {
         manteau(1.12, .64, h);
-        q.boite(0, 1.3, .55, .52, .36, .06, h, { uni: 1 }).boite(0, 1.26, .59, .22, .15, .03, nuance(h, .82), { uni: 1 });
+        q.boite(0, 1.3, .57, .52, .36, .06, h, { uni: 1 }).boite(0, 1.26, .615, .22, .15, .03, nuance(h, .82), { uni: 1 });
         for (const s of [-1, 1]) { q.tube([[s * .22, 1.44, .56, .05], [s * .3, 1.64, .34, .05], [s * .3, 1.68, -.12, .05], [s * .24, 1.12, -.56, .05]], 5, h); q.boule(s * .22, 1.44, .6, .055, .055, .03, m, { n: 7, m: 4 }); }
       }
       if (c.tenue === "robe") {
@@ -171,16 +171,18 @@ window.ChibiAnimaux = (() => {
       }
       if (c.accessoire === "echarpe") {
         q.tour([[1.86, .44, .4], [1.72, .56, .5], [1.6, .5, .44]], 14, m, { bouts: [0, 0] });
-        q.tube([[.22, 1.64, .46, .13, .4], [.36, 1.3, .64, .14, .35], [.4, 1.02, .66, .13, .3]], 6, nuance(m, .9));
+        const Z = c.tenue === "robe" ? [.56, .72, .86] : c.tenue === "salopette" ? [.54, .72, .7] : [.54, .69, .68];
+        q.tube([[.22, 1.66, Z[0], .13, .35], [.36, 1.34, Z[1], .14, .3], [.4, 1.06, Z[2], .13, .25]], 6, nuance(m, .9));
       }
-      if (c.accessoire === "noeud") { for (const s of [-1, 1]) q.plaque([[0, 1.62, .56], [s * .36, 1.78, .52], [s * .38, 1.46, .54]], m); q.boule(0, 1.62, .57, .09, .09, .06, nuance(m, .85), { n: 7, m: 4 }); }
+      if (c.accessoire === "noeud") { for (const s of [-1, 1]) q.plaque([[0, 1.46, .61], [s * .34, 1.57, .6], [s * .36, 1.32, .64]], m); q.boule(0, 1.46, .63, .09, .09, .06, nuance(m, .85), { n: 7, m: 4 }); }
     });
     /* les bras : un boudin et une patte ronde, la manche suit la tenue */
     const manche = c.tenue === "pull" || c.tenue === "raye" ? h : c.tenue === "robe" ? "#F6F1EA" : col;
     for (const [os, s] of [[BRAS_G, -1], [BRAS_D, 1]]) S.surOs(os, q => {
-      q.tube([[s * .48, 1.5, 0, .18], [s * .78, 1.24, .06, .17], [s * .96, 1.02, .1, .16]], 10, manche);
-      if (c.tenue === "raye") q.tour([[1.15, .185, .185, .08, s * .85], [1.06, .185, .185, .09, s * .9]], 10, "#F6F1EA", { bouts: [0, 0] });
-      q.boule(s * 1.02, .94, .11, .2, .2, .2, col, { n: 10, m: 6 });
+      const e = c.tenue === "robe" ? .14 : 0;
+      q.tube([[s * .48, 1.5, 0, .18], [s * (.8 + e * .6), 1.26, .06, .17], [s * (.96 + e), 1.03, .1, .16]], 10, manche);
+      if (c.tenue === "raye") q.tour([[1.16, .19, .19, .08, s * (.85 + e)], [1.07, .19, .19, .09, s * (.9 + e)]], 10, "#F6F1EA", { bouts: [0, 0] });
+      q.boule(s * (1.02 + e), .94, .11, .2, .2, .2, col, { n: 10, m: 6 });
       if (s > 0) objet(q, c);
     });
     S.surOs(QUEUE, q => {
@@ -196,10 +198,14 @@ window.ChibiAnimaux = (() => {
 
   /* ── les objets tenus dans la patte droite ── */
   function objet(q, c) {
-    const x = 1.08, y = .98, z = .24;
+    const robe = c.tenue === "robe", x = robe ? 1.22 : 1.08, y = .98, z = .24;
+    /* E : demi-largeur de tout ce qui dépasse de la tête à hauteur des joues */
+    const E = FORMES[c.espece][0] + (c.espece === "axolotl" ? .45 : c.espece === "renard" ? .42 : .12) + (c.capuche ? .1 : 0);
     if (c.objet === "feuille") {
-      q.tube([[x, y - .5, z, .045], [x + .06, y + 1.4, z - .05, .04], [x - .2, y + 2.9, z - .1, .035], [.5, y + 3.5, z - .16, .03]], 6, "#6E9A4A");
-      const n = 12, centre = [.1, y + 3.74, -.1], bord = i => { const a = i / n * TAU, k = i === 3 ? 1.3 : 1; return [centre[0] + Math.cos(a) * 1.15 * k, centre[1] - .2 - Math.abs(Math.sin(a)) * .12 + Math.cos(a) * .1, centre[2] + Math.sin(a) * .82 * k]; };
+      /* la feuille passe au-dessus des oreilles les plus longues */
+      const haut = c.espece === "lapin" ? 5.5 : 4.8;
+      q.tube([[x, y - .5, z, .045], [x + .12, y + .5, z + .25, .042], [E + .22, HY, .6, .04], [E + .14, haut - 1.2, .45, .036], [E * .6, haut - .4, .1, .032], [.15, haut - .2, -.1, .03]], 6, "#6E9A4A");
+      const n = 12, centre = [.1, haut, -.1], bord = i => { const a = i / n * TAU, k = i === 3 ? 1.3 : 1; return [centre[0] + Math.cos(a) * 1.15 * k, centre[1] - .2 - Math.abs(Math.sin(a)) * .12 + Math.cos(a) * .1, centre[2] + Math.sin(a) * .82 * k]; };
       for (let i = 0; i < n; i++) { q.tri(centre, bord(i), bord(i + 1), i % 2 ? "#8CBC5C" : "#82B254"); q.tri(centre.map((v, k) => v - (k === 1 ? .05 : 0)), bord(i + 1), bord(i), "#6E9A4A"); }
     }
     if (c.objet === "tasse") {
@@ -208,14 +214,15 @@ window.ChibiAnimaux = (() => {
       q.tube([[x + .17, y + .27, z + .12, .035], [x + .32, y + .18, z + .12, .035], [x + .16, y + .07, z + .12, .035]], 5, c.motif);
     }
     if (c.objet === "fleur") {
-      q.tube([[x, y - .2, z, .035], [x + .06, y + .66, z + .04, .03]], 5, "#6E9A4A");
-      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; q.boule(x + .06 + Math.cos(a) * .19, y + .72 + Math.sin(a) * .19, z + .04, .13, .13, .06, c.motif === "#F4EEE4" ? "#F0A0B4" : c.motif, { n: 8, m: 4 }); }
-      q.boule(x + .06, y + .72, z + .11, .1, .1, .06, "#F8CC48", { n: 8, m: 4 });
+      q.tube([[x, y - .2, z, .035], [x + .22, y + .66, z + .1, .03]], 5, "#6E9A4A");
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; q.boule(x + .22 + Math.cos(a) * .19, y + .72 + Math.sin(a) * .19, z + .1, .13, .13, .06, c.motif === "#F4EEE4" ? "#F0A0B4" : c.motif, { n: 8, m: 4 }); }
+      q.boule(x + .22, y + .72, z + .17, .1, .1, .06, "#F8CC48", { n: 8, m: 4 });
     }
     if (c.objet === "ballon") {
-      q.tube([[x, y, z, .014], [x + .5, y + 1.1, z - .2, .014], [x + .72, y + 2.3, z - .3, .014]], 4, "#8A7A80");
-      q.boule(x + .74, y + 2.92, z - .32, .52, .62, .52, c.motif, { n: 14, m: 9, o: { lisse: 1 } });
-      q.tour([[y + 2.34, .05, .05, z - .3, x + .72], [y + 2.22, .12, .12, z - .3, x + .72]], 8, nuance(c.motif, .85));
+      const bx = Math.max(1.85, E + .3), by = 4.6;
+      q.tube([[x, y, z, .014], [Math.max(x + .45, E), y + .7, .6, .014], [Math.max(x + .7, E + .18), y + 2.0, .45, .014], [bx, by - .68, 0, .014]], 4, "#8A7A80");
+      q.boule(bx, by, 0, .5, .6, .5, c.motif, { n: 14, m: 9, o: { lisse: 1 } });
+      q.tour([[by - .58, .05, .05, 0, bx], [by - .7, .11, .11, 0, bx]], 8, nuance(c.motif, .85));
     }
   }
 
@@ -235,14 +242,15 @@ window.ChibiAnimaux = (() => {
         q.boule(0, p[1] - .11, p[2], .2, .07, .17, nuance(c.second, .82), { n: 10, m: 4 });
       }
       if (c.accessoire === "fleurette") {
-        const p = [-F[0] * .6, HY + F[1] * .66, F[2] * .6 + (c.capuche ? .18 : .04)];
+        const p = devant(F, -F[0] * .56, F[1] * .6, c.capuche ? .24 : .1);
         for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; q.boule(p[0] + Math.cos(a) * .15, p[1] + Math.sin(a) * .15, p[2], .11, .11, .07, "#FBF3EE", { n: 7, m: 4 }); }
         q.boule(p[0], p[1], p[2] + .06, .09, .09, .06, "#F8CC48", { n: 7, m: 4 });
       }
       if (c.accessoire === "lunettes") {
-        const ox = c.espece === "grenouille" ? .68 : .52, oy = c.espece === "grenouille" ? -.02 : -.12, z = devant(F, ox, oy)[2] + .07;
-        for (const s of [-1, 1]) q.tube(Array.from({ length: 11 }, (_, i) => { const a = i / 10 * TAU; return [s * ox + Math.cos(a) * .29, HY + oy + Math.sin(a) * .25, z - s * Math.cos(a) * .09, .028]; }), 5, "#3A2E38");
-        q.tube([[-ox + .3, HY + oy + .04, z + .06, .025], [0, HY + oy + .1, z + .18, .025], [ox - .3, HY + oy + .04, z + .06, .025]], 5, "#3A2E38");
+        const ox = c.espece === "grenouille" ? .68 : .52, oy = c.espece === "grenouille" ? -.02 : -.12;
+        const pt = (x, y) => [x, HY + y, devant(F, x, y)[2] + .09];
+        for (const s of [-1, 1]) q.tube(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU; return [...pt(s * ox + Math.cos(a) * .29, oy + Math.sin(a) * .25), .028]; }), 5, "#3A2E38");
+        q.tube([-1, -.5, 0, .5, 1].map(k => [...pt(k * (ox - .29), oy + .1 - k * k * .06), .025]), 5, "#3A2E38");
       }
     });
     S.adoucir();
