@@ -19,3 +19,7 @@ Indice de l'utilisateur : les chapeaux partent d'une base bonnet (le béret est 
 - Étape 3 : 6 nouvelles tenues (Rainette, Fraisinette, Miel Bourdon, Petit Mousse, Citrouillon, Panda Brume).
   Relecture : Miel 91, Rainette 89, Panda 89, Citrouille 87, Fraise 83, Mousse 83 ; Fraise et Mousse
   retouchées ensuite (pépins sur la jupe, col en feuilles, col marin), non renotées. MISSION TERMINÉE.
+
+## Nouvel objectif (utilisateur) : 96/100 avec le juge strict de JUGE.md
+Les notes précédentes (85-87) sont jugées bien trop gentilles par l’utilisateur : vraie valeur 55-60.
+Outils : scratchpad juge/fit.js puis fit.py (angle calé sur la vidéo, superpositions).
