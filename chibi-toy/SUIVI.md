@@ -65,3 +65,4 @@ Beaucoup de vêtements différents (Blender autorisé : bpy installé dans scrat
 - Escargot et Cactus refusés par l’utilisateur : supprimés.
 - 4 tenues ajoutées : Chauve Minuit, Cerf Noisette, Licorne Dragée, Koala Brume (aussi studio et mix). Pas encore notées par le juge.
 - 5 tenues inspirées (sans copie) des références envoyées : Facteur Comète, Lanterne Prune, Skate Sorbet, Averse Corail, Herboriste Sauge. Nouvelles pièces réutilisables : manteau long, jupe à volants, pantalon large, bottes, bas rayés, manches ballon/cloche, cheveux raides, casquette, bob, grand nœud, sacoche ; toutes dans le studio et le mix. Les images de référence restent hors du dépôt (travail d’autres artistes).
+- 4 nouvelles chaussures (plateformes, bottines, babies, chaussons), 6 objets en main (ballon, parapluie, fleur, bâton étoilé, lanterne, peluche), 4 objets de dos (ombrelle, planche, filet, baluchon) ; distribués sur les tenues récentes, dans le studio et le mix.

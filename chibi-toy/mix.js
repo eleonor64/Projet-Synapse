@@ -70,6 +70,10 @@ globalThis.ChibiMix = (() => {
       if (jambe === "botte") cfg.botte = pieds.c[1];
       else if (jambe === "bas") { cfg.bas = chaussettes.c[1]; if (r() < .5) cfg.basRaye = F.creme.c[0]; }
     }
+    if (cfg.bottom !== "large" || r() < .5) { const ch = poids([["", 55], ["plateforme", 11], ["bottine", 12], ["babies", 12], ["chausson", 10]]); if (ch) cfg.chaussure = ch; }
+    if (r() < .25) cfg.objet = un(["ballon", "parapluie", "fleur", "baton", "lanterne", "peluche"]);
+    if (cfg.objet) { cfg.objetCol = (r() < .6 ? haut : ami).c[r() < .6 ? 0 : 2]; cfg.objetAcc = accent; }
+    if (cfg.back === "rien" && r() < .15) cfg.back = un(["sac", "sacoche", "parasol", "planche", "filet", "baluchon"]);
     if (top !== "hoodie" && r() < .3) cfg.manches = r() < .5 ? "ballon" : "cloche";
     if (top === "crop") cfg.sansManches = r() < .7;
     if (hat === "fraise") cfg.pepins = "#F8DE8A";

@@ -152,10 +152,10 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="moteur.js?v=132"></script>
-<script src="blender/chaussure.js?v=132"></script>
-<script src="pieces.js?v=132"></script>
-<script src="mix.js?v=6"></script>
+<script src="moteur.js?v=134"></script>
+<script src="blender/chaussure.js?v=134"></script>
+<script src="pieces.js?v=134"></script>
+<script src="mix.js?v=7"></script>
 <script>
 (() => {
   const { PRESETS, OPTIONS, randomConfig } = ChibiPieces;
@@ -253,13 +253,13 @@
     });
     controls.appendChild(sPre);
 
-    const labels = { hat: "Chapeau chunky", hair: "Coiffure", expr: "Visage 2D", top: "Haut", bottom: "Bas", hands: "Mains / Moufles", back: "Accessoire dos", pose: "Pose" };
+    const labels = { hat: "Chapeau chunky", hair: "Coiffure", expr: "Visage 2D", top: "Haut", bottom: "Bas", hands: "Mains / Moufles", back: "Accessoire dos", chaussure: "Chaussures", objet: "Objet en main", pose: "Pose" };
     Object.entries(OPTIONS).forEach(([key, list]) => {
       const s = document.createElement("div"); s.className = "sec";
       s.innerHTML = `<h2>${labels[key]}</h2><div class='chips'></div>`;
       list.forEach(([val, lbl]) => {
         const b = document.createElement("button");
-        b.className = "chip" + (cur[key] === val ? " on" : "");
+        b.className = "chip" + ((cur[key] || "") === val ? " on" : "");
         b.textContent = lbl;
         b.onclick = () => { cur = { ...cur, nom: "Perso", [key]: val }; studioApp.setConfig(cur); renderControls(); };
         s.querySelector(".chips").appendChild(b);
