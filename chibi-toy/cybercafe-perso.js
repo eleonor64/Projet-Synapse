@@ -57,7 +57,7 @@ window.ChibiRoles = (() => {
     }));
     if (R.poste !== undefined && window.ChibiCafe) {
       /* le poste complet, devant la figurine : la chaise est sous elle */
-      const q = ChibiCafe.batir(["poste_debutant", "poste_gamer", "poste_pro"][R.poste]), P = q.S;
+      const q = ChibiCafe.batir(["poste_debutant", "poste_gamer", "poste_pro"][R.poste], { plat: true }), P = q.S;
       const ou = M.chaine(M.t(0, 0, 1.0), M.ry(PI)), S = new Sculpteur();
       for (let i = 0; i < P.os.length; i++) {
         const m = M.mul(ou, q.parties[P.os[i]].place ? M.mul(q.parties[P.os[i]].base, M.id()) : q.parties[P.os[i]].base);

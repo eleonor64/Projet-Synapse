@@ -122,8 +122,21 @@ window.ChibiCafe = (() => {
     q.bloc(0, .53, .02, .6, .07, .66, C.creme, .03);
   };
 
-  /* un écran : cadre, dalle qui brille, et dessus un petit paysage de jeu */
-  const dalle = (q, l, h, z = 0, jeu = 0) => {
+  const n_ = nom => Math.max(0, ECRANS.indexOf(nom)) % 4;
+  /* Les images affichées sur les moniteurs (dessinées dans ui/ecrans_pc.py, rangées dans cybercafe-ecrans.js),
+     en mosaïque 4 × 4. Une image remplit la dalle en gardant ses proportions, quitte à être rognée. */
+  const ECRANS = ["bureau", "gerance", "colibri", "banque", "ludotheque", "courrier", "session", "minage", "jeu_nuages", "jeu_course", "jeu_duel", "jeu_batisseurs", "oups"];
+  const cadre = (l, h, f = 16 / 9) => { const k = l / h / f, du = k < 1 ? k : 1, dv = k > 1 ? 1 / k : 1; return [(1 - du) / 2, (1 - dv) / 2, du, dv]; };
+  const dalle = (q, l, h, z = 0, nom = "bureau", part = [0, 1]) => {
+    if (!q.plat) {
+      const n = ECRANS.indexOf(nom), [u0, v0, du, dv] = cadre(l / (part[1] - part[0]), h), S = q.S;
+      const uv = (u, v) => [2 + (n % 4 + Math.min(.998, Math.max(.002, u))) / 4, (Math.floor(n / 4) + Math.min(.997, Math.max(.003, v))) / 4];
+      const P = [[-l / 2, 0, z + .012], [l / 2, 0, z + .012], [l / 2, h, z + .012], [-l / 2, h, z + .012]], T = [uv(u0 + du * part[0], v0 + dv), uv(u0 + du * part[1], v0 + dv), uv(u0 + du * part[1], v0), uv(u0 + du * part[0], v0)];
+      q.bloc(0, 0, z, l, h, .02, C.ecran, .004);
+      q.lueur(() => { for (const ids of [[0, 1, 2], [0, 2, 3]]) { const i = S.uv.length; S.tri(P[ids[0]], P[ids[1]], P[ids[2]], C.azur, { uni: 1 }); ids.forEach((k, j) => { S.uv[i + j * 2] = T[k][0]; S.uv[i + j * 2 + 1] = T[k][1]; }); } });
+      return;
+    }
+    const jeu = n_(nom);
     const ciel = [C.azur, C.lilas, "#F6DCD0", C.menthe][jeu % 4], pres = [C.vert, C.violet, C.rose, C.sarcelle][jeu % 4], loin = [C.menthe, C.lilas, C.corail, C.vert][jeu % 4];
     const colline = (cx, r, hh, zz, col) => { for (let i = 0; i < 12; i++) { const a = PI - i / 12 * PI, b = PI - (i + 1) / 12 * PI; q.tri([cx, .01, zz], [cx + Math.cos(b) * r, .01 + Math.sin(b) * hh, zz], [cx + Math.cos(a) * r, .01 + Math.sin(a) * hh, zz], col); } };
     q.lueur(() => {
@@ -134,14 +147,14 @@ window.ChibiCafe = (() => {
       coeur(q, -l * .42, h * .9, z + .018, h * .045, C.fluo);
     });
   };
-  const ecranCRT = q => { q.bloc(0, 0, 0, .55, .07, .45, C.creme); q.cyl(0, .06, 0, .1, .08, C.creme); q.bloc(0, .13, 0, .9, .74, .5, C.creme, .08); q.bloc(0, .17, -.3, .6, .56, .3, C.creme, .12); q.a(0, .2, .24, () => { q.bloc(0, 0, 0, .74, .58, .03, C.gris); q.a(0, .04, .02, () => dalle(q, .66, .5, 0, 3)); }); q.lueur(() => q.boule(.34, .16, .255, .022, C.vert)); };
-  const ecranPlat = (q, jeu = 0) => { q.bloc(0, 0, 0, .5, .055, .34, C.blanc); q.tube([[0, .03, -.04], [0, .34, -.08]], .055, C.blanc, 12); q.bloc(0, .21, -.02, 1.22, .77, .08, C.blanc, .035); q.a(0, .265, .03, () => dalle(q, 1.12, .64, 0, jeu)); };
-  const ecranCourbe = (q, jeu = 1) => {
+  const ecranCRT = (q, jeu = "session") => { q.bloc(0, 0, 0, .55, .07, .45, C.creme); q.cyl(0, .06, 0, .1, .08, C.creme); q.bloc(0, .13, 0, .9, .74, .5, C.creme, .08); q.bloc(0, .17, -.3, .6, .56, .3, C.creme, .12); q.a(0, .2, .24, () => { q.bloc(0, 0, 0, .74, .58, .03, C.gris); q.a(0, .04, .02, () => dalle(q, .66, .5, 0, jeu)); }); q.lueur(() => q.boule(.34, .16, .255, .022, C.vert)); };
+  const ecranPlat = (q, jeu = "bureau") => { q.bloc(0, 0, 0, .5, .055, .34, C.blanc); q.tube([[0, .03, -.04], [0, .34, -.08]], .055, C.blanc, 12); q.bloc(0, .21, -.02, 1.22, .77, .08, C.blanc, .035); q.a(0, .265, .03, () => dalle(q, 1.12, .64, 0, jeu)); };
+  const ecranCourbe = (q, jeu = "jeu_course") => {
     q.bloc(0, 0, 0, .7, .055, .4, C.blanc); q.tube([[0, .03, -.06], [0, .4, -.14]], .065, C.blanc, 12);
     const n = 5, R = 2.2;
-    for (let i = 0; i < n; i++) { const a = (i - 2) * .152; q.a(Math.sin(a) * R, .22, -.1 + (1 - Math.cos(a)) * R, () => { q.bloc(0, 0, 0, .35, .8, .065, C.blanc, .012); q.a(0, .05, .038, () => q.lueur(() => { q.bloc(0, 0, 0, .345, .7, .012, C.lilas, 0); q.bloc(0, 0, .01, .345, .2 + .1 * Math.sin(i * 1.4 + jeu), .008, C.fluo, 0); q.bloc(0, 0, .016, .345, .09 + .05 * Math.cos(i * 2.1), .008, C.violet, 0); if (i === 2) q.disque(0, .47, .012, .11, .01, C.jaune, 18); if (i === 1 || i === 3) coeur(q, 0, .56, .012, .04, C.blanc); })); }, { ry: -a }); }
+    for (let i = 0; i < n; i++) { const a = (i - 2) * .152; q.a(Math.sin(a) * R, .22, -.1 + (1 - Math.cos(a)) * R, () => { q.bloc(0, 0, 0, .35, .8, .065, C.blanc, .012); q.a(0, .05, .038, () => dalle(q, .345, .7, .008, jeu, [i / n, (i + 1) / n])); }, { ry: -a }); }
   };
-  const ecranTriple = q => { q.a(0, 0, 0, () => ecranPlat(q, 0)); for (const s of [-1, 1]) q.a(s * 1.16, 0, .16, () => ecranPlat(q, 2), { ry: -s * .45 }); };
+  const ecranTriple = q => { q.a(0, 0, 0, () => ecranPlat(q, "jeu_course")); for (const s of [-1, 1]) q.a(s * 1.16, 0, .16, () => ecranPlat(q, s < 0 ? "gerance" : "ludotheque"), { ry: -s * .45 }); };
 
   const ventilo = (q, x, y, z, r, col, nom, d = 1) => q.partie(nom, () => { q.disque(0, 0, 0, r * .25, .03, C.blanc, 10); for (let i = 0; i < 5; i++) q.a(0, 0, 0, () => q.lueur(() => q.tri([0, 0, .008], [r * .92, r * .12, .008], [r * .7, r * .6, .008], col)), { rz: i / 5 * TAU }); }, { d, place: t => ({ x, y, z, rz: -t / d * TAU * 2 }) });
   const tourBase = q => { q.bloc(0, 0, 0, .46, 1.0, .9, C.creme); q.bloc(0, .72, .455, .36, .07, .02, C.gris); q.bloc(0, .6, .455, .36, .07, .02, C.gris); q.lueur(() => q.disque(0, .46, .455, .035, .02, C.vert, 8)); for (let i = 0; i < 4; i++) q.bloc(0, .12 + i * .06, .455, .3, .02, .015, C.ardoise, 0); };
@@ -168,7 +181,7 @@ window.ChibiCafe = (() => {
     q.a(0, 0, .55, () => q.partie("tapis", () => tapisRond(q, 1.35, [C.menthe, C.rose, C.lilas][niv])));
     q.partie("bureau", () => bureau(q));
     q.a(0, 0, 1.0, () => q.partie("chaise", () => chaise(q)), { ry: PI });
-    q.a(-.08, HAUT, -.22, () => q.partie("ecran", () => ecran(q)));
+    q.a(-.08, HAUT, -.22, () => q.partie("ecran", () => ecran(q, ["session", "jeu_nuages", "jeu_course"][niv])));
     q.a(.84, niv ? HAUT : 0, niv ? -.08 : -.05, () => q.partie("tour", () => tour(q)), { s: niv ? .82 : 1 });
     q.a(-.15, HAUT, .3, () => q.partie("clavier", () => clavier(q, rgb)));
     q.a(.5, HAUT, .3, () => { q.partie("tapis_souris", () => tapis(q)); q.a(0, .02, 0, () => q.partie("souris", () => souris(q, rgb))); });
@@ -184,6 +197,7 @@ window.ChibiCafe = (() => {
     ["bureau_simple", "Bureau simple", bureauSimple], ["bureau_gamer", "Bureau gamer", bureauGamer], ["bureau_angle", "Bureau d'angle", bureauAngle], ["comptoir", "Comptoir d'accueil", comptoir],
     ["chaise_plastique", "Chaise en plastique", chaisePlastique], ["chaise_bureau", "Chaise de bureau", chaiseBureau], ["chaise_gamer", "Chaise gamer", chaiseGamer],
     ["ecran_cathodique", "Vieux moniteur", ecranCRT], ["ecran_plat", "Écran plat", ecranPlat], ["ecran_incurve", "Écran incurvé", ecranCourbe], ["ecran_triple", "Triple écran", ecranTriple],
+    ...["Bureau", "Gérance", "Boutique Colibri", "Banque", "Ludothèque", "Courrier", "Poste client", "Minage caché", "Royaume des Nuages", "Podium Turbo", "Duel de coussins", "Bâtisseurs", "Panne"].map((t, i) => ["moniteur_" + ECRANS[i], "Écran « " + t + " »", q => ecranPlat(q, ECRANS[i])]),
     ["tour_basique", "Tour basique", tourBase], ["tour_gamer", "Tour gamer", tourGamer], ["tour_rgb", "Tour à ventilateurs", tourRGB],
     ["clavier", "Clavier", q => clavier(q, false)], ["clavier_rgb", "Clavier lumineux", q => clavier(q, true)], ["souris", "Souris", q => souris(q, false)], ["souris_gamer", "Souris gamer", q => souris(q, true)],
     ["casque", "Casque-micro", casque], ["tapis_souris", "Tapis de souris", tapis], ["enceintes", "Enceintes", enceintes], ["webcam", "Webcam", webcam], ["multiprise", "Multiprise", multiprise],
@@ -198,7 +212,7 @@ window.ChibiCafe = (() => {
     const rabat = (nom, x, z, ax, long, larg) => q.partie(nom, () => q.bloc(ax === "x" ? long / 2 : 0, 0, ax === "x" ? 0 : long / 2, ax === "x" ? long : larg, .035, ax === "x" ? larg : long, C.cartonc, .006),
       { d, place: t => { const o = cles([[0, { v: 0 }], [.5, { v: 0 }], [1.5, { v: 2.3 }], [3.4, { v: 2.3 }], [4, { v: 0 }]])(t).v; return ax === "x" ? { x, y: h, z, ry: x > 0 ? PI : 0, rz: o } : { x, y: h + .037, z, ry: z > 0 ? PI : 0, rx: -o }; } });
     rabat("rabat_gauche", -l / 2, 0, "x", l / 2, p); rabat("rabat_droit", l / 2, 0, "x", l / 2, p); rabat("rabat_avant", 0, p / 2, "z", p / 2, l); rabat("rabat_arriere", 0, -p / 2, "z", p / 2, l);
-    q.partie("contenu", () => q.a(0, 0, 0, () => ecranPlat(q, 2), { s: .7 }), { d, place: cles([[0, { y: .05 }], [1.3, { y: .05 }], [2.2, { y: 1.05, ry: 0 }], [3, { y: 1.05, ry: .8 }], [3.6, { y: .05, ry: 0 }], [4, { y: .05 }]]) });
+    q.partie("contenu", () => q.a(0, 0, 0, () => ecranPlat(q, "bureau"), { s: .7 }), { d, place: cles([[0, { y: .05 }], [1.3, { y: .05 }], [2.2, { y: 1.05, ry: 0 }], [3, { y: 1.05, ry: .8 }], [3.6, { y: .05, ry: 0 }], [4, { y: .05 }]]) });
   };
   const pileColis = q => { q.a(-.45, 0, 0, () => colis(q, 1.0, .7, .9)); q.a(.6, 0, .1, () => colis(q, .85, .55, .75), { ry: -.25 }); q.a(-.38, .7, .03, () => colis(q, .72, .5, .65), { ry: .3 }); q.a(.62, .55, .1, () => colis(q, .45, .35, .4), { ry: .5 }); };
   const diable = q => { for (const s of [-1, 1]) { q.tube([[s * .32, .12, 0], [s * .32, 1.75, -.35], [s * .2, 1.95, -.48]], .045, C.corail); q.a(s * .42, .18, -.06, () => q.cyl(0, -.06, 0, .18, .12, C.nuit), { rz: PI / 2 }); } for (const h of [.6, 1.2, 1.72]) q.tube([[-.32, h, -h * .2 + .02], [.32, h, -h * .2 + .02]], .03, C.metal); q.bloc(0, .04, .24, .75, .06, .45, C.metal); };
@@ -239,7 +253,7 @@ window.ChibiCafe = (() => {
   /* ── 3. gestion ── */
   const pcGestion = q => {
     q.partie("comptoir", () => comptoir(q));
-    q.a(-.45, 1.29, -.1, () => q.partie("ecran", () => { q.bloc(0, 0, 0, .5, .05, .3, C.ardoise); q.tube([[0, .03, 0], [0, .25, -.04]], .04, C.ardoise); q.bloc(0, .18, 0, 1.0, .65, .07, C.nuit); q.lueur(() => { q.bloc(0, .22, .04, .92, .57, .012, C.blanc, 0); q.bloc(0, .69, .05, .92, .1, .008, C.sarcelle, 0); for (let i = 0; i < 6; i++) q.bloc(-.3 + i * .12, .27, .05, .08, .08 + i * .05 + (i % 2) * .05, .008, i > 3 ? C.vert : C.azur, 0); }); }), { ry: PI - .25 });
+    q.a(-.45, 1.29, -.1, () => q.partie("ecran", () => { q.bloc(0, 0, 0, .5, .05, .3, C.ardoise); q.tube([[0, .03, 0], [0, .25, -.04]], .04, C.ardoise); q.bloc(0, .18, 0, 1.0, .65, .07, C.nuit); q.a(0, .22, .036, () => dalle(q, .93, .57, 0, "gerance")); }), { ry: PI - .25 });
     q.a(-.4, 1.29, .28, () => q.partie("clavier", () => clavier(q, false)), { ry: PI, s: .8 });
     q.a(.65, 1.29, .05, () => q.partie("caisse", () => caisse(q)), { ry: PI, s: .85 });
   };
@@ -274,7 +288,7 @@ window.ChibiCafe = (() => {
   const eclairs = (q, x, y, z, d = 1.2) => q.partie("etincelles", () => { for (let i = 0; i < 6; i++) q.a(0, 0, 0, () => q.lueur(() => q.tri([0, .05, 0], [.03, .22, 0], [-.04, .12, 0], C.jaune)), { rz: i / 6 * TAU + .3 }); }, { d, place: t => ({ x, y, z, rz: Math.floor(t * 10) * 1.3, s: Math.floor(t * 10) % 3 ? .001 : 1 }) });
   const fele = (q, x, y, z, k = 1) => { for (const pts of [[[0, 0], [.2, .17], [.45, .22]], [[0, 0], [-.22, .1], [-.32, .28]], [[0, 0], [.08, -.2], [.3, -.27]], [[0, 0], [-.2, -.14], [-.44, -.16]]]) q.tube(pts.map(([u, v]) => [x + u * k, y + v * k, z]), .009, C.blanc, 4); };
   const pcPanne = q => { q.partie("tour", () => tourBase(q)); eclairs(q, .24, .7, .48); fumee(q, 0, 1.05, -.1); q.a(.04, .5, .48, () => q.bloc(0, 0, 0, .3, .06, .02, C.nuit, 0), { rz: .35 }); };
-  const ecranCasse = q => { ecranPlat(q, 0); q.bloc(0, .27, .045, 1.1, .62, .008, C.ecran, 0); fele(q, .12, .58, .06); eclairs(q, .14, .6, .09); };
+  const ecranCasse = q => { ecranPlat(q, "jeu_nuages"); q.bloc(0, .27, .045, 1.1, .62, .008, C.ecran, 0); fele(q, .12, .58, .06); eclairs(q, .14, .6, .09); };
   const clavierCasse = q => { q.a(-.24, 0, .02, () => q.bloc(0, 0, 0, .46, .06, .36, C.creme), { ry: .16 }); q.a(.27, 0, -.02, () => q.bloc(0, 0, 0, .44, .06, .36, C.creme), { ry: -.22 }); for (let i = 0; i < 16; i++) q.a((q.r() - .5) * 1.25, .06 * (q.r() < .5 ? 0 : 1), (q.r() - .5) * .75, () => q.bloc(0, 0, 0, .062, .035, .056, C.blanc, .01), { ry: q.r() * 3, rz: (q.r() - .5) * .5 }); };
   const etoile = (q, x, y, z, r, col) => { for (let i = 0; i < 10; i++) { const a = PI / 2 + i / 10 * TAU, b = a + TAU / 10, ra = i % 2 ? r * .5 : r, rb = i % 2 ? r : r * .5; q.tri([x, y, z + r * .3], [x + Math.cos(a) * ra, y + Math.sin(a) * ra, z], [x + Math.cos(b) * rb, y + Math.sin(b) * rb, z], col).tri([x, y, z - r * .3], [x + Math.cos(b) * rb, y + Math.sin(b) * rb, z], [x + Math.cos(a) * ra, y + Math.sin(a) * ra, z], col); } };
   const avis = q => { for (let i = 0; i < 5; i++) q.partie("etoile_" + (i + 1), () => q.lueur(() => etoile(q, 0, 0, 0, .25, i < 4 ? C.jaune : C.gris)), { d: 3, place: t => ({ x: (i - 2) * .56, y: .5 + Math.sin(i / 4 * PI) * .18 + Math.max(0, Math.sin((t * 2 - i * .25) / 3 * TAU)) * .12, ry: Math.sin(t / 3 * TAU + i) * .3 }) }); };
@@ -291,9 +305,27 @@ window.ChibiCafe = (() => {
   const radiateur = q => { for (let i = 0; i < 8; i++) q.bloc(-.7 + i * .2, .14, 0, .14, .85, .22, C.blanc, .06); for (const y of [.24, .86]) q.tube([[-.8, y, 0], [.8, y, 0]], .05, C.gris); for (const s of [-1, 1]) q.bloc(s * .68, 0, 0, .12, .16, .32, C.gris); q.boule(.85, .86, 0, .08, C.corail); };
   const chauffage = q => { q.bloc(0, 0, 0, .9, .12, .4, C.ardoise); q.bloc(0, .1, 0, .78, 1.0, .26, C.creme, .1); q.bloc(0, .22, .135, .6, .65, .02, C.nuit); q.lueur(() => { for (let i = 0; i < 3; i++) q.bloc(0, .3 + i * .2, .15, .5, .06, .02, C.orange, .008); }); q.cyl(.2, 1.08, 0, .06, .08, C.corail, 8); };
   const ventilateur = q => { q.cyl(0, 0, 0, .42, .1, C.ardoise); q.cyl(0, .08, 0, .05, 1.6, C.metal, 8); q.partie("tete", () => { q.disque(0, 0, -.1, .17, .22, C.ardoise); q.anneau(0, 0, .1, .6, .025, C.metal, 20); q.anneau(0, 0, .1, .35, .015, C.metal, 16); for (let i = 0; i < 8; i++) q.tube([[0, 0, .14], [Math.cos(i / 8 * TAU) * .6, Math.sin(i / 8 * TAU) * .6, .1]], .012, C.metal, 4); q.a(0, 0, .05, () => { for (let i = 0; i < 4; i++) q.a(0, 0, 0, () => { q.tri([0, 0, 0], [.5, .05, .03], [.34, .36, -.02], C.azur); q.tri([0, 0, -.005], [.34, .36, -.025], [.5, .05, .025], C.azur); }, { rz: i / 4 * TAU }); }); }, { d: 4, place: t => ({ x: 0, y: 1.8, z: 0, ry: Math.sin(t / 4 * TAU) * .7, rz: 0 }) }); };
-  const manette = (q, col = C.lilas) => { q.bloc(0, .06, 0, .5, .11, .24, col, .05); for (const s of [-1, 1]) q.a(s * .22, .09, .08, () => q.bloc(0, -.05, .04, .13, .1, .26, col, .05), { ry: s * .35 }); q.cyl(-.12, .17, -.02, .045, .03, C.nuit, 8); q.cyl(.07, .17, .04, .045, .03, C.nuit, 8); for (const [x, z, c] of [[.15, -.06, C.corail], [.2, -.01, C.bleu], [.1, -.01, C.vert], [.15, .04, C.jaune]]) q.cyl(x, .17, z, .022, .02, c, 6); };
+  /* la manette : une silhouette à deux poignées, épaisse et bombée, les boutons posés dessus */
+  const manette = (q, col = C.lilas) => {
+    const demi = [[0, -.17], [.13, -.185], [.26, -.19], [.35, -.16], [.41, -.08], [.45, .05], [.47, .18], [.44, .27], [.37, .29], [.30, .24], [.23, .13], [.13, .09], [0, .09]];
+    const contour = [...demi, ...demi.slice(1, -1).reverse().map(([x, z]) => [-x, z])];
+    const anneau = (k, y) => contour.map(([x, z]) => [x * k, y, .02 + (z - .02) * k]).reverse();
+    q.S.peau([anneau(.8, 0), anneau(.95, .018), anneau(1, .055), anneau(1, .105), anneau(.96, .14), anneau(.87, .162)], col, { o: { uni: 1 } });
+    /* la façade, un ton clair, et les gâchettes derrière */
+    q.bloc(0, .15, -.055, .46, .022, .19, C.blanc, .01);
+    for (const s of [-1, 1]) { q.tube([[s * .17, .11, -.175], [s * .25, .12, -.2], [s * .34, .11, -.165]], .034, C.blanc, 8); q.disque(s * .425, .025, .22, .028, .01, col); }
+    /* la croix à gauche, les quatre boutons de couleur à droite */
+    q.cyl(-.27, .155, -.045, .085, .016, C.blanc, 18); q.bloc(-.27, .168, -.045, .13, .022, .044, C.nuit, .008); q.bloc(-.27, .169, -.045, .044, .022, .13, C.nuit, .008);
+    q.cyl(.27, .155, -.045, .085, .016, C.blanc, 18);
+    for (const [dx, dz, c] of [[0, -.048, C.jaune], [.048, 0, C.corail], [0, .048, C.vert], [-.048, 0, C.bleu]]) { q.cyl(.27 + dx, .17, -.045 + dz, .024, .014, c, 12); q.boule(.27 + dx, .184, -.045 + dz, .02, c); }
+    /* les deux sticks : un col, puis un chapeau bombé */
+    for (const s of [-1, 1]) { q.cyl(s * .11, .155, .035, .062, .014, C.ardoise, 16); q.cyl(s * .11, .165, .035, .026, .035, C.nuit, 10); q.cyl(s * .11, .196, .035, .048, .018, C.nuit, 16); q.cyl(s * .11, .213, .035, .03, .006, C.ardoise, 12); }
+    for (const s of [-1, 1]) q.bloc(s * .045, .17, -.105, .045, .012, .022, C.ardoise, .005);
+    q.a(0, .176, -.055, () => coeur(q, 0, 0, 0, .03, C.fluo), { rx: -PI / 2 });
+    q.lueur(() => q.bloc(0, .12, -.187, .16, .022, .012, C.cyan, .004));
+  };
   const console_ = q => { q.bloc(0, 0, 0, .95, .22, .65, C.blanc); q.bloc(0, .215, 0, .6, .03, .65, C.nuit); q.lueur(() => q.bloc(0, .09, .33, .5, .025, .012, C.cyan, 0)); q.cyl(.3, .22, .15, .06, .02, C.gris, 10); };
-  const tele = (q, jeu = 2) => { q.bloc(0, 0, 0, 2.4, .55, .65, C.boisf); for (let i = 0; i < 3; i++) q.bloc(-.75 + i * .75, .1, .33, .6, .35, .02, C.bois); q.bloc(0, .55, -.05, .6, .06, .3, C.nuit); q.bloc(0, .6, -.08, 2.3, 1.35, .09, C.nuit); q.a(0, .66, -.03, () => dalle(q, 2.18, 1.23, 0, jeu)); };
+  const tele = (q, jeu = "jeu_batisseurs") => { q.bloc(0, 0, 0, 2.4, .55, .65, C.boisf); for (let i = 0; i < 3; i++) q.bloc(-.75 + i * .75, .1, .33, .6, .35, .02, C.bois); q.bloc(0, .55, -.05, .6, .06, .3, C.nuit); q.bloc(0, .6, -.08, 2.3, 1.35, .09, C.nuit); q.a(0, .66, -.03, () => dalle(q, 2.18, 1.23, 0, jeu)); };
   const canape = (q, col = C.corail) => { q.bloc(0, 0, 0, 2.4, .45, 1.0, col, .12); q.bloc(0, .4, -.38, 2.4, .85, .28, col, .12); for (const s of [-1, 1]) q.bloc(s * 1.12, .3, .02, .28, .5, .98, col, .12); for (const s of [-1, 1]) q.bloc(s * .5, .43, .08, .96, .14, .75, C.rose, .06); };
   const coinConsole = q => { q.a(0, 0, -1.3, () => { q.partie("meuble_tele", () => tele(q)); q.a(.7, .55, .25, () => q.partie("console", () => console_(q)), { s: .6 }); }); q.a(0, 0, 1.2, () => q.partie("canape", () => canape(q)), { ry: PI }); q.a(0, 0, .1, () => { q.cyl(0, 0, 0, 1.2, .02, C.lilas, 18); q.partie("table", () => { pieds4(q, 1.0, .6, .38, C.boisf); q.bloc(0, .38, 0, 1.1, .08, .7, C.boisc); }); for (const s of [-1, 1]) q.a(s * .25, .46, 0, () => q.partie("manette_" + (s > 0 ? 2 : 1), () => manette(q, s > 0 ? C.rose : C.menthe)), { ry: s * .4, s: .8 }); }); };
   const borne = (q, col, decor, titre) => {
@@ -304,10 +336,10 @@ window.ChibiCafe = (() => {
     q.lueur(() => q.bloc(0, .2, .31, .8, .06, .02, C.jaune, 0)); q.bloc(0, .4, .31, .34, .4, .03, C.ardoise); q.disque(0, .66, .33, .04, .02, C.jaune, 8);
   };
   const pupitre = q => q.bloc(0, 1.17, .22, 1.2, .14, .55, C.ardoise);
-  const borneCombat = q => { borne(q, C.rouge, 1, "DUEL"); pupitre(q); q.partie("manche", () => { q.tube([[0, 0, 0], [0, .24, 0]], .03, C.metal); q.boule(0, .27, 0, .08, C.jaune); }, { d: 1.6, place: t => ({ x: -.3, y: 1.31, z: .24, rz: Math.sin(t / 1.6 * TAU) * .45, rx: Math.cos(t / 1.6 * TAU * 2) * .3 }) }); for (let i = 0; i < 4; i++) q.cyl(.05 + (i % 2) * .2 + (i > 1 ? .08 : 0), 1.31, .16 + (i > 1 ? .17 : 0), .06, .05, GAIS[i], 10); };
-  const borneCourse = q => { borne(q, C.sarcelle, 0, "TURBO"); pupitre(q); q.partie("volant", () => { q.anneau(0, 0, 0, .27, .045, C.nuit, 18); q.tube([[-.27, 0, 0], [.27, 0, 0]], .03, C.nuit); q.disque(0, 0, 0, .07, .07, C.corail); }, { d: 2.4, place: t => ({ x: 0, y: 1.6, z: .4, rx: -.35, rz: Math.sin(t / 2.4 * TAU) * .9 }) }); q.tube([[0, 1.3, .25], [0, 1.6, .38]], .04, C.metal); q.bloc(0, 0, 1.2, .9, .35, .8, C.nuit); q.a(0, .35, 1.45, () => chaiseBaquet(q)); };
+  const borneCombat = q => { borne(q, C.rouge, "jeu_duel", "DUEL"); pupitre(q); q.partie("manche", () => { q.tube([[0, 0, 0], [0, .24, 0]], .03, C.metal); q.boule(0, .27, 0, .08, C.jaune); }, { d: 1.6, place: t => ({ x: -.3, y: 1.31, z: .24, rz: Math.sin(t / 1.6 * TAU) * .45, rx: Math.cos(t / 1.6 * TAU * 2) * .3 }) }); for (let i = 0; i < 4; i++) q.cyl(.05 + (i % 2) * .2 + (i > 1 ? .08 : 0), 1.31, .16 + (i > 1 ? .17 : 0), .06, .05, GAIS[i], 10); };
+  const borneCourse = q => { borne(q, C.sarcelle, "jeu_course", "TURBO"); pupitre(q); q.partie("volant", () => { q.anneau(0, 0, 0, .27, .045, C.nuit, 18); q.tube([[-.27, 0, 0], [.27, 0, 0]], .03, C.nuit); q.disque(0, 0, 0, .07, .07, C.corail); }, { d: 2.4, place: t => ({ x: 0, y: 1.6, z: .4, rx: -.35, rz: Math.sin(t / 2.4 * TAU) * .9 }) }); q.tube([[0, 1.3, .25], [0, 1.6, .38]], .04, C.metal); q.bloc(0, 0, 1.2, .9, .35, .8, C.nuit); q.a(0, .35, 1.45, () => chaiseBaquet(q)); };
   const chaiseBaquet = q => { q.bloc(0, 0, -.25, .75, .16, .7, C.corail); q.bloc(0, .1, .12, .75, .9, .18, C.corail); };
-  const borneDanse = q => { borne(q, C.violet, 2, "DANSE"); q.bloc(0, 0, 1.15, 2.0, .16, 1.6, C.ardoise); [[-.5, 1.15, C.rose], [.5, 1.15, C.cyan], [0, .65, C.jaune], [0, 1.65, C.vert]].forEach(([x, z, c], i) => q.partie("dalle_" + (i + 1), () => q.lueur(() => { q.bloc(0, 0, 0, .46, .04, .46, c, .01); q.a(0, .045, 0, () => q.tri([-.14, 0, .08], [0, 0, -.15], [.14, 0, .08], C.blanc), { ry: [PI / 2, -PI / 2, 0, PI][i] }); }), { d: 1.6, place: t => ({ x, y: .16, z, sy: Math.floor(t * 2.5) % 4 === i ? 2.6 : 1 }) })); };
+  const borneDanse = q => { borne(q, C.violet, "jeu_nuages", "DANSE"); q.bloc(0, 0, 1.15, 2.0, .16, 1.6, C.ardoise); [[-.5, 1.15, C.rose], [.5, 1.15, C.cyan], [0, .65, C.jaune], [0, 1.65, C.vert]].forEach(([x, z, c], i) => q.partie("dalle_" + (i + 1), () => q.lueur(() => { q.bloc(0, 0, 0, .46, .04, .46, c, .01); q.a(0, .045, 0, () => q.tri([-.14, 0, .08], [0, 0, -.15], [.14, 0, .08], C.blanc), { ry: [PI / 2, -PI / 2, 0, PI][i] }); }), { d: 1.6, place: t => ({ x, y: .16, z, sy: Math.floor(t * 2.5) % 4 === i ? 2.6 : 1 }) })); };
   const babyfoot = q => { pieds4(q, 1.9, 1.15, .9, C.boisf, .09); q.bloc(0, .75, 0, 2.0, .3, 1.2, C.bois); q.bloc(0, 1.04, 0, 1.8, .015, 1.0, C.vert, 0); for (const s of [-1, 1]) q.bloc(s * .94, 1.0, 0, .08, .18, 1.2, C.boisc), q.bloc(0, 1.0, s * .56, 1.96, .18, .08, C.boisc); for (let i = 0; i < 4; i++) { const x = -.66 + i * .44, col = i % 2 ? C.bleu : C.corail; q.partie("barre_" + (i + 1), () => { q.tube([[0, 0, -.85], [0, 0, .85]], .025, C.metal, 6); q.boule(0, 0, i % 2 ? -.86 : .86, .07, C.nuit); for (const z of i === 0 || i === 3 ? [0] : [-.25, .25]) { q.bloc(0, -.14, z, .08, .2, .11, col); q.boule(0, .1, z, .065, col); } }, { d: 2, place: t => ({ x, y: 1.19, z: Math.sin(t / 2 * TAU + i) * .14, rz: Math.sin(t / 2 * TAU * 2 + i * 2) * .9 }) }); } q.boule(.1, 1.08, .15, .05, C.blanc); };
   const casqueVR = q => { q.bloc(0, .05, .12, .62, .32, .26, C.blanc, .1); q.bloc(0, .1, .255, .52, .2, .02, C.nuit, .008); q.lueur(() => q.bloc(0, .19, .272, .36, .025, .01, C.cyan, 0)); q.tube(Array.from({ length: 11 }, (_, i) => { const a = -.25 + i / 10 * (PI + .5); return [Math.cos(a) * .3, .21, .1 - Math.sin(a) * .34]; }), .045, C.ardoise); q.tube([[0, .36, .15], [0, .44, -.05], [0, .22, -.24]], .04, C.ardoise); };
   const manetteVR = q => { q.a(0, .25, 0, () => { q.tube([[0, -.24, .06], [0, 0, 0]], .055, C.blanc, 8); q.anneau(0, .09, 0, .13, .028, C.ardoise, 14); q.lueur(() => q.boule(0, .02, .05, .032, C.cyan)); }); };
@@ -322,7 +354,7 @@ window.ChibiCafe = (() => {
   cat("confort", "Confort et activités", [
     ["climatiseur", "Climatiseur", clim], ["radiateur", "Radiateur", radiateur], ["chauffage_appoint", "Chauffage d'appoint", chauffage], ["ventilateur", "Ventilateur", ventilateur],
     ["borne_combat", "Borne de combat", borneCombat], ["borne_course", "Borne de course", borneCourse], ["borne_danse", "Borne de danse", borneDanse], ["babyfoot", "Baby-foot", babyfoot],
-    ["console", "Console de salon", console_], ["manette", "Manette", manette], ["meuble_tele", "Télé et meuble", tele], ["canape", "Canapé", canape], ["coin_console", "Coin console complet", coinConsole],
+    ["console", "Console de salon", console_], ["manette", "Manette", q => q.a(0, .18, 0, () => manette(q), { rx: .95, s: 1.6 })], ["meuble_tele", "Télé et meuble", tele], ["canape", "Canapé", canape], ["coin_console", "Coin console complet", coinConsole],
     ["casque_vr", "Casque VR", casqueVR], ["manette_vr", "Manette VR", manetteVR], ["station_vr", "Station VR", stationVR], ["plante", "Plante verte", plante], ["lampe_neon", "Lampe néon", lampeNeon], ["affiche", "Affiche de jeu", affiche],
     ["succulente", "Petite succulente", succulente], ["mug", "Mug", mug], ["coussin", "Coussin cœur", coussin], ["tapis_rond", "Tapis rond", q => tapisRond(q, 1.35, C.rose)], ["guirlande", "Guirlande lumineuse", q => guirlande(q, -2, 2, .3, 0, 12)],
   ]);
@@ -482,8 +514,18 @@ window.ChibiCafe = (() => {
   ]);
 
   /* ═══════════ bâtir, afficher, exporter ═══════════ */
-  function batir(id) {
+  /* la mosaïque des écrans, prête avant le premier affichage : attendre « pret » */
+  const images = window.CafeEcrans || {};
+  const vide = document.createElement("canvas"); vide.width = 2048; vide.height = 1152;
+  const pret = Promise.all(ECRANS.map((nom, i) => new Promise(ok => {
+    if (!images[nom]) return ok();
+    const img = new Image();
+    img.onload = () => { vide.getContext("2d").drawImage(img, (i % 4) * 512, Math.floor(i / 4) * 288, 512, 288); ok(); };
+    img.onerror = ok; img.src = images[nom];
+  })));
+  function batir(id, { plat = false } = {}) {
     const q = etabli([...id].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7));
+    q.plat = plat;
     OBJETS[id](q);
     q.S.adoucir();
     return q;
@@ -496,14 +538,13 @@ window.ChibiCafe = (() => {
   }
 
   /* pour ChibiMoteur.mount : l'objet est ramené à la taille d'une figurine, sans toucher à sa géométrie */
-  const vide = document.createElement("canvas"); vide.width = vide.height = 2;
   function figurine(cfg) {
     const q = batir(cfg.objet), { min, max } = bornes(q);
     const large = Math.hypot(max[0] - min[0], max[2] - min[2]), k = Math.min(4.3 / Math.max(.01, max[1] - min[1]), 4.6 / Math.max(.01, large));
     /* posé sur le sol de la vue, là où tombent les ombres */
     const vue = M.chaine(M.t(0, .01, 0), M.s(k, k, k), M.t(-(min[0] + max[0]) / 2, -Math.min(0, min[1]), -(min[2] + max[2]) / 2));
     return {
-      cfg, sculpture: q.S, visage: () => vide, pieds: [99, 99, 99, 99], assise: [0, 0, 0], doux: true, visee: (Math.max(max[1], 0) - Math.min(min[1], 0)) * k / 2, infos: { tris: q.S.os.length / 3, parties: q.parties.length - 1, anime: q.duree > 0 },
+      cfg, sculpture: q.S, visage: () => vide, pieds: [99, 99, 99, 99], assise: [0, 0, 0], doux: true, visee: (Math.max(max[1], 0) - Math.min(min[1], 0)) * k / 2, infos: { tris: q.S.os.length / 3, parties: q.parties.length - 1, anime: q.parties.some(p => p.place) },
       anime: t => ({ os: q.parties.map(p => M.mul(vue, monde(p, q.duree ? t % q.duree : 0))), saut: 0, expr: "blase" })
     };
   }
@@ -530,21 +571,45 @@ window.ChibiCafe = (() => {
       if (borne) { a.min = Array(k).fill(Infinity); a.max = Array(k).fill(-Infinity); for (let i = 0; i < tab.length; i++) { a.min[i % k] = Math.min(a.min[i % k], tab[i]); a.max[i % k] = Math.max(a.max[i % k], tab[i]); } }
       return J.accessors.push(a) - 1;
     };
-    const listes = q.parties.map(() => [[], []]);
-    for (let f = 0; f < S.os.length / 3; f++) listes[S.os[f * 3]][q.lueurs.has(f) ? 1 : 0].push(f);
+    /* par partie : les faces ordinaires, les lueurs, puis une liste par écran (à partir de 2) */
+    const ecranDe = f => { const u = S.uv.slice(f * 6, f * 6 + 6); return u[0] < 2 ? -1 : Math.floor((u[1] + u[3] + u[5]) / 3 * 4) * 4 + Math.floor(((u[0] + u[2] + u[4]) / 3 - 2) * 4); };
+    const listes = q.parties.map(() => Array.from({ length: 2 + ECRANS.length }, () => []));
+    for (let f = 0; f < S.os.length / 3; f++) { const e = ecranDe(f); listes[S.os[f * 3]][e >= 0 ? 2 + e : q.lueurs.has(f) ? 1 : 0].push(f); }
+    const matieres = new Map([[0, 0]]);
+    const unlit = () => { J.extensionsUsed = ["KHR_materials_unlit"]; return { KHR_materials_unlit: {} }; };
+    const matiere = n => {
+      if (matieres.has(n)) return matieres.get(n);
+      if (n === 1) J.materials.push({ name: "lueur", extensions: unlit(), doubleSided: true });
+      else {
+        const nom = ECRANS[n - 2], [tete, data] = images[nom].split(","), bin = Uint8Array.from(atob(data), c => c.charCodeAt(0)), octets = new Uint8Array(Math.ceil(bin.length / 4) * 4);
+        octets.set(bin);
+        J.bufferViews.push({ buffer: 0, byteOffset: taille, byteLength: bin.length }); morceaux.push(octets); taille += octets.length;
+        (J.images ||= []).push({ bufferView: J.bufferViews.length - 1, mimeType: tete.slice(5, tete.indexOf(";")), name: "ecran_" + nom });
+        J.samplers ||= [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }];
+        (J.textures ||= []).push({ sampler: 0, source: J.images.length - 1 });
+        J.materials.push({ name: "ecran_" + nom, pbrMetallicRoughness: { baseColorTexture: { index: J.textures.length - 1 }, metallicFactor: 0, roughnessFactor: 1 }, extensions: unlit(), doubleSided: true });
+      }
+      matieres.set(n, J.materials.length - 1);
+      return J.materials.length - 1;
+    };
     const noms = new Map();
     const noeuds = q.parties.map((p, k) => {
-      if (!listes[k][0].length && !listes[k][1].length) return null;
-      const prims = listes[k].map((faces, lumineux) => {
-        if (!faces.length) return null;
+      if (listes[k].every(l => !l.length)) return null;
+      const prims = listes[k].map((faces, genre) => {
+        if (!faces.length || (genre > 1 && !images[ECRANS[genre - 2]])) return null;
         const pos = new Float32Array(faces.length * 9), nor = new Float32Array(faces.length * 9), col = new Float32Array(faces.length * 9);
         faces.forEach((f, i) => {
           const a = f * 9, P = S.pos.slice(a, a + 9), u = [0, 1, 2].map(j => P[3 + j] - P[j]), v = [0, 1, 2].map(j => P[6 + j] - P[j]);
           const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, plate = Math.hypot(...n) ? n.map(x => x / l) : [0, 1, 0];
           for (let s = 0; s < 3; s++) { const N = S.nor.slice(a + s * 3, a + s * 3 + 3), lg = Math.hypot(...N); pos.set(P.slice(s * 3, s * 3 + 3), i * 9 + s * 3); nor.set(lg > .5 ? N.map(x => x / lg) : plate, i * 9 + s * 3); col.set(S.col.slice(a + s * 3, a + s * 3 + 3).map(lin), i * 9 + s * 3); }
         });
-        if (lumineux && J.materials.length === 1) { J.materials.push({ name: "lueur", extensions: { KHR_materials_unlit: {} }, doubleSided: true }); J.extensionsUsed = ["KHR_materials_unlit"]; }
-        return { attributes: { POSITION: acc(pos, "VEC3", 3, 34962, true), NORMAL: acc(nor, "VEC3", 3, 34962), COLOR_0: acc(col, "VEC3", 3, 34962) }, material: lumineux };
+        const attributes = { POSITION: acc(pos, "VEC3", 3, 34962, true), NORMAL: acc(nor, "VEC3", 3, 34962), COLOR_0: acc(col, "VEC3", 3, 34962) };
+        if (genre > 1) {
+          const uv = new Float32Array(faces.length * 6), n = genre - 2;
+          faces.forEach((f, i) => { for (let s = 0; s < 3; s++) { uv[i * 6 + s * 2] = (S.uv[f * 6 + s * 2] - 2) * 4 - n % 4; uv[i * 6 + s * 2 + 1] = S.uv[f * 6 + s * 2 + 1] * 4 - Math.floor(n / 4); col.fill(1, i * 9, i * 9 + 9); } });
+          attributes.TEXCOORD_0 = acc(uv, "VEC2", 2, 34962);
+        }
+        return { attributes, material: matiere(genre) };
       }).filter(Boolean);
       const vu = noms.get(p.nom) || 0; noms.set(p.nom, vu + 1);
       const nom = vu ? p.nom + "_" + (vu + 1) : p.nom, w = trs(monde(p, 0));
@@ -589,5 +654,5 @@ window.ChibiCafe = (() => {
     return new Blob([...parts, ...index, entete(22, [[4, 0x06054B50], [2, 0], [2, 0], [2, fichiers.length], [2, fichiers.length], [4, taille], [4, pos], [2, 0]])], { type: "application/zip" });
   }
 
-  return { CATALOG, batir, figurine, glb, zip, OS_MAX };
+  return { CATALOG, batir, figurine, glb, zip, OS_MAX, ECRANS, pret };
 })();

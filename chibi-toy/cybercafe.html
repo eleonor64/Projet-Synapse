@@ -47,8 +47,9 @@
     </div>
   </aside>
 </main>
-<script src="moteur.js?v=207"></script>
-<script src="cybercafe.js?v=3"></script>
+<script src="moteur.js?v=208"></script>
+<script src="cybercafe-ecrans.js?v=1"></script>
+<script src="cybercafe.js?v=6"></script>
 <script>
 (() => {
   const A = ChibiCafe, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
@@ -120,8 +121,8 @@
   $("zip-cat").onclick = () => archive([cat], `aurore_cybercafe_${cat}.zip`);
   $("zip-tout").onclick = () => archive(Object.keys(A.CATALOG), "aurore_cybercafe.zip");
 
-  afficher();
-  choisir(objet);
+  /* les images des moniteurs d'abord, sinon les écrans resteraient vides */
+  A.pret.then(() => { afficher(); choisir(objet); });
 })();
 </script>
 </body>
