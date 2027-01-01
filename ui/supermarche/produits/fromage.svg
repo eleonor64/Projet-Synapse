@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Fromage"><title>Fromage</title><style>
+.scintille{animation:scintille 2.2s ease-in-out infinite}
+.flotte{animation:flotte 3s ease-in-out infinite}
+.balance{animation:balance 3.2s ease-in-out infinite}
+.ondule{animation:ondule 3.6s ease-in-out infinite}
+.respire{animation:respire 3.4s ease-in-out infinite}
+.tourne{animation:tourne 12s linear infinite}
+.tourne-doux{animation:tourne-doux 2.8s ease-in-out infinite}
+.bat{animation:bat 1.8s ease-in-out infinite}
+.sonne{animation:sonne 3s ease-in-out infinite}
+.pivote{animation:pivote 3.2s ease-in-out infinite}
+.cherche{animation:cherche 4s ease-in-out infinite}
+.reflet{animation:reflet 4.2s ease-in-out infinite}
+.arrive{animation:arrive .7s cubic-bezier(.3,1.6,.5,1) both}
+.bouton{cursor:pointer;transition:transform .18s cubic-bezier(.3,1.8,.5,1),filter .18s}
+.bouton:hover{transform:scale(1.07);filter:brightness(1.06)}
+.bouton:active{transform:scale(.94)}
+@keyframes scintille{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(.45) rotate(35deg);opacity:.5}}
+@keyframes flotte{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-8px) rotate(7deg)}}
+@keyframes balance{0%,100%{transform:rotate(6deg)}50%{transform:rotate(-6deg)}}
+@keyframes ondule{0%,100%{transform:skewX(2.5deg) scaleY(1)}50%{transform:skewX(-2.5deg) scaleY(1.05)}}
+@keyframes respire{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@keyframes tourne-doux{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg) scale(1.08)}}
+@keyframes bat{0%,40%,100%{transform:scale(1)}10%{transform:scale(1.07)}20%{transform:scale(.99)}30%{transform:scale(1.05)}}
+@keyframes sonne{0%,55%,100%{transform:rotate(0)}62%{transform:rotate(7deg)}69%{transform:rotate(-6deg)}76%{transform:rotate(4deg)}84%{transform:rotate(-2deg)}}
+@keyframes pivote{0%,60%,100%{transform:scaleX(1)}72%{transform:scaleX(.12)}84%{transform:scaleX(1)}}
+@keyframes cherche{0%,100%{transform:rotate(-25deg)}40%{transform:rotate(30deg)}65%{transform:rotate(-8deg)}}
+@keyframes reflet{0%,62%{transform:translateX(0)}92%,100%{transform:translateX(var(--course))}}
+@keyframes arrive{from{transform:translateY(18px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.saute{animation:saute 2.8s ease-in-out infinite}
+.cligne{animation:cligne 3.8s ease-in-out infinite}
+.derive{animation:derive 9s ease-in-out infinite}
+.secoue{animation:secoue 2.6s ease-in-out infinite}
+.manivelle{animation:manivelle 3.4s cubic-bezier(.5,0,.3,1) infinite}
+.roule{animation:roule 3.4s ease-in-out infinite}
+.tourne-lent{animation:tourne 40s linear infinite}
+@keyframes saute{0%,60%,100%{transform:translateY(0)}70%{transform:translateY(-12px)}80%{transform:translateY(0) scale(1.05,.94)}90%{transform:none}}
+@keyframes cligne{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes derive{0%,100%{transform:translateX(-18px)}50%{transform:translateX(18px)}}
+@keyframes secoue{0%,55%,100%{transform:none}65%{transform:translate(-3px,-5px) rotate(-9deg)}75%{transform:translate(3px,-2px) rotate(8deg)}85%{transform:rotate(-3deg)}}
+@keyframes manivelle{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(360deg)}}
+@keyframes roule{0%,62%{transform:translateY(-22px) scale(.2);opacity:0}76%{transform:translateY(6px) scale(1.1);opacity:1}84%,96%{transform:none;opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><defs><linearGradient id="vert" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D2E2C6"/><stop offset="1" stop-color="#AFC9A6"/></linearGradient><linearGradient id="vert-doux" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4EDD8"/><stop offset="1" stop-color="#C5D9BA"/></linearGradient><linearGradient id="peche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8CFB4"/><stop offset="1" stop-color="#EBA893"/></linearGradient><linearGradient id="or" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE3A6"/><stop offset="1" stop-color="#F2C570"/></linearGradient><linearGradient id="parchemin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FEF6DC"/><stop offset="1" stop-color="#FBE7B4"/></linearGradient><linearGradient id="papier" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBEC"/><stop offset="1" stop-color="#FCF0CC"/></linearGradient><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE2F2"/><stop offset="0.55" stop-color="#FBE6D4"/><stop offset="1" stop-color="#FDF3D8"/></linearGradient><linearGradient id="aube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBD38A"/><stop offset="1" stop-color="#F4BCA8"/></linearGradient></defs><style>
+.monte{animation:monte 2.4s ease-in-out infinite}
+.aiguille{animation:tourne 8s linear infinite}
+.pousse-barre{animation:pousse-barre .9s cubic-bezier(.3,1.5,.5,1) both}
+.entre{animation:entre .6s ease-out both}
+.gyro{animation:gyro .8s steps(1) infinite}
+@keyframes monte{0%{transform:translateY(5px);opacity:0}45%{opacity:1}100%{transform:translateY(-8px);opacity:0}}
+@keyframes pousse-barre{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes entre{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes gyro{0%,100%{opacity:1}50%{opacity:.12}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><path d="M28,82 V54 L90,34 L92,82Z" fill="#F2D29C" stroke="#B08792" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" /><circle cx="46" cy="68" r="6" fill="#E8B85C" stroke="#B08792" stroke-width="1.5"/><circle cx="70" cy="56" r="5" fill="#E8B85C" stroke="#B08792" stroke-width="1.5"/><circle cx="74" cy="72" r="4" fill="#E8B85C" stroke="#B08792" stroke-width="1.5"/></svg>

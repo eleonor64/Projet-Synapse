@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interfaces -aurore supermarché-</title>
+<style>
+  body { margin: 0; padding: 20px; background: #FBF1E8; color: #7A5866; font: 16px/1.5 ui-rounded, system-ui, sans-serif; }
+  main { max-width: 960px; margin: auto; display: grid; gap: 18px; }
+  figure { margin: 0; }
+  figcaption { display: flex; justify-content: space-between; padding: 4px 6px; }
+  img { display: block; width: 100%; border-radius: 16px; background: #CDB9C0; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Interfaces -aurore supermarché-</h1>
+  <p><a href="../../chibi-toy/supermarche.html">Objets</a> · <a href="../../chibi-toy/supermarche-personnages.html">Personnages</a></p>
+</main>
+<script>
+  for (const [fichier, titre] of [["logo", "Logo Aurore Marché"], ["hud", "En jeu"], ["pc_produits", "PC : commandes"], ["pc_licences", "PC : licences"], ["pc_mobilier", "PC : mobilier et extensions"], ["pc_gestion", "PC : factures, banque, recrutement"], ["pc_magasin", "PC : personnalisation"], ["prix", "Fixer un prix"], ["tpe", "Terminal de paiement"], ["monnaie", "Rendre la monnaie"], ["bilan", "Bilan du jour"], ["stock_bas", "Alerte de stock"], ["icones_produits", "Icônes des produits"]])
+    document.querySelector("main").insertAdjacentHTML("beforeend", `<figure><img src="${fichier}.svg" alt="${titre}"><figcaption><span>${titre}</span><a href="${fichier}.svg">ouvrir le SVG</a></figcaption></figure>`);
+</script>
+</body>
+</html>
